@@ -2,26 +2,34 @@
 
 A production-grade, full-stack real-time communication application featuring **video/audio calls**, **group/private chat**, **screen sharing**, **collaborative whiteboard**, **file sharing**, and **friend management** — built with a scalable MVC architecture.
 
-
-
+---
 
 ## 📌 Tech Stack
 
-| Layer              | Technology                                                            |
-| ------------------ | --------------------------------------------------------------------- |
-| **Frontend** | React 19, Vite 8, TailwindCSS 4, Zustand, React Query, React Router 7 |
-| **Backend**  | Node.js, Express 5, Socket.IO 4, Mediasoup (SFU)                      |
-| **Database** | MongoDB (Mongoose 9) + GridFS (file storage)                          |
-| **Cache**    | Redis (ioredis) — Socket pub/sub & session caching                   |
-| **Auth**     | JWT (Access + Refresh tokens), bcryptjs                               |
-| **Realtime** | Socket.IO (chat, presence, signaling), Mediasoup (WebRTC SFU)         |
-| **Logging**  | Winston + Morgan                                                      |
-| **Metrics**  | prom-client (Prometheus compatible)                                   
+<div align="center">
 
----
+| Layer | Technology |
+| :---: | ---: |
+| **Frontend** | React 19, Vite 8, Tailwind CSS 4, Zustand, React Query, React Router 7 |
+| **Backend** | Node.js, Express 5, Socket.IO 4, Mediasoup (SFU) |
+| **Database** | MongoDB (Mongoose 9) + GridFS (file storage) |
+| **Cache** | Redis (ioredis) — Socket pub/sub & session caching |
+| **Auth** | JWT (Access + Refresh tokens), bcryptjs |
+| **Realtime** | Socket.IO (chat, presence, signaling), Mediasoup (WebRTC SFU) |
+| **Logging** | Winston + Morgan |
+| **Metrics** | prom-client (Prometheus compatible) |
+
+</div>
+
+
+
+
 
 ## 🏗️ Architecture Overview
 
+<div align='center'>
+
+  
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                         CLIENT (React)                          │
@@ -54,6 +62,8 @@ A production-grade, full-stack real-time communication application featuring **v
    └────────────┘  └────────────┘   └─────────────┘
 ```
 
+  
+</div>
 ---
 
 ## 🧠 System Design — High Level Architecture
