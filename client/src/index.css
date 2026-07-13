@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* Tailwind v4 dark variant */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Light Theme ---------- */
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface2: #f1f5f9;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --primary: #10b981;
+  --primaryHover: #059669;
+  --hero: #052e16;
+  --hero2: #0f172a;
+  --glass: rgba(255,255,255,.72);
+}
+.dark {
+  --bg: #020617;
+  --surface: #0f172a;
+  --surface2: #111827;
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --border: #334155;
+  --primary: #34d399;
+  --primaryHover: #10b981;
+  --hero: #02140b;
+  --hero2: #000000;
+  --glass: rgba(15,23,42,.65);
+}

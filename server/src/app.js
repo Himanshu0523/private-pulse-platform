@@ -1,0 +1,91 @@
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const morgan = require("morgan");
+const cookieParser = require('cookie-parser');
+const compression = require('compression');
+
+const authRoutes = require("./routes/auth.routes");
+const roomRoutes = require("./routes/room.routes");
+const userRoutes = require("./routes/user.routes");
+const friendRoutes = require('./routes/friend.routes');
+const messageRoutes = require("./routes/message.routes");
+const groupRoutes = require('./routes/group.routes');
+const healthRoutes = require('./routes/health.routes');
+const conversationRoutes = require('./routes/conversation.routes');
+const webrtcRoutes = require('./routes/webrtc.routes');
+const fileRoutes = require('./routes/file.routes');
+const notificationRoutes = require('./routes/notification.routes');
+const presenceRoutes = require('./routes/presence.routes');
+const callRoutes = require('./routes/call.routes');
+
+const authMiddleware = require("./middleware/auth.middleware");
+const auditMiddleware = require("./middleware/audit.middleware");
+const requestContext = require('./utils/requestContext');
+const requestIdMiddleware = require('./middleware/requestId');
+const loggingMiddleware = require('./middleware/logging');
+const errorHandler = require("./middleware/errorHandler");
+const { metricsMiddleware, metricsHandler } = require('./utils/metrics');
+
+const app = express();
+
+app.use(requestIdMiddleware);
+
+app.use((req, res, next) => {
+    req.io = req.app.get("io");
+    next();
+});
+
+app.use((req, res, next) => {
+    requestContext.run({ req }, next);
+});
+
+app.use(loggingMiddleware);
+app.use(metricsMiddleware);
+
+app.use(
+    cors({
+        origin: [
+            process.env.CLIENT_URL || "http://localhost:5173",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:5174",
+            "http://127.0.0.1:5174"
+        ],
+        credentials: true,
+        methods: ["GET", "POST", "PUT", "DELETE" , "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization"]
+    })
+);
+
+app.use(helmet());
+app.use(compression());
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+app.use(morgan("dev"));
+
+app.use('/', healthRoutes);
+app.get('/metrics', metricsHandler);
+
+app.use("/api/auth", authRoutes);
+
+app.use('/api', authMiddleware, auditMiddleware);
+
+app.use("/api/rooms", roomRoutes);
+app.use("/api/users", userRoutes);
+app.use('/api/friends', friendRoutes);
+app.use('/api/calls', callRoutes);
+app.use("/api/conversations", conversationRoutes);
+app.use("/api/messages", messageRoutes);
+app.use('/api/groups', groupRoutes);
+app.use('/api/webrtc', webrtcRoutes);
+app.use('/api/files', fileRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/presence', presenceRoutes);
+
+app.use('/uploads', express.static('uploads'));
+
+app.use(errorHandler);
+
+module.exports = app;
