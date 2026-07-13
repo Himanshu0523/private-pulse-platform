@@ -2,7 +2,8 @@
 
 A production-grade, full-stack real-time communication application featuring **video/audio calls**, **group/private chat**, **screen sharing**, **collaborative whiteboard**, **file sharing**, and **friend management** — built with a scalable MVC architecture.
 
----
+
+
 
 ## 📌 Tech Stack
 
@@ -16,109 +17,6 @@ A production-grade, full-stack real-time communication application featuring **v
 | **Realtime** | Socket.IO (chat, presence, signaling), Mediasoup (WebRTC SFU)         |
 | **Logging**  | Winston + Morgan                                                      |
 | **Metrics**  | prom-client (Prometheus compatible)                                   
-
-## SERVER CONFIGURATION
-PORT=3006
-NODE_ENV=development
-APP_NAME=NotificationService
-APP_URL=http://localhost:3006
-
-
-## DATABASE CONFIGURATION
-MONGODB_URI=mongodb://localhost:27017/notification_service
-MONGODB_TEST_URI=mongodb://localhost:27017/notification_service_test
-MONGODB_USER=
-MONGODB_PASSWORD=
-
-
-## REDIS CONFIGURATION
-REDIS_URL=redis://localhost:6379
-REDIS_PASSWORD=
-REDIS_DB=0
-REDIS_KEY_PREFIX=notification:
-
-
-## JWT CONFIGURATION
-JWT_SECRET=your-jwt-secret-key-change-this-in-production
-JWT_EXPIRY=7d
-
-
-## MICROSERVICES CONFIGURATION
-USER_SERVICE_URL=http://localhost:3002
-POST_SERVICE_URL=http://localhost:3003
-FEED_SERVICE_URL=http://localhost:3004
-AUTH_SERVICE_URL=http://localhost:3001
-
-
-## Service Timeouts
-SERVICE_TIMEOUT=5000
-SERVICE_RETRY_ATTEMPTS=3
-SERVICE_RETRY_DELAY=1000
-
-
-## EMAIL CONFIGURATION
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=your-email@gmail.com
-SMTP_PASS=your-app-specific-password
-SMTP_FROM="Notification Service <noreply@yourapp.com>"
-
-
-## PUSH NOTIFICATIONS - FIREBASE
-FIREBASE_PROJECT_ID=your-firebase-project-id
-FIREBASE_PRIVATE_KEY=your-private-key-with-newlines
-FIREBASE_CLIENT_EMAIL=firebase-adminsdk@your-project.iam.gserviceaccount.com
-
-
-## PUSH NOTIFICATIONS - APNS
-APNS_KEY_ID=your-key-id
-APNS_TEAM_ID=your-team-id
-APNS_BUNDLE_ID=com.yourcompany.app
-APNS_KEY=your-p8-key-with-newlines
-APNS_ENVIRONMENT=development
-
-
-## QUEUE CONFIGURATION
-BULL_REDIS_URL=redis://localhost:6379
-BULL_PREFIX=bull
-BULL_DEFAULT_ATTEMPTS=3
-BULL_DEFAULT_BACKOFF_DELAY=1000
-BULL_DEFAULT_TIMEOUT=30000
-
-
-## NOTIFICATION SETTINGS
-DEFAULT_PAGE_SIZE=20
-MAX_PAGE_SIZE=100
-ARCHIVE_DAYS=30
-DELETE_DAYS=90
-
-
-## LOGGING CONFIGURATION
-LOG_LEVEL=info
-LOG_DIR=./logs
-
-
-## FEATURE FLAGS
-ENABLE_EMAIL_NOTIFICATIONS=true
-ENABLE_PUSH_NOTIFICATIONS=true
-ENABLE_SMS_NOTIFICATIONS=false
-ENABLE_WEBSOCKET=true
-ENABLE_DIGEST_EMAILS=true
-ENABLE_AUTO_CLEANUP=true
-
-
-## SECURITY CONFIGURATION
-CORS_ORIGIN=*
-CORS_CREDENTIALS=true
-HELMET_ENABLED=true
-COMPRESSION_ENABLED=true
-
-
-## TESTING CONFIGURATION
-TEST_TIMEOUT=30000
-TEST_DATABASE_URL=mongodb://localhost:27017/notification_service_test
-TEST_REDIS_URL=redis://localhost:6379/1
 
 ---
 
@@ -754,29 +652,46 @@ During development, I encountered and fixed several real-world full-stack challe
 ---
 
 
----
+## Which System Design Should I Choose?
 
-##  Which System Design Should I Choose?
-
-**Answer: An SFU‑based (Selective Forwarding Unit) real‑time architecture** with a separate signalling layer, collaborative data channels, and cloud‑native storage.
-
-- **Why not P2P mesh?** Works only for 2‑3 participants. Bandwidth and CPU explode with every new peer (each peer encodes/decodes N‑1 streams).
-- **Why not MCU (Multipoint Control Unit)?** Mixing all streams on the server is CPU‑intensive and adds latency.
-- **SFU (mediasoup / Janus / Pion)** forwards streams without transcoding, scales well, and keeps latency low. It’s the standard for modern conferencing apps (Google Meet, Zoom).
-
-**High‑level technology stack:**
-
-- **Client:** React (or Next.js) + WebRTC APIs + Canvas/SVG whiteboard library.
-- **Signalling & real‑time data:** Socket.io (WebSockets) for control messages, chat, whiteboard sync, file‑share notifications.
-- **Media server (SFU):** mediasoup (Node.js) – robust, multi‑stream, simulcast, SVC support.
-- **TURN/STUN:** coturn (self‑hosted) or a cloud relay service.
-- **Backend API:** Node.js (Express/Fastify) for REST/GraphQL – authentication, room management, file metadata.
-- **Database:** PostgreSQL (users, rooms, file records) + Redis (pub/sub for signalling scale‑out, ephemeral room state).
-- **File storage:** Amazon S3 (or MinIO) – chunked uploads via pre‑signed URLs.
-- **Auth:** JWT + OAuth2 (Google, GitHub) – sessions stored in Redis.
-- **Encryption:** DTLS‑SRTP (WebRTC media) + TLS (signalling & data) + optional E2E encryption for whiteboard/file content via AES‑GCM.
+**Answer:** An **SFU‑based (Selective Forwarding Unit) real‑time architecture** with a separate signalling layer, collaborative data channels, and cloud‑native storage.
 
 ---
+
+### 🚫 Why Not Other Architectures?
+
+| Architecture | Problem |
+|:---|:---|
+| **P2P Mesh** | Works only for 2‑3 participants. Bandwidth and CPU explode with every new peer (each peer encodes/decodes *N‑1* streams). |
+| **MCU (Multipoint Control Unit)** | Mixing all streams on the server is CPU‑intensive and adds latency. |
+
+### ✅ Why SFU?
+
+> **SFU** (mediasoup / Janus / Pion) forwards streams **without transcoding**, scales well, and keeps latency low. It’s the standard for modern conferencing apps (Google Meet, Zoom).
+
+---
+
+## 🧩 High‑Level Technology Stack
+
+| Layer | Technology |
+|:---|:---|
+| **Client** | React (or Next.js) + WebRTC APIs + Canvas/SVG whiteboard library |
+| **Signalling & Real‑time Data** | Socket.io (WebSockets) for control messages, chat, whiteboard sync, file‑share notifications |
+| **Media Server (SFU)** | mediasoup (Node.js) – robust, multi‑stream, simulcast, SVC support |
+| **TURN/STUN** | coturn (self‑hosted) or a cloud relay service |
+| **Backend API** | Node.js (Express/Fastify) for REST/GraphQL – authentication, room management, file metadata |
+| **Database** | PostgreSQL (users, rooms, file records) + Redis (pub/sub for signalling scale‑out, ephemeral room state) |
+| **File Storage** | Amazon S3 (or MinIO) – chunked uploads via pre‑signed URLs |
+| **Auth** | JWT + OAuth2 (Google, GitHub) – sessions stored in Redis |
+| **Encryption** | DTLS‑SRTP (WebRTC media) + TLS (signalling & data) + optional E2E encryption for whiteboard/file content via AES‑GCM |
+
+---
+
+## 🔐 Security & Encryption Summary
+
+- **Media:** DTLS‑SRTP (WebRTC)
+- **Signalling & Data:** TLS
+- **Whiteboard / File Content:** Optional E2E encryption (AES‑GCM)---
 
 ## 📄 License
 
