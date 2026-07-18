@@ -1,60 +1,121 @@
-import { useEffect } from 'react'
-import { useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { getConversations } from '@/features/chat/api/conversations' // you may need a specific API to get one conversation
-import { getSocket } from '@/services/socket'
-import { useMessages } from '@/features/chat/hooks/useMessages'
-import { useChatSocket } from '@/features/chat/hooks/useChatSocket'
-import { useChatStore } from '@/features/chat/store/chatStore'
-import MessageBubble from '@/features/chat/components/MessageBubble'
-import SendMessageForm from '@/features/chat/components/SendMessageForm'
-import TypingIndicator from '@/features/chat/components/TypingIndicator'
-import GroupChatHeader from '@/features/chat/components/GroupChatHeader'
+import { useState, useRef, useEffect } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useMessages } from '@/features/chat/hooks/useMessages';
+import { useTyping } from '@/features/chat/hooks/useTyping';
+import { useAuth } from '@/hooks/useAuth';
+import { PaperAirplaneIcon, PaperClipIcon, ArrowLeftIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import Spinner from '@/components/ui/Spinner';
 
 export default function GroupChatPage() {
-  const { conversationId } = useParams()
-  const setActiveConversation = useChatStore((s) => s.setActiveConversation)
-  const setGroupInfo = useChatStore((s) => s.setGroupInfo)
-
-  // fetch conversation details (you could have a dedicated endpoint, or filter from conversations list)
-  const { data: conversations } = useQuery({
-    queryKey: ['conversations'],
-    queryFn: getConversations,
-  })
-  const conversation = conversations?.find((c) => c._id === conversationId)
-
-  useEffect(() => {
-    if (conversation) setGroupInfo(conversation)
-  }, [conversation, setGroupInfo])
+  const { conversationId } = useParams();
+  const { messages, loading, send } = useMessages(conversationId);
+  const emitTyping = useTyping(conversationId);
+  const [text, setText] = useState('');
+  const [file, setFile] = useState(null);
+  const { user } = useAuth();
+  const currentUserId = user?.id || user?._id;
+  const messagesEndRef = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    setActiveConversation(conversationId)
-    getSocket()?.emit('join-chat', { conversationId })
-    return () => getSocket()?.emit('leave-chat', { conversationId })
-  }, [conversationId])
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
-  useChatSocket()
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = useMessages(conversationId)
-  const messages = useChatStore((s) => s.messages)
-  const typingUsers = useChatStore((s) => s.typingUsers)
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!text.trim() && !file) return;
+
+    if (file) {
+      const formData = new FormData();
+      formData.append('conversationId', conversationId);
+      formData.append('text', text);
+      formData.append('file', file);
+      formData.append('type', file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : 'file');
+      send(formData);
+    } else {
+      send({ text, replyTo: null });
+    }
+
+    setText('');
+    setFile(null);
+  };
+
+  if (loading && messages.length === 0) return <Spinner />;
 
   return (
     <div className="flex flex-col h-full">
-      {conversation && <GroupChatHeader conversation={conversation} />}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {hasNextPage && (
-          <button onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
-            Load older messages
-          </button>
-        )}
-        {messages.map((msg) => (
-          <MessageBubble key={msg._id} message={msg} />
-        ))}
+      {/* Header */}
+      <div className="flex items-center gap-3 p-3 border-b">
+        <button onClick={() => navigate('/chat')} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800">
+          <ArrowLeftIcon className="h-5 w-5" />
+        </button>
+        <h2 className="font-semibold">Group Chat</h2>
+        <Link to={`/chat/group/${conversationId}/info`} className="ml-auto">
+          <UserGroupIcon className="h-5 w-5 text-gray-500 hover:text-gray-700" />
+        </Link>
       </div>
-      <SendMessageForm conversationId={conversationId} />
-      {Object.entries(typingUsers).map(([userId, convId]) =>
-        convId === conversationId ? <TypingIndicator key={userId} userId={userId} /> : null
-      )}
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {messages.length === 0 && !loading && (
+          <p className="text-center text-gray-400 mt-8">No messages yet. Start the conversation! 💬</p>
+        )}
+        {messages.map(msg => {
+          const senderId = msg.sender?._id || msg.sender;
+          const isMine = senderId === currentUserId;
+          return (
+            <div key={msg._id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[75%] rounded-lg px-4 py-2 ${isMine ? 'bg-blue-500 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200'}`}>
+                {!isMine && (
+                  <p className="text-xs font-medium mb-1">{msg.sender?.displayName || 'Unknown'}</p>
+                )}
+                {msg.type === 'text' || !msg.type ? (
+                  <p>{msg.text}</p>
+                ) : msg.type === 'image' ? (
+                  <img src={msg.fileUrl} alt="shared" className="max-w-full rounded" />
+                ) : msg.type === 'video' ? (
+                  <video src={msg.fileUrl} controls className="max-w-full rounded" />
+                ) : msg.type === 'file' ? (
+                  <a href={msg.fileUrl} download className="text-blue-200 underline">{msg.fileMeta?.originalName || 'Download File'}</a>
+                ) : (
+                  <p>{msg.text}</p>
+                )}
+                <div className="flex justify-end items-center gap-1 text-xs mt-1 opacity-75">
+                  <span>{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                  {isMine && (
+                    <span>{msg.status === 'read' ? '✓✓' : msg.status === 'delivered' ? '✓✓' : msg.status === 'sending' ? '⏳' : '✓'}</span>
+                  )}
+                  {msg.editedAt && <span className="italic">edited</span>}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input */}
+      <form onSubmit={handleSubmit} className="flex items-center gap-2 p-3 border-t">
+        <label className="cursor-pointer">
+          <input type="file" className="hidden" onChange={e => setFile(e.target.files[0])} />
+          <PaperClipIcon className="h-5 w-5 text-gray-500 hover:text-gray-700" />
+        </label>
+        {file && (
+          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded truncate max-w-[120px]">
+            {file.name}
+          </span>
+        )}
+        <input
+          type="text"
+          placeholder="Type a message..."
+          value={text}
+          onChange={e => { setText(e.target.value); emitTyping(); }}
+          className="flex-1 border rounded-lg px-3 py-2 focus:outline-none dark:bg-gray-800 dark:border-gray-700"
+        />
+        <button type="submit" disabled={!text.trim() && !file} className="text-blue-600 disabled:text-gray-400">
+          <PaperAirplaneIcon className="h-5 w-5" />
+        </button>
+      </form>
     </div>
-  )
+  );
 }

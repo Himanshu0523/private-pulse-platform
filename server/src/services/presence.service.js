@@ -1,81 +1,144 @@
 const { redis } = require('../utils/redis');
 
 const PRESENCE_KEY = 'presence:users';
-const TTL_SECONDS = 60; // 1 minute; clients should heartbeat every 30s
+const TTL_SECONDS = 60; // 1 minute (Active presence heartbeat)
+const OFFLINE_TTL_SECONDS = 604800; // 7 days (Allows UI to show "Last seen 3 days ago")
+
+const STATUS = Object.freeze({
+  ONLINE: 'online',
+  OFFLINE: 'offline',
+  AWAY: 'away',
+  BUSY: 'busy',
+  TYPING: 'typing',
+  RECORDING: 'recording',
+  SCREEN_SHARING: 'screenSharing',
+  IN_MEETING: 'inMeeting'
+});
+
+const VALID_STATUS = new Set(Object.values(STATUS));
 
 class PresenceService {
-  // Set a user's presence status with optional metadata
+  getKey(userId) {
+    return `${PRESENCE_KEY}:${userId}`;
+  }
+
+  getTimestamp() {
+    return new Date().toISOString();
+  }
+
+  validateUserId(userId) {
+    if (!userId) throw new Error("Invalid userId");
+  }
+
   async setStatus(userId, status, metadata = {}) {
-    const key = `${PRESENCE_KEY}:${userId}`;
+    this.validateUserId(userId);
+    
+    if (!VALID_STATUS.has(status)) {
+        throw new Error(`Invalid status: ${status}`);
+    }
+    
+    const key = this.getKey(userId);
+    
+    // lastActive tracks server presence, lastSeen tracks UI disconnects
     const data = {
-      status, // 'online', 'offline', 'typing', 'recording', 'screenSharing', 'inMeeting'
-      lastSeen: Date.now(),
+      status,
+      lastActive: this.getTimestamp(),
       ...metadata,
     };
-    // Store as hash
-    await redis.hset(key, data);
-    // Set expiry so the key disappears if user stops heartbeating
-    await redis.expire(key, TTL_SECONDS);
-    return data;
-  }
 
-  // Update a single field
-  async updateField(userId, field, value) {
-    const key = `${PRESENCE_KEY}:${userId}`;
-    await redis.hset(key, field, value);
-    await redis.expire(key, TTL_SECONDS);
-  }
-
-  // Get a user's presence (returns null if not found)
-  async getUserStatus(userId) {
-    const key = `${PRESENCE_KEY}:${userId}`;
-    const data = await redis.hgetall(key);
-    if (!data || Object.keys(data).length === 0) {
-      return { status: 'offline', lastSeen: null };
+    // ✅ FIX: Only record a hard "lastSeen" timestamp when they actually log off
+    if (status === STATUS.OFFLINE) {
+        data.lastSeen = this.getTimestamp();
     }
-    // Convert lastSeen to number
-    if (data.lastSeen) data.lastSeen = parseInt(data.lastSeen);
+
+    const pipeline = redis.pipeline();
+    pipeline.hset(key, data);
+    
+    if (status === STATUS.OFFLINE) {
+        pipeline.expire(key, OFFLINE_TTL_SECONDS);
+    } else {
+        pipeline.expire(key, TTL_SECONDS);
+    }
+    
+    await pipeline.exec();
     return data;
   }
 
-  // Get statuses for multiple users
+  async updateField(userId, field, value) {
+    this.validateUserId(userId);
+    await redis.hset(this.getKey(userId), field, value);
+  }
+
+  async getUserStatus(userId) {
+    this.validateUserId(userId);
+    const key = this.getKey(userId);
+    const data = await redis.hgetall(key);
+    
+    if (!data || Object.keys(data).length === 0) {
+      return { status: STATUS.OFFLINE, lastSeen: null, lastActive: null };
+    }
+    
+    return data;
+  }
+
   async getMultipleStatuses(userIds) {
+    if (!Array.isArray(userIds) || !userIds.length) return {};
+
     const pipeline = redis.pipeline();
     userIds.forEach(id => {
-      pipeline.hgetall(`${PRESENCE_KEY}:${id}`);
+      pipeline.hgetall(this.getKey(id));
     });
+    
     const results = await pipeline.exec();
-    return results.map((err, data) => {
+    const statuses = {};
+
+    results.forEach((result, index) => {
+      const id = userIds[index];
+      
+      const data = Array.isArray(result) ? result[1] : result;
+      const err = Array.isArray(result) ? result[0] : null;
+
       if (err || !data || Object.keys(data).length === 0) {
-        return { status: 'offline', lastSeen: null };
+        statuses[id] = { status: STATUS.OFFLINE, lastSeen: null, lastActive: null };
+      } else {
+        statuses[id] = data;
       }
-      if (data.lastSeen) data.lastSeen = parseInt(data.lastSeen);
-      return data;
     });
+
+    return statuses;
   }
 
-  // Heartbeat: refresh TTL and update lastSeen
   async heartbeat(userId) {
-    const key = `${PRESENCE_KEY}:${userId}`;
-    // Only update if key exists
-    const exists = await redis.exists(key);
-    if (exists) {
-      await redis.hset(key, 'lastSeen', Date.now());
-      await redis.expire(key, TTL_SECONDS);
-      return true;
+    this.validateUserId(userId);
+    const key = this.getKey(userId);
+    
+    const currentStatus = await redis.hget(key, 'status');
+    
+    if (!currentStatus) {
+        await this.setStatus(userId, STATUS.ONLINE);
+        return true;
     }
-    // If key doesn't exist, set user as online (maybe they reconnected)
-    await this.setStatus(userId, 'online');
+    
+    const pipeline = redis.pipeline();
+    
+    if (currentStatus === STATUS.TYPING) {
+        pipeline.hset(key, 'status', STATUS.ONLINE);
+    }
+    
+    // ✅ FIX: Heartbeat only updates lastActive, never lastSeen
+    pipeline.hset(key, 'lastActive', this.getTimestamp());
+    pipeline.expire(key, TTL_SECONDS);
+    await pipeline.exec();
+    
     return true;
   }
 
-  // Mark user as offline (delete from Redis)
   async setOffline(userId) {
-    const key = `${PRESENCE_KEY}:${userId}`;
-    await redis.del(key);
+    return this.setStatus(userId, STATUS.OFFLINE);
   }
-
-  // Helper: emit presence update via socket (called from outside)
 }
 
-module.exports = new PresenceService();
+module.exports = {
+    presenceService: new PresenceService(),
+    STATUS,
+};

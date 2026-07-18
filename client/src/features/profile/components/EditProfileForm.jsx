@@ -15,6 +15,7 @@ export default function EditProfileForm() {
   const updateMutation = useUpdateProfile()
 
   const onSubmit = (data) => {
+    console.log("Subitting: " , data)
     updateMutation.mutate(data)
   }
 

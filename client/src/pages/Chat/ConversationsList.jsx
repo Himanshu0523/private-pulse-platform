@@ -1,73 +1,70 @@
-import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useConversations } from '@/features/chat/hooks/useConversations'
-import { getSocket } from '@/services/socket'
-import { useAuthStore } from '@/store/authStore'
-import { Card } from '@/components/ui/Card'
+import { Link } from 'react-router-dom';
+import { useConversations } from '@/hooks/useConversations';
+import { useAuth } from '@/hooks/useAuth';
+import Spinner from '@/components/ui/Spinner';
 
 export default function ConversationsListPage() {
-  const navigate = useNavigate()
-  const { data: conversations, isLoading } = useConversations()
-  const user = useAuthStore((s) => s.user)
+  const { data: conversations = [], isLoading, isError } = useConversations();
+  const { user } = useAuth();
+  const currentUserId = user?.id || user?._id;
 
-  // Join all conversation rooms on mount (so we receive new message updates)
-  useEffect(() => {
-    const socket = getSocket()
-    if (!socket || !conversations) return
-    conversations.forEach((c) => {
-      socket.emit('join-chat', { conversationId: c._id })
-    })
-    return () => {
-      conversations?.forEach((c) => {
-        socket.emit('leave-chat', { conversationId: c._id })
-      })
-    }
-  }, [conversations])
-
-  if (isLoading) return <div className="p-6">Loading conversations...</div>
+  if (isLoading) return <Spinner />;
+  if (isError) return <p className="text-red-400 p-4">Failed to load conversations.</p>;
 
   return (
-    <div className="p-6">
+    <div>
       <h1 className="text-2xl font-bold mb-4">Chats</h1>
-      {conversations?.length === 0 ? (
-        <p className="text-gray-500">No conversations yet.</p>
-      ) : (
-        <div className="space-y-2">
-          {conversations.map((conv) => {
-            // Find other participant(s) name for 1‑to‑1 or group name
-            const otherParticipants = conv.participants.filter(
-              (p) => p._id !== user?._id
-            )
-            const displayName = conv.isGroup
-              ? conv.groupName
-              : otherParticipants[0]?.displayName || 'Unknown User'
-
-            const lastMessagePreview = conv.lastMessage
-              ? conv.lastMessage.content?.slice(0, 50)
-              : 'No messages yet'
-
-            return (
-              <Card
-                key={conv._id}
-                className="cursor-pointer hover:shadow-md transition"
-                onClick={() => navigate(`/chat/${conv._id}`)}
-              >
-                <div className="flex justify-between items-center">
-                  <div>
-                    <h3 className="font-semibold">{displayName}</h3>
-                    <p className="text-sm text-gray-500">{lastMessagePreview}</p>
-                  </div>
-                  {conv.unreadCount > 0 && (
-                    <span className="bg-primary-600 text-white text-xs rounded-full px-2 py-1">
-                      {conv.unreadCount}
-                    </span>
-                  )}
-                </div>
-              </Card>
-            )
-          })}
-        </div>
+      {conversations.length === 0 && (
+        <p className="text-gray-500">No conversations yet. Start chatting with a friend!</p>
       )}
+      {conversations.map((conv) => {
+        // Safely determine display name and avatar letter
+        let name = 'Unknown';
+        let avatarLetter = '?';
+
+        if (conv.type === 'group') {
+          name = conv.groupName || 'Group';
+          avatarLetter = name[0];
+        } else {
+          // Find the other participant (not current user)
+          const other = conv.participants?.find(
+            (p) => p.user?._id?.toString() !== currentUserId
+          );
+          if (other?.user) {
+            name = other.user.displayName || other.user.email || 'Unknown';
+            avatarLetter = name[0];
+          }
+        }
+
+        const lastMessageText = conv.lastMessage?.text || 'No messages yet';
+        const lastMessageTime = conv.lastMessage?.createdAt || conv.updatedAt;
+
+        return (
+          <Link
+            key={conv._id}
+            to={conv.type === 'group' ? `/chat/group/${conv._id}` : `/chat/${conv._id}`}
+            className="block p-3 border-b hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center font-bold text-gray-600 dark:text-gray-300">
+                {avatarLetter.toUpperCase()}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="font-medium truncate">{name}</div>
+                <div className="text-sm text-gray-500 truncate">{lastMessageText}</div>
+              </div>
+              {lastMessageTime && (
+                <div className="text-xs text-gray-400 whitespace-nowrap">
+                  {new Date(lastMessageTime).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </div>
+              )}
+            </div>
+          </Link>
+        );
+      })}
     </div>
-  )
+  );
 }

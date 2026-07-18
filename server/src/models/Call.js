@@ -2,11 +2,25 @@ const mongoose = require('mongoose');
 
 const callSchema = new mongoose.Schema(
   {
+    room: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Room',
+      required: true,
+    },
     participants: [
       {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-        required: true,
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+        },
+        joinedAt: {
+          type: Date,
+          default: null,
+        },
+        leftAt: {
+          type: Date,
+          default: null,
+        },
       },
     ],
     type: {
@@ -37,14 +51,15 @@ const callSchema = new mongoose.Schema(
     conversation: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Conversation',
-      required: true,
+      // required: true,
+      default: null,
     },
   },
   { timestamps: true }
 );
 
-// Indexes for fast queries
-callSchema.index({ participants: 1  , createdAt: -1});
-callSchema.index({ conversation: 1 , createdAt: -1});
+callSchema.index({ 'participants.user': 1, createdAt: -1 });
+callSchema.index({ conversation: 1 , status: 1 });
+callSchema.index({ conversation: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Call', callSchema);

@@ -1,10 +1,12 @@
 const User = require("../models/User");
 const cacheService = require("../services/cache.service");
 const logAction = require("../utils/logAction");
+const cloudinary = require("../config/cloudinary");
+
 // check Self Id
 exports.getMe = async (req, res) => {
     try {
-        const userId = req.user.id;
+        const userId = req.user._id;
         const cacheKey = `user:profile:${userId}`;
         const user = await cacheService.getOrSet(cacheKey , async () => {
             return await User.findById(userId).select("-password");
@@ -50,7 +52,7 @@ exports.updateProfile = async (req, res) => {
 
         // Prevent updating email or password via this endpoint
         const updatedUser = await User.findByIdAndUpdate(
-            req.user.id,
+            req.user._id,
             { displayName: displayName.trim() },
             { new: true, runValidators: true }
         ).select("-password");
@@ -69,7 +71,7 @@ exports.updateProfile = async (req, res) => {
         });
     } catch (error) {
         console.error("Update Profile Error:", error);
-        await logAction(req.user.id, 'UPDATE_PROFILE', req, { updates: req.body }, false);
+        await logAction(req.user._id, 'UPDATE_PROFILE', req, { updates: req.body }, false);
         return res.status(500).json({
             success: false,
             message: "Internal Server Error.",
@@ -83,46 +85,48 @@ exports.updateProfile = async (req, res) => {
  */
 exports.updateAvatar = async (req, res) => {
     try {
-        // Check if a file was uploaded
+        console.log("========== FILE ==========");
+        console.log(req.file);
+
         if (!req.file) {
             return res.status(400).json({
-                success: false,
-                message: "No image file provided.",
+                success:false,
+                message:"No file uploaded"
             });
         }
 
-        // Construct the avatar URL (adjust base URL as needed)
-        const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+        const avatarUrl = req.file.path;
+        console.log("Avatar URL");
+        console.log(avatarUrl);
 
         const updatedUser = await User.findByIdAndUpdate(
-            req.user.id,
-            { avatar: avatarUrl },
-            { new: true, runValidators: true }
+            req.user._id,
+            {
+                avatar: avatarUrl
+            },
+            {
+                new:true
+            }
         ).select("-password");
-
-        if (!updatedUser) {
-            return res.status(404).json({
-                success: false,
-                message: "User not found.",
-            });
-        }
-
-        await logAction(req.user.id, 'UPDATE_AVATAR', req, { avatarUrl }, true);
-        return res.status(200).json({
-            success: true,
-            message: "Avatar updated successfully.",
-            avatar: updatedUser.avatar,  // now correctly uses updatedUser
-            user: updatedUser,
+        console.log(updatedUser);
+        res.json({
+            success:true,
+            avatar: avatarUrl,
+            user:updatedUser
         });
-    } catch (error) {
-        console.error("Update Avatar Error:", error);
-        await logAction(req.user.id, 'UPDATE_AVATAR', req, { avatarUrl: req.file ? `/uploads/avatars/${req.file.filename}` : null }, false);
-        return res.status(500).json({
-            success: false,
-            message: "Internal Server Error.",
+
+    } catch(err){
+
+        console.log(err);
+
+        res.status(500).json({
+            success:false,
+            message:err.message
         });
+
     }
-};
+}
+
 
 /**
  * GET /api/users/search?q=...
@@ -223,9 +227,12 @@ exports.updateMe = async (req , res) => {
         const updates = {};
         if (displayName) updates.displayName = displayName.trim();
         if (bio !== undefined) updates.bio = bio.trim();
+        
+        console.log("UPDATE ME : ", updates);
+        
 
         const user = await User.findByIdAndUpdate(
-            req.user.id,
+            req.user._id,
             updates,
             {
                 new : true , runValidators: true
@@ -238,7 +245,7 @@ exports.updateMe = async (req , res) => {
                 message: 'User not found.'
             });
         }
-        await logAction(req.user.id, 'UPDATE_PROFILE', req, { updates }, true);
+        await logAction(req.user._id, 'UPDATE_PROFILE', req, { updates }, true);
 
         return res.status(200).json({
             success: true,
@@ -247,8 +254,8 @@ exports.updateMe = async (req , res) => {
         });
     } catch (error) {
         console.error('Update Me Error: ', error);
-        await cacheService.invalidate(`user:profile:${req.user.id}`); // Invalidate cache on error
-        await logAction(req.user.id, 'UPDATE_PROFILE', req, { updates: req.body }, false);
+        await cacheService.invalidate(`user:profile:${req.user._id}`); // Invalidate cache on error
+        await logAction(req.user._id, 'UPDATE_PROFILE', req, { updates: req.body }, false);
         return res.status(500).json({
             success: false,
             message: 'Internal Server Error.'
@@ -265,7 +272,7 @@ exports.updateSettings = async (req, res) => {
     }
 
     // Merge with existing settings (deep merge optional)
-    const user = await User.findById(req.user.id).select('-password');
+    const user = await User.findById(req.user._id).select('-password');
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found.' });
     }
@@ -273,7 +280,7 @@ exports.updateSettings = async (req, res) => {
     // Update settings (shallow merge – adjust if nested)
     user.settings = { ...user.settings.toObject(), ...settings };
     await user.save();
-    await logAction(req.user.id, 'UPDATE_SETTINGS', req, { settings }, true);
+    await logAction(req.user._id, 'UPDATE_SETTINGS', req, { settings }, true);
 
     return res.status(200).json({
       success: true,
@@ -283,7 +290,7 @@ exports.updateSettings = async (req, res) => {
 
   } catch (error) {
     console.error('Update Settings Error:', error);
-    await logAction(req.user.id, 'UPDATE_SETTINGS', req, { settings: req.body?.settings }, false);
+    await logAction(req.user._id, 'UPDATE_SETTINGS', req, { settings: req.body?.settings }, false);
     return res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };
@@ -297,7 +304,7 @@ exports.updateStatus = async (req, res) => {
     }
 
     const user = await User.findByIdAndUpdate(
-      req.user.id,
+      req.user._id,
       { status },
       { new: true }
     ).select('-password');
@@ -309,7 +316,7 @@ exports.updateStatus = async (req, res) => {
     });
   } catch (error) {
     console.error('Update Status Error:', error);
-    await logAction(req.user.id, 'UPDATE_STATUS', req, { status: req.body?.status }, false);
+    await logAction(req.user._id, 'UPDATE_STATUS', req, { status: req.body?.status }, false);
     return res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };

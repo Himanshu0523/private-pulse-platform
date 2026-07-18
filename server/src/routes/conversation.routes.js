@@ -1,11 +1,12 @@
-const express = require('express');
-const router = express.Router();
-const authMiddleware = require('../middleware/auth.middleware');
-const conversationController = require('../controllers/conversation.controller');
+const router = require('express').Router();
+const auth = require('../middleware/auth.middleware');
+const ctrl = require('../controllers/conversation.controller');
 
-router.use(authMiddleware);
+router.use(auth);
 
-router.get('/', conversationController.getConversations);
-router.post('/', conversationController.getOrCreateConversation);
+router.get('/', ctrl.getConversations);
+router.post('/direct', ctrl.createDirectConversation);
+router.get('/:conversationId', ctrl.getConversationById);
+router.delete('/:conversationId', ctrl.deleteConversation);
 
 module.exports = router;

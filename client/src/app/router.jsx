@@ -7,6 +7,7 @@ import DashboardLayout from '@/layouts/DashboardLayout'
 import MeetingLayout from '@/layouts/MeetingLayout'
 import Spinner from '@/components/ui/Spinner'
 
+
 // Lazy imports for all pages
 const HomePage = lazy(() => import('@/pages/Home'))
 const LoginPage = lazy(() => import('@/pages/Login'))
@@ -43,9 +44,12 @@ const FilesListPage = lazy(() => import('@/pages/Files/FilesList'))
 const FilePreviewPage = lazy(() => import('@/pages/Files/FilePreview'))
 
 // Calls
+const CallsHub = lazy(() => import('@/pages/Calls/CallsHub'));
 const CallScreenPage = lazy(() => import('@/pages/Calls/CallScreen'))
 const IncomingCallPage = lazy(() => import('@/pages/Calls/IncomingCall'))
 const CallHistoryPage = lazy(() => import('@/pages/Calls/CallHistory'))
+const ScheduledCalls = lazy(() => import('@/pages/Calls/ScheduledCalls'))
+const CallSettingsPage = lazy(() => import('@/pages/Settings/CallSettings'))
 
 // Whiteboard
 const WhiteboardPage = lazy(() => import('@/pages/Whiteboard'))
@@ -99,6 +103,8 @@ export function AppRouter() {
             <Route path="/friends/requests" element={<FriendRequestsPage />} />
             <Route path="/friends/search" element={<SearchUsersPage />} />
             <Route path="/friends/blocked" element={<BlockedUsersPage />} />
+            <Route path="/friends/:friendId" element={<UserProfilePage />} />
+            <Route path='/friends/list' element={<FriendsListPage />} />
 
             {/* Chat */}
             <Route path="/chat" element={<ConversationsListPage />} />
@@ -116,7 +122,13 @@ export function AppRouter() {
             <Route path="/files/:fileId/preview" element={<FilePreviewPage />} />
 
             {/* Calls */}
+            <Route path="/calls" element={<CallsHub />} />
+            {/* <Route path='/calls/incoming' element={<IncomingCallPage />} /> */}
+            {/* <Route path='/calls/missed' element={<MissedCalls />} /> */}
+            {/* <Route path='/calls/outgoing' element={<OutgoingCalls />} /> */}
+            <Route path='/calls/scheduled' element={<ScheduledCalls />} />
             <Route path="/calls/history" element={<CallHistoryPage />} />
+            <Route path="/settings/calls" element={<CallSettingsPage />} />
 
             {/* Notifications */}
             <Route path="/notifications" element={<NotificationsPage />} />
@@ -134,8 +146,8 @@ export function AppRouter() {
 
           {/* Full-screen meeting/call layout */}
           <Route element={<MeetingLayout />}>
-            <Route path="/call/:callId" element={<CallScreenPage />} />
-            <Route path="/call/incoming" element={<IncomingCallPage />} />
+            <Route path="/calls/:callId" element={<CallScreenPage />} />
+            <Route path="/calls/incoming" element={<IncomingCallPage />} />
             <Route path="/whiteboard/:whiteboardId" element={<WhiteboardPage />} />
           </Route>
         </Route>

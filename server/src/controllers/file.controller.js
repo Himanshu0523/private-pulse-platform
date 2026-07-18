@@ -1,197 +1,196 @@
-const Busboy = require('busboy');
-const { getGridFSBucket } = require('../utils/gridfs');
+const R2Service = require('../services/r2.service');
 const File = require('../models/File');
 const Conversation = require('../models/Conversation');
 const mongoose = require('mongoose');
-const logAction = require('../utils/logAction');
 
-// Helper: emit progress to a specific socket (passed from client)
-const emitProgress = (socketId, io, data) => {
-  if (socketId && io) {
-    io.to(socketId).emit('file-upload-progress', data);
-  }
-};
-
-// Upload endpoint
-exports.uploadFile = async (req, res) => {
+// POST /api/files/upload-url
+exports.getUploadUrl = async (req, res) => {
   try {
-    const { conversationId, socketId } = req.query; // socketId for progress
-    const userId = req.user.id;
+    const { conversationId, fileName, fileSize, mimeType } = req.body;
+    const userId = req.user._id;
 
-    if (!conversationId) {
-      return res.status(400).json({ success: false, message: 'Conversation ID required.' });
+    // 1. Validate
+    if (!conversationId || !fileName || !fileSize || !mimeType) {
+      return res.status(400).json({ success: false, message: 'Missing required fields.' });
     }
 
-    // Verify user is in conversation
     const conversation = await Conversation.findById(conversationId);
-    if (!conversation || !conversation.participants.includes(userId)) {
+    if (!conversation || !conversation.participants.some(p => p.user.equals(userId))) {
       return res.status(403).json({ success: false, message: 'Not authorized.' });
     }
 
-    const busboy = Busboy({ headers: req.headers });
-    const bucket = getGridFSBucket();
+    // 2. File size and type limits
+    const MAX_SIZE = 100 * 1024 * 1024; // 100MB
+    if (fileSize > MAX_SIZE) {
+      return res.status(400).json({ success: false, message: 'File too large.' });
+    }
 
-    let fileInfo = {};
-    let uploadStream = null;
-    let fileId = new mongoose.Types.ObjectId();
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp',
+                          'video/mp4', 'video/webm', 'application/pdf', 'text/plain'];
+    if (!allowedTypes.includes(mimeType)) {
+      return res.status(400).json({ success: false, message: 'File type not allowed.' });
+    }
 
-    busboy.on('file', (fieldname, file, info) => {
-      // Busboy v1+: info is { filename, encoding, mimeType }
-      const { filename, mimeType: mimetype } = info;
-      // Store metadata
-      fileInfo = { filename, originalName: filename, mimetype, size: 0, gridFsId: fileId };
+    // 3. Generate unique file ID and R2 key
+    const fileId = new mongoose.Types.ObjectId();
+    const key = `users/${userId}/files/${fileId}/${fileName}`;
 
-      // Create upload stream to GridFS
-      uploadStream = bucket.openUploadStreamWithId(fileId, filename, {
-        contentType: mimetype,
-        metadata: { uploader: userId, conversation: conversationId },
-      });
+    // 4. Get presigned upload URL
+    const uploadUrl = await R2Service.getPresignedUploadUrl(key, mimeType, 300); // 5 min expiry
 
-      // Listen for progress
-      let uploadedBytes = 0;
-      file.on('data', (chunk) => {
-        uploadedBytes += chunk.length;
-        if (socketId && req.io) {
-          emitProgress(socketId, req.io, { uploaded: uploadedBytes });
-        }
-      });
-
-      // Pipe file to GridFS
-      file.pipe(uploadStream)
-        .on('error', (err) => {
-          console.error('Upload error:', err);
-          return res.status(500).json({ success: false, message: 'Upload failed.' });
-        })
-        .on('finish', async () => {
-          // Save metadata to File collection
-          const fileDoc = await File.create({
-            filename: fileInfo.filename,
-            originalName: fileInfo.originalName,
-            mimetype: fileInfo.mimetype,
-            size: uploadStream.bytesWritten,
-            gridFsId: fileId,
-            uploader: userId,
-            conversation: conversationId,
-          });
-          // Emit completion
-          if (socketId && req.io) {
-            emitProgress(socketId, req.io, { uploaded: uploadStream.bytesWritten, done: true });
-          }
-          // Notify conversation members (via socket)
-          req.io.to(conversationId).emit('new-file', { file: fileDoc });
-          res.status(201).json({ success: true, file: fileDoc });
-        });
+    // 5. Create a pending file record
+    const fileDoc = await File.create({
+      _id: fileId,
+      originalName: fileName,
+      mimetype: mimeType,
+      size: fileSize,
+      r2Key: key,
+      uploader: userId,
+      conversation: conversationId,
+      status: 'uploading',
     });
 
-    await logAction(req.user.id, 'UPLOAD_FILE', req, { conversationId, socketId }, false);
-
-    busboy.on('error', (err) => {
-      console.error('Busboy error:', err);
-      res.status(500).json({ success: false, message: 'Upload error.' });
+    // 6. Return the URL and metadata to the client
+    res.status(201).json({
+      success: true,
+      uploadUrl,
+      fileId: fileDoc._id,
+      key,
+      expiresIn: 300,
     });
-
-    req.pipe(busboy);
   } catch (error) {
-    console.error('File upload error:', error);
-    await logAction(req.user.id, 'UPLOAD_FILE', req, { conversationId: req.query.conversationId, socketId: req.query.socketId }, false);
+    console.error('Upload URL generation error:', error);
     res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };
 
-// Download file
-exports.downloadFile = async (req, res) => {
+
+// POST /api/files/confirm-upload
+exports.confirmUpload = async (req, res) => {
   try {
-    const { fileId } = req.params;
-    const userId = req.user.id;
+    const { fileId } = req.body;
+    const userId = req.user._id;
 
-    const fileDoc = await File.findById(fileId);
-    if (!fileDoc) return res.status(404).json({ success: false, message: 'File not found.' });
-
-    // Check authorization: user must be in the conversation
-    const conversation = await Conversation.findById(fileDoc.conversation);
-    if (!conversation || !conversation.participants.includes(userId)) {
+    const file = await File.findById(fileId);
+    if (!file) return res.status(404).json({ success: false, message: 'File not found.' });
+    if (file.uploader.toString() !== userId.toString()) {
       return res.status(403).json({ success: false, message: 'Not authorized.' });
     }
 
-    const bucket = getGridFSBucket();
-    const downloadStream = bucket.openDownloadStream(fileDoc.gridFsId);
+    // Update status
+    file.status = 'processing'; // or 'ready' if you skip worker processing
+    await file.save();
 
-    res.setHeader('Content-Type', fileDoc.mimetype);
-    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(fileDoc.originalName)}"`);
-    res.setHeader('Content-Length', fileDoc.size);
+    // Optionally trigger post-processing (thumbnails, virus scan) via webhook or queue
+    // For now, just mark as ready (if you have a Worker, it will update later)
 
-    downloadStream.pipe(res);
+    // Notify conversation members via Socket.IO
+    req.io.to(file.conversation.toString()).emit('new-file', { file });
+
+    res.json({ success: true, file });
   } catch (error) {
-    console.error('Download error:', error);
+    console.error('Confirm upload error:', error);
     res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };
 
-// Preview file (inline for images, PDF, etc.)
-exports.previewFile = async (req, res) => {
+
+
+// GET /api/files/:fileId/download-url
+exports.getDownloadUrl = async (req, res) => {
   try {
     const { fileId } = req.params;
-    const userId = req.user.id;
+    const userId = req.user._id;
 
-    const fileDoc = await File.findById(fileId);
-    if (!fileDoc) return res.status(404).json({ success: false, message: 'File not found.' });
+    const file = await File.findById(fileId);
+    if (!file) return res.status(404).json({ success: false, message: 'File not found.' });
 
-    const conversation = await Conversation.findById(fileDoc.conversation);
-    if (!conversation || !conversation.participants.includes(userId)) {
+    const conversation = await Conversation.findById(file.conversation);
+    if (!conversation || !conversation.participants.some(p => p.user.equals(userId))) {
       return res.status(403).json({ success: false, message: 'Not authorized.' });
     }
 
-    const bucket = getGridFSBucket();
-    const downloadStream = bucket.openDownloadStream(fileDoc.gridFsId);
+    const downloadUrl = await R2Service.getPresignedDownloadUrl(
+      file.r2Key,
+      file.originalName,
+      3600 // 1 hour expiry
+    );
 
-    res.setHeader('Content-Type', fileDoc.mimetype);
-    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(fileDoc.originalName)}"`);
-
-    downloadStream.pipe(res);
+    res.json({ success: true, downloadUrl, fileName: file.originalName, size: file.size });
   } catch (error) {
-    console.error('Preview error:', error);
+    console.error('Download URL error:', error);
     res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };
 
-// Delete file
+// GET /api/files/:fileId/preview-url
+exports.getPreviewUrl = async (req, res) => {
+  try {
+    const { fileId } = req.params;
+    const userId = req.user._id;
+
+    const file = await File.findById(fileId);
+    if (!file) return res.status(404).json({ success: false, message: 'File not found.' });
+
+    const conversation = await Conversation.findById(file.conversation);
+    if (!conversation || !conversation.participants.some(p => p.user.equals(userId))){
+      return res.status(403).json({ success: false, message: 'Not authorized.' });
+    }
+
+    // For preview, you might want to use a thumbnail if available, else original
+    const key = file.r2ThumbnailKey || file.r2Key;
+    const previewUrl = await R2Service.getPresignedPreviewUrl(key, 300); // 5 min
+
+    res.json({ success: true, previewUrl });
+  } catch (error) {
+    console.error('Preview URL error:', error);
+    res.status(500).json({ success: false, message: 'Internal Server Error.' });
+  }
+};
+
+
+
+// DELETE /api/files/:fileId
 exports.deleteFile = async (req, res) => {
   try {
     const { fileId } = req.params;
-    const userId = req.user.id;
+    const userId = req.user._id;
 
-    const fileDoc = await File.findById(fileId);
-    if (!fileDoc) return res.status(404).json({ success: false, message: 'File not found.' });
+    const file = await File.findById(fileId);
+    if (!file) return res.status(404).json({ success: false, message: 'File not found.' });
 
-    // Only uploader or admin can delete (or check conversation admin?)
-    if (fileDoc.uploader.toString() !== userId) {
+    if (file.uploader.toString() !== userId.toString()) {
       return res.status(403).json({ success: false, message: 'Not authorized.' });
     }
 
-    const bucket = getGridFSBucket();
-    await bucket.delete(fileDoc.gridFsId);
-    await fileDoc.deleteOne();
+    // Delete from R2
+    await R2Service.deleteFile(file.r2Key);
+    if (file.r2ThumbnailKey) {
+      await R2Service.deleteFile(file.r2ThumbnailKey);
+    }
 
-    await logAction(req.user.id, 'DELETE_FILE', req, { fileId }, true);
+    // Delete from DB
+    await file.deleteOne();
 
-    req.io.to(fileDoc.conversation.toString()).emit('file-deleted', { fileId: fileDoc._id });
+    // Notify conversation
+    req.io.to(file.conversation.toString()).emit('file-deleted', { fileId: file._id });
 
-    return res.status(200).json({ success: true, message: 'File deleted.' });
+    res.json({ success: true, message: 'File deleted.' });
   } catch (error) {
     console.error('Delete error:', error);
-    await logAction(req.user.id, 'DELETE_FILE', req, { fileId: req.params.fileId }, false);
     res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };
 
-// List files for a conversation
+
+// GET /api/files/conversation/:conversationId
 exports.listFiles = async (req, res) => {
   try {
     const { conversationId } = req.params;
-    const userId = req.user.id;
+    const userId = req.user._id;
 
     const conversation = await Conversation.findById(conversationId);
-    if (!conversation || !conversation.participants.includes(userId)) {
+    if (!conversation || !conversation.participants.some(p => p.user.equals(userId))) {
       return res.status(403).json({ success: false, message: 'Not authorized.' });
     }
 
@@ -200,10 +199,9 @@ exports.listFiles = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    return res.status(200).json({ success: true, files });
+    res.json({ success: true, files });
   } catch (error) {
     console.error('List files error:', error);
-    await logAction(req.user.id, 'LIST_FILES', req, { conversationId }, false);
     res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };

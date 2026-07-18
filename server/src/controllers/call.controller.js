@@ -1,32 +1,44 @@
-const callService = require('../services/call.service');
-const logAction = require('../utils/logAction');
-
-
+const Call = require("../models/Call");
+const callService = require("../services/call.service");
+const logAction = require("../utils/logAction");
 /**
  * GET /api/calls
  * Get paginated call history for the authenticated user.
  */
 exports.getCallHistory = async (req, res) => {
   try {
-    // Parse and validate pagination parameters
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
 
-    const result = await callService.getUserCalls(req.user.id, page , limit);
+    // Find calls where the current user is a participant
+    const filter = { 'participants.user': req.user._id };
 
-    // log the action (success)
-    await logAction(req.user.id, 'GET_CALL_HISTORY', req, { page, limit }, true);
+    const [calls, total] = await Promise.all([
+      Call.find(filter)
+        .sort({ startedAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate('participants.user', 'displayName email')
+        .populate('initiator', 'displayName email avatar')
+        .lean(),
+      Call.countDocuments(filter),
+    ]);
 
-    return res.status(200).json({ success: true, ...result });
+    res.json({
+      calls,
+      pagination: {
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit) || 1,
+        totalCalls: total || 0,
+      },
+    });
   } catch (error) {
-    console.error('Get call history error:', error);
-
-    // log the action (failure)
-    await logAction(req.user.id, 'GET_CALL_HISTORY', req, { page, limit }, false);
-    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
+    console.error('Fetch call history error:', error);
+    res.status(500).json({ message: 'Failed to load call history' });
   }
 };
-
 
 /**
  * GET /api/calls/:callId
@@ -35,19 +47,19 @@ exports.getCallHistory = async (req, res) => {
 exports.getCallDetails = async (req, res) => {
   try {
     const { callId } = req.params;
-    const call = await callService.getCallById(callId, req.user.id);
+    const call = await callService.getCallById(callId, req.user._id);
     if (!call) return res.status(404).json({ success: false, message: 'Call not found or unauthorized.' });
 
     // log the action (success)
-    await logAction(req.user.id, 'GET_CALL_DETAILS', req, { callId }, true);
+    await logAction(req.user._id, 'GET_CALL_DETAILS', req, { callId }, true);
 
     return res.status(200).json({ success: true, call });
   } catch (error) {
     console.error('Get call details error:', error);
 
     // log the action (failure)
-    await logAction(req.user.id, 'GET_CALL_DETAILS', req, { callId }, false);
-    
+    await logAction(req.user._id, 'GET_CALL_DETAILS', req, { callId }, false);
+
     return res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };

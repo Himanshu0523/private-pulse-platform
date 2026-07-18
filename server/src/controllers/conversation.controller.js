@@ -1,84 +1,111 @@
 const Conversation = require('../models/Conversation');
-const Message = require('../models/Message');
-const User = require('../models/User');
 const mongoose = require('mongoose');
 
-
-// Helper to get or create a one-to-one conversation
-exports.getOrCreateConversation = async (req, res) => {
+/**
+ * Get all conversations for the logged-in user (both direct & group)
+ */
+exports.getConversations = async (req, res) => {
   try {
-    const { userId } = req.body; // the other user's ID
-    const currentUserId = req.user.id;
+    const userId = req.user._id;
 
-    if (!userId) return res.status(400).json({ success: false, message: 'User ID required.' });
-    if (userId === currentUserId) return res.status(400).json({ success: false, message: 'Cannot chat with yourself.' });
+    const conversations = await Conversation.find({
+      'participants.user': userId,
+    })
+      .populate('participants.user', 'displayName email avatar status')
+      .sort({ updatedAt: -1 });
 
-    // Check if other user exists
-    const otherUser = await User.findById(userId);
-    if (!otherUser) return res.status(404).json({ success: false, message: 'User not found.' });
-
-    // Find existing conversation (one-to-one)
-    let conversation = await Conversation.findOne({
-      isGroup: false,
-      participants: { $all: [currentUserId, userId], $size: 2 },
-    }).populate('participants', 'displayName email avatar status lastSeen');
-
-    if (!conversation) {
-      // Create new conversation
-      conversation = await Conversation.create({
-        participants: [currentUserId, userId],
-      });
-      // Populate after creation
-      conversation = await Conversation.findById(conversation._id)
-        .populate('participants', 'displayName email avatar status lastSeen');
-    }
-
-    return res.status(200).json({
-      success: true,
-      conversation,
-    });
-  } catch (error) {
-    console.error('Get/Create Conversation Error:', error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
+    res.status(200).json(conversations);
+  } catch (err) {
+    console.error('Get Conversations Error:', err);
+    res.status(500).json({ message: 'Internal Server Error' });
   }
 };
 
-// Get all conversations for the current user
-exports.getConversations = async (req, res) => {
+/**
+ * Create or find an existing direct (1-to-1) conversation
+ */
+exports.createDirectConversation = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const { userId } = req.body;
+    const currentUserId = req.user._id;
 
-    const conversations = await Conversation.find({
-      participants: userId,
-    })
-      .populate('participants', 'displayName email avatar status lastSeen')
-      .populate({
-        path: 'lastMessage',
-        populate: { path: 'sender', select: 'displayName' },
-      })
-      .sort({ lastMessageAt: -1 })
-      .lean();
+    if (!userId) {
+      return res.status(400).json({ message: 'Target User ID required' });
+    }
 
-    // For each conversation, compute unread count (messages where status != 'read' and sender != userId)
-    // This can be optimized with aggregation, but we'll do a loop for simplicity.
-    const conversationsWithUnread = await Promise.all(
-      conversations.map(async (conv) => {
-        const unreadCount = await Message.countDocuments({
-          conversation: conv._id,
-          sender: { $ne: userId },
-          status: { $ne: 'read' },
-          isDeleted: false,
-        });
-        return { ...conv, unreadCount };
-      })
-    );
+    if (currentUserId.toString() === userId.toString()) {
+      return res.status(400).json({ message: 'Cannot chat with yourself' });
+    }
 
-    return res.status(200).json({
-      success: true,
-      conversations: conversationsWithUnread,
+    // Check if a direct conversation already exists between these two users
+    let conv = await Conversation.findOne({
+      type: 'direct',
+      'participants.user': { $all: [currentUserId, userId] },
+      $expr: { $eq: [{ $size: '$participants' }, 2] },
     });
-  } catch (error) {
-    console.error('Get Conversations Error:', error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
+
+    if (!conv) {
+      conv = await Conversation.create({
+        type: 'direct',
+        participants: [{ user: currentUserId }, { user: userId }],
+      });
+    }
+
+    // Always return populated data so the frontend can render names/avatars
+    conv = await Conversation.findById(conv._id)
+      .populate('participants.user', 'displayName email avatar status');
+
+    res.status(201).json(conv);
+  } catch (err) {
+    console.error('Create Direct Conversation Error:', err);
+    res.status(500).json({ message: 'Internal Server Error' });
+  }
+};
+
+/**
+ * Get a single conversation by ID (with authorization check)
+ */
+exports.getConversationById = async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+    const userId = req.user._id;
+
+    const conv = await Conversation.findOne({
+      _id: conversationId,
+      'participants.user': userId,
+    }).populate('participants.user', 'displayName email avatar status');
+
+    if (!conv) {
+      return res.status(404).json({ message: 'Conversation not found' });
+    }
+
+    res.status(200).json(conv);
+  } catch (err) {
+    console.error('Get Conversation By ID Error:', err);
+    res.status(500).json({ message: 'Internal Server Error' });
+  }
+};
+
+/**
+ * Delete a conversation (only if user is a participant)
+ */
+exports.deleteConversation = async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+    const userId = req.user._id;
+
+    const result = await Conversation.deleteOne({
+      _id: conversationId,
+      'participants.user': userId,
+    });
+
+    if (result.deletedCount === 0) {
+      return res.status(404).json({ message: 'Conversation not found or unauthorized' });
+    }
+
+    res.status(200).json({ success: true, message: 'Conversation deleted successfully.' });
+  } catch (err) {
+    console.error('Delete Conversation Error:', err);
+    res.status(500).json({ message: 'Internal Server Error' });
   }
 };

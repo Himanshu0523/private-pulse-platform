@@ -10,7 +10,6 @@ const jwtUtils = require("./utils/jwt");
 const User = require("./models/User");
 
 const setupChatSocket  = require("./socket/chat.socket");
-const signaling = require("./services/signaling");
 const mediasoupHandlers = require("./socket/mediasoup.handlers");
 const mediasoupManager = require("./mediasoup/manager");
 const whiteboardHandlers = require("./socket/whiteboard.handlers");
@@ -28,18 +27,18 @@ const io = new Server(server, {
       "http://localhost:5174",
       "http://127.0.0.1:5174"
     ],
-    methods: ["GET", "POST"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE" , "OPTIONS"],
     credentials: true,
   },
 });
 
 app.set("io", io);
 
-//  Database & Redis 
+// Database & Redis 
 connectDB();
 initRedis();
 
-//  Socket Authentication 
+// Socket Authentication 
 io.use(async (socket, next) => {
   try {
     const token =
@@ -65,10 +64,6 @@ io.use(async (socket, next) => {
   }
 });
 
-// Socket event handlers
-require('./services/socketHandler')(io);
-
-//  Socket Event Handlers
 io.on("connection", (socket) => {
   const userId = socket.userId;
 
@@ -78,28 +73,28 @@ io.on("connection", (socket) => {
   // 2. Presence (online, heartbeat, typing, etc.)
   setupPresenceSocket(socket, io);
 
-  // 3. WebRTC signaling (1-to-1)
-  signaling(io, socket);
-
-  // 4. mediasoup SFU
+  // 3. MediaSoup SFU (Handles ALL video/audio calls now)
   mediasoupHandlers(socket, io);
 
-  // 5. Chat & messages
+  // 4. Chat & messages
   setupChatSocket(io, socket);
 
-  // 6. Whiteboard
+  // 5. Whiteboard
   whiteboardHandlers(socket, io);
 
-  // 7. Call history (start/accept/reject/end)
+  // 6. Call history (start/accept/reject/end)
   callSocket(socket, io);
 
-  // 8. Manual room join (optional)
+  // 6.5 WebRTC Mesh Room Signaling
+  require("./socket/room.socket")(socket, io);
+
+  // 7. Manual room join
   socket.on("join-user-room", () => {
     socket.join(`user:${socket.userId}`);
   });
 });
 
-//  Start Server
+// Start Server
 const PORT = process.env.PORT || 5000;
 
 async function startServer() {
@@ -118,7 +113,7 @@ async function startServer() {
 
 startServer();
 
-//  Graceful Shutdown ----------
+// Graceful Shutdown 
 process.on("SIGINT", async () => {
   console.log("Shutting down gracefully...");
   await mediasoupManager.worker?.close();
@@ -128,10 +123,9 @@ process.on("SIGINT", async () => {
   });
 });
 
-//  Unhandled Rejections & Exceptions ----------
+// Unhandled Rejections & Exceptions 
 process.on("unhandledRejection", (err) => {
   console.error("Unhandled Rejection:", err);
-  // Optionally log with Winston
   const { logger } = require("./utils/logger");
   logger.error("Unhandled Rejection:", err);
 });

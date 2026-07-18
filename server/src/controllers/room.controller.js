@@ -11,8 +11,8 @@ exports.createInstantRoom = async (req, res) => {
     const room = await Room.create({
       roomCode,
       type: 'instant',
-      host: req.user.id,
-      participants: [{ user: req.user.id }],
+      host: req.user._id,
+      participants: [{ user: req.user._id }],
     });
     res.status(201).json({ message: 'Instant room created', room });
   } catch (error) {
@@ -25,15 +25,15 @@ exports.createInstantRoom = async (req, res) => {
 // A user can have only one personal room (permanent). If it exists, return it; else create.
 exports.getOrCreatePersonalRoom = async (req, res) => {
   try {
-    let room = await Room.findOne({ type: 'personal', owner: req.user.id, isActive: true });
+    let room = await Room.findOne({ type: 'personal', owner: req.user._id, isActive: true });
     if (!room) {
       const roomCode = generateRoomCode();
       room = await Room.create({
         roomCode,
         type: 'personal',
-        host: req.user.id,
-        owner: req.user.id,
-        participants: [{ user: req.user.id }],
+        host: req.user._id,
+        owner: req.user._id,
+        participants: [{ user: req.user._id }],
         maxParticipants: 100,  // personal rooms can be larger
       });
       return res.status(201).json({ message: 'Personal room created', room });
@@ -65,9 +65,9 @@ exports.joinRoom = async (req, res) => {
     }
 
     // Check if already in room
-    const alreadyJoined = room.participants.some(p => p.user.toString() === req.user.id);
+    const alreadyJoined = room.participants.some(p => p.user.toString() === req.user._id);
     if (!alreadyJoined) {
-      room.participants.push({ user: req.user.id });
+      room.participants.push({ user: req.user._id });
       await room.save();
     }
 
@@ -101,12 +101,12 @@ exports.leaveRoom = async (req, res) => {
     const room = await Room.findOne({ roomCode: roomCode.toUpperCase() });
     if (!room) return res.status(404).json({ message: 'Room not found' });
 
-    room.participants = room.participants.filter(p => p.user.toString() !== req.user.id);
+    room.participants = room.participants.filter(p => p.user.toString() !== req.user._id);
 
-    if (room.host.toString() === req.user.id && room.type !== 'personal') {
+    if (room.host.toString() === req.user._id && room.type !== 'personal') {
       room.isActive = false;
     }
-    if (room.type === 'personal' && room.owner.toString() === req.user.id) {
+    if (room.type === 'personal' && room.owner.toString() === req.user._id) {
       if (room.participants.length > 0) {
         room.host = room.participants[0].user;
       } else {

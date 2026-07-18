@@ -1,43 +1,97 @@
-const presenceService = require('../services/presence.service');
+const {presenceService} = require('../services/presence.service');
+
+const activePresenceSockets = new Map(); // userId -> Set<socketId>
+const typingTimeouts = new Map(); // userId -> timeoutId
+
+// ✅ FIX 6: Global Set for fast, memory-efficient lookups
+const ALLOWED_STATUS = new Set([
+  'online',
+  'away',
+  'busy',
+  'recording',
+  'screenSharing',
+  'inMeeting'
+]);
 
 module.exports = (socket, io) => {
   const userId = socket.userId;
+  if (!userId) return;
 
-  // 1. On connection, set user as online
-  presenceService.setStatus(userId, 'online', { socketId: socket.id });
+  let userSockets = activePresenceSockets.get(userId);
+  if (!userSockets) {
+    userSockets = new Set();
+    activePresenceSockets.set(userId, userSockets);
+    presenceService.setStatus(userId, 'online', { socketId: socket.id }).catch(console.error);
+  }
+  userSockets.add(socket.id);
 
-  // 2. Heartbeat every 30 seconds
+  // ✅ FIX 4: Safety check for disconnected sockets + Try/Catch
   const heartbeatInterval = setInterval(async () => {
-    await presenceService.heartbeat(userId);
+    if (!socket.connected) return;
+    try {
+        await presenceService.heartbeat(userId);
+    } catch (err) {
+        console.error('Heartbeat error:', err);
+    }
   }, 30000);
 
-  // 3. Handle manual status updates from client
   socket.on('presence:update', async ({ status, metadata }) => {
-    const allowed = ['online', 'away', 'busy', 'typing', 'recording', 'screenSharing', 'inMeeting'];
-    if (!allowed.includes(status)) return;
-    await presenceService.setStatus(userId, status, metadata);
-    // Broadcast to friends or relevant rooms (optional)
-    // We'll let clients fetch presence via API or via friend-list updates
+    if (!ALLOWED_STATUS.has(status)) return;
+    try {
+        await presenceService.setStatus(userId, status, metadata);
+    } catch (err) {
+        console.error('Status update error:', err);
+    }
   });
 
-  // 4. Typing indicator (short-lived)
   socket.on('presence:typing', async ({ conversationId }) => {
-    // Set typing status with TTL shorter? We'll just set and clear after 3 seconds.
-    await presenceService.setStatus(userId, 'typing', { conversationId });
-    // Automatically revert to 'online' after 3 seconds unless another typing event
-    setTimeout(async () => {
-      const current = await presenceService.getUserStatus(userId);
-      if (current.status === 'typing') {
-        await presenceService.setStatus(userId, 'online');
-      }
-    }, 3000);
+    try {
+        await presenceService.setStatus(userId, 'typing', { conversationId });
+
+        if (typingTimeouts.has(userId)) {
+          clearTimeout(typingTimeouts.get(userId));
+        }
+
+        const timeout = setTimeout(async () => {
+          try {
+              const current = await presenceService.getUserStatus(userId);
+              if (current && current.status === 'typing') {
+                await presenceService.setStatus(userId, 'online');
+              }
+          } catch (err) {
+              console.error('Typing reset error:', err);
+          } finally {
+              typingTimeouts.delete(userId);
+          }
+        }, 3000);
+
+        typingTimeouts.set(userId, timeout);
+    } catch (err) {
+        console.error('Presence typing error:', err);
+    }
   });
 
-  // 5. On disconnect
   socket.on('disconnect', async () => {
     clearInterval(heartbeatInterval);
-    // Set offline
-    await presenceService.setOffline(userId);
-    // Notify friends (optional)
+
+    // ✅ FIX 5: Prevent memory leaks from lingering timeout objects
+    if (typingTimeouts.has(userId)) {
+        clearTimeout(typingTimeouts.get(userId));
+        typingTimeouts.delete(userId);
+    }
+
+    const sockets = activePresenceSockets.get(userId);
+    if (sockets) {
+      sockets.delete(socket.id);
+      if (sockets.size === 0) {
+        activePresenceSockets.delete(userId);
+        // ✅ FIX 7: Safe offline toggle
+        try {
+            await presenceService.setOffline(userId);
+        } catch (err) {
+            console.error('Error setting offline status:', err);
+        }
+      }
+    }
   });
 };

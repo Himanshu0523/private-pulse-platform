@@ -1,22 +1,22 @@
-import { Zap } from 'lucide-react'; // Example using Lucide icons
+import { useTheme } from "@/context/ThemeContext";
+import { clsx } from "clsx";
 
-const Logo = () => {
+import logoDark from "@/asserts/logos/blackbg.png";
+import logoLight from "@/asserts/logos/whitebg.png";
+
+const Logo = ({ imageSize = "h-10 w-10", className }) => {
+  const { darkMode } = useTheme();
+  
   return (
-    <div className="flex items-center gap-2">
-      {/* Icon with a subtle glow */}
-      <div className="bg-blue-600 p-1.5 rounded-lg shadow-lg shadow-blue-500/30">
-        <Zap className="w-5 h-5 text-white fill-white" />
-      </div>
-      
-      {/* Logo Name */}
-      <div className="flex flex-col">
-        <span className="text-2xl font-black tracking-tighter text-slate-900 dark:text-white leading-none">
-          PULSE
-        </span>
-        <span className="text-[10px] uppercase tracking-[0.2em] text-slate-500 font-medium">
-          Messenger
-        </span>
-      </div>
+    <div className={clsx("flex items-center gap-3 select-none", className)}>
+      <img
+        src={darkMode ? logoDark : logoLight}
+        alt="Pulse Messenger"
+        className={clsx(
+          "rounded-xl object-contain transition-all duration-300",
+          imageSize
+        )}
+      />
     </div>
   );
 };

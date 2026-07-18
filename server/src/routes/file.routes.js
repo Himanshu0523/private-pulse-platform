@@ -5,10 +5,18 @@ const fileController = require('../controllers/file.controller');
 
 router.use(authMiddleware);
 
-router.post('/upload', fileController.uploadFile); // ?conversationId=...&socketId=...
-router.get('/:fileId/download', fileController.downloadFile);
-router.get('/:fileId/preview', fileController.previewFile);
+// New upload flow: get URL, then confirm after upload
+router.post('/upload-url', fileController.getUploadUrl);
+router.post('/confirm-upload', fileController.confirmUpload);
+
+// Download/Preview: return URLs
+router.get('/:fileId/download-url', fileController.getDownloadUrl);
+router.get('/:fileId/preview-url', fileController.getPreviewUrl);
+
+// Delete
 router.delete('/:fileId', fileController.deleteFile);
+
+// List
 router.get('/conversation/:conversationId', fileController.listFiles);
 
 module.exports = router;

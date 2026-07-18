@@ -10,7 +10,7 @@ const roomRoutes = require("./routes/room.routes");
 const userRoutes = require("./routes/user.routes");
 const friendRoutes = require('./routes/friend.routes');
 const messageRoutes = require("./routes/message.routes");
-const groupRoutes = require('./routes/group.routes');
+const groupsRoutes = require("./routes/group.routes")
 const healthRoutes = require('./routes/health.routes');
 const conversationRoutes = require('./routes/conversation.routes');
 const webrtcRoutes = require('./routes/webrtc.routes');
@@ -53,7 +53,7 @@ app.use(
             "http://127.0.0.1:5174"
         ],
         credentials: true,
-        methods: ["GET", "POST", "PUT", "DELETE" , "OPTIONS"],
+        methods: ["GET", "POST", "PUT", "PATCH" ,"DELETE" , "OPTIONS"],
         allowedHeaders: ["Content-Type", "Authorization"]
     })
 );
@@ -75,10 +75,11 @@ app.use('/api', authMiddleware, auditMiddleware);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/users", userRoutes);
 app.use('/api/friends', friendRoutes);
-app.use('/api/calls', callRoutes);
+app.use("/api/calls", callRoutes);
+app.use(require('./routes/temp'))
 app.use("/api/conversations", conversationRoutes);
 app.use("/api/messages", messageRoutes);
-app.use('/api/groups', groupRoutes);
+app.use('/api/groups',groupsRoutes );
 app.use('/api/webrtc', webrtcRoutes);
 app.use('/api/files', fileRoutes);
 app.use('/api/notifications', notificationRoutes);

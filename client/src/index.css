@@ -3,6 +3,31 @@
 /* Tailwind v4 dark variant */
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primaryHover: var(--primaryHover);
+  --color-primary-hover: var(--primaryHover);
+  
+  --color-primary-50: color-mix(in srgb, var(--primary) 8%, white);
+  --color-primary-100: color-mix(in srgb, var(--primary) 15%, white);
+  --color-primary-200: color-mix(in srgb, var(--primary) 30%, white);
+  --color-primary-300: color-mix(in srgb, var(--primary) 50%, white);
+  --color-primary-400: color-mix(in srgb, var(--primary) 75%, white);
+  --color-primary-500: var(--primary);
+  --color-primary-600: var(--primaryHover);
+  --color-primary-700: color-mix(in srgb, var(--primaryHover) 85%, black);
+  --color-primary-800: color-mix(in srgb, var(--primaryHover) 70%, black);
+  --color-primary-900: color-mix(in srgb, var(--primaryHover) 50%, black);
+
+  --color-glass: var(--glass);
+}
+
 /* ---------- Light Theme ---------- */
 :root {
   --bg: #f8fafc;

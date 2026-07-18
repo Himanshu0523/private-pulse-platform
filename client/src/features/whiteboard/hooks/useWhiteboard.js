@@ -1,8 +1,8 @@
 import { useCallback } from 'react'
-import { getSocket } from '@/services/socket'
+import { useSocket } from '@/hooks/useSocket'
 
 export function useWhiteboard(roomId) {
-  const socket = getSocket()
+  const socket = useSocket()
 
   const sendDraw = useCallback((action) => {
     socket?.emit('draw', { roomId, action })

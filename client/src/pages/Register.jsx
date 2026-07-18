@@ -3,12 +3,29 @@ import { Link } from 'react-router-dom'
 
 export default function RegisterPage() {
   return (
-    <>
-      <h2 className="text-2xl font-bold text-center mb-6">Create your account</h2>
-      <RegisterForm />
-      <p className="text-center mt-4 text-sm">
-        Already have an account? <Link to="/login" className="text-primary-600">Log in</Link>
+    <div>
+      <div className="text-center">
+        <h2 className="text-4xl font-bold tracking-tight text-text">
+          Create your account
+        </h2>
+        <p className="mt-3 text-muted">
+          Sign up to start collaborating in real-time.
+        </p>
+      </div>
+
+      <div className="mt-8">
+        <RegisterForm />
+      </div>
+
+      <p className="mt-8 text-center text-sm text-muted">
+        Already have an account?{' '}
+        <Link 
+          to="/login" 
+          className="font-semibold text-primary transition-colors hover:text-primaryHover"
+        >
+          Log in
+        </Link>
       </p>
-    </>
+    </div>
   )
 }

@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useFriends } from '@/features/friends/hooks/useFriends'
-import { useFriendRequests } from '@/features/friends/hooks/useFriendRequests'
+import { useFriendRequestsQuery } from '@/features/friends/hooks/useFriendRequestsQuery'
+import { useFriendRequestsMutations } from '@/features/friends/hooks/useFriendRequests'
 import { useRecommendations } from '@/features/friends/hooks/useRecommendations'
 import { useSearchUsers } from '@/features/friends/hooks/useSearchUsers'
 import {
   sendFriendRequest,
-  acceptRequest,
-  rejectRequest,
   removeFriend,
   blockUser,
   getBlockedUsers,
@@ -16,7 +15,6 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useToast } from '@/context/ToastContext'
 
-// ─── helpers ────────────────────────────────────────────────────────────────
 
 function getInitials(name = '') {
   return name
@@ -154,7 +152,7 @@ function MyFriendsSection() {
   const removeMut = useMutation({
     mutationFn: removeFriend,
     onSuccess: () => {
-      queryClient.invalidateQueries(['friends'])
+      queryClient.invalidateQueries({ queryKey: ['friends'] })
       showToast('Friend removed')
     },
     onError: () => showToast('Failed to remove friend', 'error'),
@@ -163,8 +161,8 @@ function MyFriendsSection() {
   const blockMut = useMutation({
     mutationFn: blockUser,
     onSuccess: () => {
-      queryClient.invalidateQueries(['friends'])
-      queryClient.invalidateQueries(['blockedUsers'])
+      queryClient.invalidateQueries({ queryKey: ['friends'] })
+      queryClient.invalidateQueries({ queryKey: ['blockedUsers'] })
       showToast('User blocked')
     },
     onError: () => showToast('Failed to block user', 'error'),
@@ -226,28 +224,10 @@ function MyFriendsSection() {
 }
 
 function RequestsSection() {
-  const { data: requests = [], isLoading } = useFriendRequests()
-  const { showToast } = useToast()
-  const queryClient = useQueryClient()
-
-  const acceptMut = useMutation({
-    mutationFn: acceptRequest,
-    onSuccess: () => {
-      queryClient.invalidateQueries(['friend-requests'])
-      queryClient.invalidateQueries(['friends'])
-      showToast('Friend request accepted! 🎉')
-    },
-    onError: () => showToast('Failed to accept request', 'error'),
-  })
-
-  const rejectMut = useMutation({
-    mutationFn: rejectRequest,
-    onSuccess: () => {
-      queryClient.invalidateQueries(['friend-requests'])
-      showToast('Request declined')
-    },
-    onError: () => showToast('Failed to decline request', 'error'),
-  })
+  // ✅ Use the QUERY hook (not mutation) to fetch the list
+  const { data: requests = [], isLoading } = useFriendRequestsQuery()
+  // ✅ Use the MUTATIONS hook for accept / reject actions
+  const { acceptMutation, rejectMutation } = useFriendRequestsMutations()
 
   if (isLoading) return <Skeleton />
   if (!requests.length)
@@ -268,15 +248,15 @@ function RequestsSection() {
           <div style={{ display: 'flex', gap: 8 }}>
             <ActionBtn
               variant="success"
-              onClick={() => acceptMut.mutate(req._id)}
-              disabled={acceptMut.isPending}
+              onClick={() => acceptMutation.mutate(req._id)}
+              disabled={acceptMutation.isPending}
             >
               ✓ Accept
             </ActionBtn>
             <ActionBtn
               variant="danger"
-              onClick={() => rejectMut.mutate(req._id)}
-              disabled={rejectMut.isPending}
+              onClick={() => rejectMutation.mutate(req._id)}
+              disabled={rejectMutation.isPending}
             >
               Decline
             </ActionBtn>
@@ -297,7 +277,8 @@ function DiscoverSection() {
   const sendMut = useMutation({
     mutationFn: sendFriendRequest,
     onSuccess: () => {
-      queryClient.invalidateQueries(['friend-recommendations'])
+      queryClient.invalidateQueries({ queryKey: ['friend-recommendations'] })
+      queryClient.invalidateQueries({ queryKey: ['friends'] })
       showToast('Friend request sent! 🚀')
     },
     onError: (err) => showToast(err.response?.data?.message || 'Failed to send request', 'error'),
@@ -306,8 +287,8 @@ function DiscoverSection() {
   const blockMut = useMutation({
     mutationFn: blockUser,
     onSuccess: () => {
-      queryClient.invalidateQueries(['friend-recommendations'])
-      queryClient.invalidateQueries(['search-users'])
+      queryClient.invalidateQueries({ queryKey: ['friend-recommendations'] })
+      queryClient.invalidateQueries({ queryKey: ['search-users'] })
       showToast('User blocked')
     },
     onError: () => showToast('Failed to block user', 'error'),
@@ -353,7 +334,7 @@ function DiscoverSection() {
         <EmptyState
           icon={isSearchMode ? '🔍' : '🌐'}
           title={isSearchMode ? 'No users found' : 'No suggestions right now'}
-          subtitle={isSearchMode ? 'Try a different name or email' : 'Add some friends first and we\'ll suggest people you might know'}
+          subtitle={isSearchMode ? 'Try a different name or email' : "Add some friends first and we'll suggest people you might know"}
         />
       )}
 
@@ -419,7 +400,8 @@ function BlockedSection() {
   const unblockMut = useMutation({
     mutationFn: unblockUser,
     onSuccess: () => {
-      queryClient.invalidateQueries(['blockedUsers'])
+      queryClient.invalidateQueries({ queryKey: ['blockedUsers'] })
+      queryClient.invalidateQueries({ queryKey: ['friends'] })
       showToast('User unblocked')
     },
     onError: () => showToast('Failed to unblock user', 'error'),
@@ -479,60 +461,53 @@ const TABS = [
 export default function FriendsHubPage() {
   const [activeTab, setActiveTab] = useState('friends')
   const { data: friends = [] } = useFriends()
-  const { data: requests = [] } = useFriendRequests()
+  // ✅ Use query hook for request count in header
+  const { data: requests = [] } = useFriendRequestsQuery()
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0f0f1a', color: '#e4e4e7', fontFamily: "'Inter', system-ui, sans-serif" }}>
+    <div className="relative min-h-screen overflow-hidden bg-background font-sans text-text">
+
       {/* Animated background blobs */}
-      <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 0, overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', top: -200, left: -200, width: 600, height: 600, borderRadius: '50%', background: 'radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%)' }} />
-        <div style={{ position: 'absolute', bottom: -100, right: -100, width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 70%)' }} />
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -left-[200px] -top-[200px] h-[600px] w-[600px] rounded-full bg-primary/10 blur-[120px]" />
+        <div className="absolute -bottom-[100px] -right-[100px] h-[500px] w-[500px] rounded-full bg-blue-500/10 blur-[120px]" />
       </div>
 
-      <div style={{ position: 'relative', zIndex: 1, maxWidth: 1100, margin: '0 auto', padding: '32px 24px' }}>
+      <div className="relative z-10 mx-auto max-w-5xl px-6 py-10">
+
         {/* Header */}
-        <div style={{ marginBottom: 36 }}>
-          <h1 style={{ fontSize: 32, fontWeight: 800, background: 'linear-gradient(135deg, #a78bfa, #818cf8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', marginBottom: 6 }}>
+        <div className="mb-10">
+          <h1 className="mb-2 bg-gradient-to-r from-primary to-primaryHover bg-clip-text text-4xl font-extrabold tracking-tight text-transparent">
             Friends Hub
           </h1>
-          <p style={{ color: '#71717a', fontSize: 15 }}>
-            {friends.length > 0 ? `You have ${friends.length} friend${friends.length > 1 ? 's' : ''}` : 'Grow your network'}
+          <p className="text-[15px] text-muted">
+            {friends.length > 0
+              ? `You have ${friends.length} friend${friends.length > 1 ? 's' : ''}`
+              : 'Grow your network'}
             {requests.length > 0 && ` · ${requests.length} pending request${requests.length > 1 ? 's' : ''}`}
           </p>
         </div>
 
         {/* Tab Bar */}
-        <div style={{ display: 'flex', gap: 6, marginBottom: 32, background: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: 6, overflowX: 'auto' }}>
+        <div className="mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-surface2 p-1.5 scrollbar-hide">
           {TABS.map((tab) => {
             const badge = tab.id === 'requests' && requests.length > 0 ? requests.length : null
+            const isActive = activeTab === tab.id
+
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                style={{
-                  flex: 1,
-                  minWidth: 100,
-                  padding: '10px 16px',
-                  borderRadius: 10,
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: 14,
-                  transition: 'all 0.2s',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  position: 'relative',
-                  background: activeTab === tab.id
-                    ? 'linear-gradient(135deg, #8b5cf6, #6366f1)'
-                    : 'transparent',
-                  color: activeTab === tab.id ? '#fff' : '#71717a',
-                }}
+                className={`relative flex min-w-[120px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${
+                  isActive
+                    ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
+                    : 'bg-transparent text-muted hover:bg-surface hover:text-text'
+                }`}
               >
-                {tab.icon} {tab.label}
+                <span>{tab.icon}</span>
+                <span>{tab.label}</span>
                 {badge && (
-                  <span style={{ background: '#ef4444', color: '#fff', borderRadius: '50%', width: 20, height: 20, fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[11px] font-bold text-white">
                     {badge}
                   </span>
                 )}
@@ -542,23 +517,13 @@ export default function FriendsHubPage() {
         </div>
 
         {/* Tab Content */}
-        <div>
+        <div className="animate-fadeIn">
           {activeTab === 'friends' && <MyFriendsSection />}
           {activeTab === 'requests' && <RequestsSection />}
           {activeTab === 'discover' && <DiscoverSection />}
           {activeTab === 'blocked' && <BlockedSection />}
         </div>
       </div>
-
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        @keyframes pulse {
-          0%, 100% { opacity: 0.4; }
-          50% { opacity: 0.7; }
-        }
-        input::placeholder { color: #52525b; }
-        * { box-sizing: border-box; }
-      `}</style>
     </div>
   )
 }

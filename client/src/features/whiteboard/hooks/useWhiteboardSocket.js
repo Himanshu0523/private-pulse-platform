@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
-import { getSocket } from '@/services/socket'
+import { useSocket } from '@/hooks/useSocket'
 import { useWhiteboardStore } from '../store/whiteboardStore'
 
 export function useWhiteboardSocket(roomId) {
-  const socket = getSocket()
+  const socket = useSocket()
   const addAction = useWhiteboardStore((s) => s.addAction)
   const clearHistory = useWhiteboardStore((s) => s.clearHistory)
 

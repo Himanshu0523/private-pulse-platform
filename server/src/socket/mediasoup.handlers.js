@@ -1,337 +1,333 @@
-const mediasoupManager = require ('../mediasoup/manager');
+const mediasoupManager = require('../mediasoup/manager');
+const EVENTS = require('../constants/socketEvents');
 
+/**
+ * Multi-user Mediasoup signaling handler.
+ * 
+ * Flow for each participant:
+ *   1. ms:joinRoom        → Join/create SFU room, get router capabilities + existing producers
+ *   2. ms:createTransport → Create send + recv WebRTC transports (called twice)
+ *   3. ms:connectTransport→ Complete DTLS handshake for each transport
+ *   4. ms:produce         → Start sending audio/video/screen → broadcast newProducer to room
+ *   5. ms:consume         → Subscribe to another participant's producer
+ *   6. ms:resumeConsumer  → Unpause a consumer after the client is ready
+ *   7. ms:closeProducer   → Stop sending a specific track
+ *   8. ms:leaveRoom       → Graceful room exit
+ *   9. disconnect         → Cleanup on socket disconnect
+ */
 module.exports = (socket, io) => {
-  // JOIN ROOM (create/join a room)
-  socket.on ('joinMediasoupRoom', async ({roomId}, callback) => {
-    try {
-      const room = await mediasoupManager.getOrCreateRoom (roomId);
-      // Store roomId on socket for cleanup
-      socket.roomId = roomId;
+  const userId = socket.userId; // Set by auth middleware in server.js
+  const user = socket.user ? {
+    id: socket.userId,
+    displayName: socket.user.displayName,
+    avatar: socket.user.avatar,
+  } : null;
 
-      // Send back router RTP capabilities so client can negotiate
+  // ─── 1. JOIN ROOM ───────────────────────────────────────────────────────────
+  socket.on(EVENTS.MS_JOIN_ROOM, async ({ roomId }, callback) => {
+    try {
+      if (!roomId) throw new Error('roomId is required');
+
+      const room = await mediasoupManager.getOrCreateRoom(roomId);
+
+      // Track which room this socket belongs to
+      socket.msRoomId = roomId;
+
+      // Join the Socket.IO room so broadcasts (socket.to) work
+      socket.join(roomId);
+
+      // Register participant with user object for display purposes
+      mediasoupManager.addParticipant(roomId, socket.id, user);
+
+      // Get the router's RTP capabilities for the client Device
       const routerRtpCapabilities = room.router.rtpCapabilities;
 
-      callback ({routerRtpCapabilities});
+      // Collect existing producers so the new joiner can consume them
+      const existingProducers = mediasoupManager.getExistingProducers(roomId, socket.id);
+
+      // Collect current participant list for roster display
+      const participants = mediasoupManager.getRoomParticipants(roomId);
+
+      // Notify everyone ELSE in the room that a new participant joined
+      socket.to(roomId).emit(EVENTS.MS_PARTICIPANT_JOINED, {
+        socketId: socket.id,
+        userId,
+        user,
+      });
+
+      console.log(`[ms:joinRoom] ${userId} (${socket.id}) joined room ${roomId} | ${participants.length} participants`);
+
+      callback({
+        routerRtpCapabilities,
+        existingProducers,
+        participants,
+      });
     } catch (err) {
-      callback ({error: err.message});
+      console.error('[ms:joinRoom] Error:', err.message);
+      if (typeof callback === 'function') callback({ error: err.message });
     }
   });
 
-  //  CREATE TRANSPORT (WebRTC)
-  socket.on ('createWebRtcTransport', async (_, callback) => {
+  // ─── 2. CREATE WEBRTC TRANSPORT ─────────────────────────────────────────────
+  socket.on(EVENTS.MS_CREATE_TRANSPORT, async (_, callback) => {
     try {
-      const roomId = socket.roomId;
-
-      if (!roomId) throw new Error ('Not in a room');
-      const transport = await mediasoupManager.createWebRtcTransport (
-        roomId,
-        socket.id
-      );
-      // Send transport parameters to client
-      callback ({
+      const roomId = socket.msRoomId;
+      if (!roomId) throw new Error('Not in a room. Call ms:joinRoom first.');
+      
+      const transport = await mediasoupManager.createWebRtcTransport(roomId, socket.id);
+      
+      callback({
         id: transport.id,
         iceParameters: transport.iceParameters,
         iceCandidates: transport.iceCandidates,
         dtlsParameters: transport.dtlsParameters,
       });
     } catch (err) {
-      callback ({error: err.message});
+      console.error('[ms:createTransport] Error:', err.message);
+      if (typeof callback === 'function') callback({ error: err.message });
     }
   });
 
-  //  CONNECT TRANSPORT (DTLS)
-  socket.on (
-    'connectWebRtcTransport',
-    async ({transportId, dtlsParameters}, callback) => {
-      try {
-        const roomId = socket.roomId;
-        if (!roomId) throw new Error ('Not in a room');
-
-        const room = mediasoupManager.getRoom (roomId);
-        if (!room) throw new Error ('Room not found');
-
-        const participant = mediasoupManager.getParticipant (roomId, socket.id);
-        if (!participant) throw new Error ('Participant not found');
-
-        const transport = participant.transports.find (
-          t => t.id === transportId
-        );
-        if (!transport) throw new Error ('Transport not found');
-
-        await transport.connect ({dtlsParameters});
-
-        callback ({success: true});
-      } catch (err) {
-        callback ({error: err.message});
-      }
-    }
-  );
-
-    //  PRODUCE (send media)
-    socket.on(
-    'produce',
-    async ({ transportId, kind, rtpParameters, screen = false }, callback) => { // 1. Accept the screen flag
-        try {
-        const roomId = socket.roomId;
-        if (!roomId) throw new Error('Not in a room');
-
-        const room = mediasoupManager.getRoom(roomId);
-        const participant = mediasoupManager.getParticipant(roomId, socket.id);
-        if (!participant) throw new Error('Participant not found');
-
-        const transport = participant.transports.find(
-            t => t.id === transportId
-        );
-        if (!transport) throw new Error('Transport not found');
-
-        const producer = await transport.produce({ kind, rtpParameters });
-
-        // 2. Attach the screen flag to the producer object
-        producer.screen = screen || false;
-
-        // Store producer
-        participant.producers.push(producer);
-
-        // 3. Notify other participants, including the screen flag
-        socket.to(roomId).emit('newProducer', {
-            producerId: producer.id,
-            kind,
-            socketId: socket.id,
-            screen: producer.screen // <--- Added to payload
-        });
-
-        callback({ producerId: producer.id });
-        } catch (err) {
-        callback({ error: err.message });
-        }
-    }
-    );
-
-  //  CONSUME (receive media)
-  socket.on ('consume', async ({producerId, transportId}, callback) => {
+  // ─── 3. CONNECT TRANSPORT (DTLS handshake) ─────────────────────────────────
+  socket.on(EVENTS.MS_CONNECT_TRANSPORT, async ({ transportId, dtlsParameters }, callback) => {
     try {
-      const roomId = socket.roomId;
-      if (!roomId) throw new Error ('Not in a room');
-      const room = mediasoupManager.getRoom (roomId);
-      const participant = mediasoupManager.getParticipant (roomId, socket.id);
-      if (!participant) throw new Error ('Participant not found');
+      const roomId = socket.msRoomId;
+      const participant = mediasoupManager.getParticipant(roomId, socket.id);
+      if (!participant) throw new Error('Participant not found');
 
-      const transport = participant.transports.find (t => t.id === transportId);
-      if (!transport) throw new Error ('Transport not found');
+      const transport = (participant.transports || []).find(t => t.id === transportId);
+      if (!transport) throw new Error('Transport not found');
 
-      // Find the producer (owned by another participant) in the same room
+      await transport.connect({ dtlsParameters });
+      if (typeof callback === 'function') callback({ success: true });
+    } catch (err) {
+      console.error('[ms:connectTransport] Error:', err.message);
+      if (typeof callback === 'function') callback({ error: err.message });
+    }
+  });
+
+  // ─── 4. PRODUCE (start sending a track) ─────────────────────────────────────
+  socket.on(EVENTS.MS_PRODUCE, async ({ transportId, kind, rtpParameters, screen = false }, callback) => {
+    try {
+      const roomId = socket.msRoomId;
+      const participant = mediasoupManager.getParticipant(roomId, socket.id);
+      if (!participant) throw new Error('Participant not found');
+
+      const transport = (participant.transports || []).find(t => t.id === transportId);
+      if (!transport) throw new Error('Transport not found');
+
+      const producer = await transport.produce({ kind, rtpParameters });
+      producer.screen = screen; // Tag screen-share producers
+
+      if (!participant.producers) participant.producers = [];
+      participant.producers.push(producer);
+
+      producer.on('transportclose', () => {
+        producer.close();
+        participant.producers = participant.producers.filter(p => p.id !== producer.id);
+      });
+
+      // Broadcast to ALL other participants in the room
+      socket.to(roomId).emit(EVENTS.MS_NEW_PRODUCER, {
+        producerId: producer.id,
+        kind,
+        socketId: socket.id,
+        userId,
+        user: participant.user,
+        screen,
+      });
+
+      console.log(`[ms:produce] ${userId} produced ${kind}${screen ? ' (screen)' : ''} → ${producer.id}`);
+
+      callback({ id: producer.id });
+    } catch (err) {
+      console.error('[ms:produce] Error:', err.message);
+      if (typeof callback === 'function') callback({ error: err.message });
+    }
+  });
+
+  // ─── 5. CONSUME (subscribe to a remote producer) ────────────────────────────
+  socket.on(EVENTS.MS_CONSUME, async ({ producerId, transportId, rtpCapabilities }, callback) => {
+    try {
+      const roomId = socket.msRoomId;
+      const room = mediasoupManager.getRoom(roomId);
+      if (!room) throw new Error('Room not found');
+
+      const participant = mediasoupManager.getParticipant(roomId, socket.id);
+      if (!participant) throw new Error('Participant not found');
+
+      const transport = (participant.transports || []).find(t => t.id === transportId);
+      if (!transport) throw new Error('Transport not found');
+
+      // Find the producer across all other participants
       let producer = null;
+      let producerSocketId = null;
       for (const [sid, p] of room.participants) {
         if (sid === socket.id) continue;
-        const found = p.producers.find (prod => prod.id === producerId);
+        const found = (p.producers || []).find(prod => prod.id === producerId);
         if (found) {
           producer = found;
+          producerSocketId = sid;
           break;
         }
       }
-      if (!producer) throw new Error ('Producer not found');
+      if (!producer) throw new Error('Producer not found');
 
-      const consumer = await transport.consume ({
+      if (!room.router.canConsume({ producerId: producer.id, rtpCapabilities })) {
+        throw new Error('Cannot consume: incompatible RTP capabilities');
+      }
+
+      const consumer = await transport.consume({
         producerId: producer.id,
-        rtpCapabilities: transport.rtpCapabilities, // from client's routerRtpCapabilities
+        rtpCapabilities,
+        paused: true, // Start paused; client will resume after setup
       });
 
-      // Send consumer parameters to client
-      callback ({
+      if (!participant.consumers) participant.consumers = [];
+      participant.consumers.push(consumer);
+
+      consumer.on('transportclose', () => {
+        consumer.close();
+        participant.consumers = participant.consumers.filter(c => c.id !== consumer.id);
+      });
+
+      consumer.on('producerclose', () => {
+        consumer.close();
+        participant.consumers = participant.consumers.filter(c => c.id !== consumer.id);
+        // Notify the consuming client that this producer is gone
+        socket.emit(EVENTS.MS_PRODUCER_CLOSED, { producerId, consumerId: consumer.id });
+      });
+
+      callback({
         consumerId: consumer.id,
         producerId: producer.id,
         kind: consumer.kind,
         rtpParameters: consumer.rtpParameters,
+        producerSocketId,
+        screen: !!producer.screen,
       });
     } catch (err) {
-      callback ({error: err.message});
+      console.error('[ms:consume] Error:', err.message);
+      if (typeof callback === 'function') callback({ error: err.message });
     }
   });
 
-  // RESUME CONSUMER (start receiving)
-  socket.on ('resumeConsumer', async ({consumerId}, callback) => {
+  // ─── 6. RESUME CONSUMER ─────────────────────────────────────────────────────
+  socket.on(EVENTS.MS_RESUME_CONSUMER, async ({ consumerId }, callback) => {
     try {
-      const roomId = socket.roomId;
-      if (!roomId) throw new Error ('Not in a room');
-      const room = mediasoupManager.getRoom (roomId);
-      const participant = mediasoupManager.getParticipant (roomId, socket.id);
-      if (!participant) throw new Error ('Participant not found');
+      const roomId = socket.msRoomId;
+      const participant = mediasoupManager.getParticipant(roomId, socket.id);
+      if (!participant) throw new Error('Participant not found');
 
-      // We need to find the consumer; we didn't store consumers in participant, but we can store them in a map or look up from transport.
-      // For simplicity, we'll store consumers per participant.
-      // Let's add a 'consumers' array to participant.
-      if (!participant.consumers) participant.consumers = [];
-      const consumer = participant.consumers.find (c => c.id === consumerId);
-      if (!consumer) throw new Error ('Consumer not found');
+      const consumer = (participant.consumers || []).find(c => c.id === consumerId);
+      if (!consumer) throw new Error('Consumer not found');
 
-      await consumer.resume ();
-      callback ({success: true});
+      await consumer.resume();
+      if (typeof callback === 'function') callback({ success: true });
     } catch (err) {
-      callback ({error: err.message});
+      console.error('[ms:resumeConsumer] Error:', err.message);
+      if (typeof callback === 'function') callback({ error: err.message });
     }
   });
 
-  //  CLOSE PRODUCER (stop sending)
-  socket.on ('closeProducer', async ({producerId}, callback) => {
+  // ─── 7. CLOSE PRODUCER (stop a specific track) ──────────────────────────────
+  socket.on(EVENTS.MS_CLOSE_PRODUCER, async ({ producerId }, callback) => {
     try {
-      const roomId = socket.roomId;
-      const participant = mediasoupManager.getParticipant (roomId, socket.id);
-      if (!participant) throw new Error ('Participant not found');
+      const roomId = socket.msRoomId;
+      const participant = mediasoupManager.getParticipant(roomId, socket.id);
+      if (!participant) throw new Error('Participant not found');
 
-      const producer = participant.producers.find (p => p.id === producerId);
+      const producer = (participant.producers || []).find(p => p.id === producerId);
       if (producer) {
-        await producer.close ();
-        participant.producers = participant.producers.filter (
-          p => p.id !== producerId
-        );
-      }
-      callback ({success: true});
-    } catch (err) {
-      callback ({error: err.message});
-    }
-  });
+        const isScreen = !!producer.screen;
+        producer.close();
+        participant.producers = participant.producers.filter(p => p.id !== producerId);
 
-  //  CLEANUP ON DISCONNECT
-  socket.on ('disconnect', async () => {
-    const roomId = socket.roomId;
-    if (!roomId) return;
-
-    const room = mediasoupManager.getRoom (roomId);
-    if (!room) return;
-
-    const participant = room.participants.get (socket.id);
-
-    if (participant) {
-      // Close all producers
-      for (const producer of participant.producers) {
-        await producer.close ();
-      }
-      // Close all transports
-      for (const transport of participant.transports) {
-        await transport.close ();
-      }
-      room.participants.delete (socket.id);
-      // If room empty, optionally delete router
-
-      if (room.participants.size === 0) {
-        // Close router and remove room
-        // room.router.close();
-        // mediasoupManager.rooms.delete(roomId);
-      }
-    }
-    // Notify others that socket left
-    socket.to (roomId).emit ('participantLeft', {socketId: socket.id});
-    });
-
-  socket.on ('startScreenShare', async ({transportId}, callback) => {
-    try {
-    const roomId = socket.roomId;
-    if (!roomId) throw new Error ('Not in a room');
-
-    const participant = mediasoupManager.getParticipant (roomId, socket.id);
-    if (!participant) throw new Error ('Participant not found');
-
-    const transport = participant.transports.find (t => t.id === transportId);
-    if (!transport) throw new Error ('Transport not found');
-
-    callback ({success: true});
-    } catch (error) {
-    callback ({error: err.message});
-    }
-  });
-
-  socket.on (
-    'produce',
-    async ({transportId, kind, rtpParameters, screen = false}, callback) => {
-      try {
-        const roomId = socket.roomId;
-        if (!roomId) throw new Error ('Not in a room');
-
-        const participant = mediasoupManager.getParticipant (roomId, socket.id);
-        const transport = participant.transports.find (
-          t => t.id === transportId
-        );
-        if (!transport) throw new Error ('Transport not found');
-
-        // Create the producer
-        const producer = await transport.produce ({kind, rtpParameters});
-
-        // Attach the screen flag to the producer object for later tracking
-        producer.screen = screen;
-
-        // Add to participant state
-        participant.producers.push (producer);
-
-        // Set up producer events (e.g., if it closes)
-        producer.on ('transportclose', () => {
-          producer.close ();
-          participant.producers = participant.producers.filter (
-            p => p.id !== producer.id
-          );
-        });
-
-        // Notify other participants
-        socket.to (roomId).emit ('newProducer', {
-          producerId: producer.id,
-          kind,
+        // Notify everyone so they can clean up their consumers
+        socket.to(roomId).emit(EVENTS.MS_PRODUCER_CLOSED, {
+          producerId,
           socketId: socket.id,
-          screen, // Pass this to the frontend so they know which component to render
+          screen: isScreen,
         });
 
-        callback ({id: producer.id});
-      } catch (err) {
-        console.error ('Produce error:', err);
-        callback ({error: err.message});
+        if (isScreen) {
+          socket.to(roomId).emit(EVENTS.MS_SCREEN_SHARE_STOPPED, {
+            socketId: socket.id,
+            producerId,
+          });
+        }
       }
-    }
-  );
-
-  //  Start screen sharing permission check
-  socket.on ('startScreenShare', async ({transportId}, callback) => {
-    try {
-      const roomId = socket.roomId;
-      const participant = mediasoupManager.getParticipant (roomId, socket.id);
-      if (!participant) throw new Error ('Participant not found');
-
-      // Verify transport exists
-      const transport = participant.transports.find (t => t.id === transportId);
-      if (!transport) throw new Error ('Transport not found');
-
-      // Respond success so the client knows they are authorized to call 'produce'
-      callback ({success: true});
+      if (typeof callback === 'function') callback({ success: true });
     } catch (err) {
-      callback ({error: err.message});
+      console.error('[ms:closeProducer] Error:', err.message);
+      if (typeof callback === 'function') callback({ error: err.message });
     }
   });
 
-  // Stop screen sharing
-  socket.on ('stopScreenShare', async ({producerId}, callback) => {
+  // ─── 8. LEAVE ROOM (graceful) ───────────────────────────────────────────────
+  socket.on(EVENTS.MS_LEAVE_ROOM, async (_, callback) => {
     try {
-      const roomId = socket.roomId;
-      const participant = mediasoupManager.getParticipant (roomId, socket.id);
-      if (!participant) throw new Error ('Participant not found');
+      await cleanupSocket(socket, io);
+      if (typeof callback === 'function') callback({ success: true });
+    } catch (err) {
+      console.error('[ms:leaveRoom] Error:', err.message);
+      if (typeof callback === 'function') callback({ error: err.message });
+    }
+  });
 
-      // Find and close the specific screen producer
-      const producer = participant.producers.find (
-        p => p.id === producerId && p.screen === true
-      );
+  // ─── 9. GET ROOM INFO ───────────────────────────────────────────────────────
+  socket.on(EVENTS.MS_GET_ROOM_INFO, async (_, callback) => {
+    try {
+      const roomId = socket.msRoomId;
+      if (!roomId) throw new Error('Not in a room');
 
-      if (producer) {
-        await producer.close ();
-        participant.producers = participant.producers.filter (
-          p => p.id !== producerId
-        );
+      const participants = mediasoupManager.getRoomParticipants(roomId);
+      const existingProducers = mediasoupManager.getExistingProducers(roomId, socket.id);
 
-        // Tell everyone to remove the screen-share view
-        socket
-          .to (roomId)
-          .emit ('screenShareStopped', {socketId: socket.id, producerId});
-        callback ({success: true});
-      } else {
-        throw new Error ('Screen producer not found');
+      if (typeof callback === 'function') {
+        callback({ participants, existingProducers });
       }
     } catch (err) {
-      callback ({error: err.message});
+      console.error('[ms:getRoomInfo] Error:', err.message);
+      if (typeof callback === 'function') callback({ error: err.message });
     }
+  });
+
+  // ─── 10. DISCONNECT CLEANUP ─────────────────────────────────────────────────
+  socket.on('disconnect', async () => {
+    await cleanupSocket(socket, io);
   });
 };
+
+/**
+ * Shared cleanup logic for both graceful leave and disconnect.
+ * Closes all transports/producers/consumers, removes participant from room,
+ * and broadcasts the departure + removed producer IDs to remaining peers.
+ */
+async function cleanupSocket(socket, io) {
+  const roomId = socket.msRoomId;
+  if (!roomId) return;
+
+  const room = mediasoupManager.getRoom(roomId);
+  if (!room) return;
+
+  // Collect producer IDs BEFORE cleanup so we can tell others what to remove
+  const producerIds = mediasoupManager.getProducerIds(roomId, socket.id);
+  const departingUserId = socket.userId;
+
+  // Close all transports/producers/consumers for this participant
+  mediasoupManager.removeParticipant(roomId, socket.id);
+
+  // Leave the Socket.IO room
+  socket.leave(roomId);
+  socket.msRoomId = null;
+
+  // Broadcast departure to remaining participants
+  io.to(roomId).emit(EVENTS.MS_PARTICIPANT_LEFT, {
+    socketId: socket.id,
+    userId: departingUserId,
+    producerIds,
+  });
+
+  console.log(`[ms:cleanup] ${departingUserId} (${socket.id}) left room ${roomId} | removed ${producerIds.length} producers`);
+}

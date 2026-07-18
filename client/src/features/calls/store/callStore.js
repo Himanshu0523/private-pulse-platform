@@ -4,25 +4,69 @@ export const useCallStore = create((set, get) => ({
   // Active call
   activeCall: null,        // { callId, conversationId, type, isInitiator }
   localStream: null,
-  remoteStreams: {},       // keyed by producerId or socketId
+  remoteStreams: {},       // keyed by producerId → { stream, isScreen, socketId, userId }
   micMuted: false,
   cameraOff: false,
   
+  // Screen Sharing
+  screenStream: null,
+  isScreenSharing: false,
+  screenProducerId: null,
+
+  // Participants roster  →  { socketId → { userId, socketId } }
+  participants: {},
+
+  setScreenStream: (stream) => set({ screenStream: stream, isScreenSharing: true }),
+  clearScreenStream: () => set({ screenStream: null, isScreenSharing: false, screenProducerId: null }),
+  setScreenProducerId: (id) => set({ screenProducerId: id }),
+
+  // Shared Files
+  sharedFiles: [],
+  addSharedFile: (file) => set((state) => ({ sharedFiles: [...state.sharedFiles, file] })),
+
   // Incoming call popup
   incomingCall: null,      // { callId, from, conversationId, type }
   
-  setActiveCall: (call) => set({ activeCall: call, remoteStreams: {} }),
-  clearActiveCall: () => set({ activeCall: null, localStream: null, remoteStreams: {} }),
+  setActiveCall: (call) => set({ activeCall: call, remoteStreams: {}, sharedFiles: [], participants: {} }),
+  clearActiveCall: () => set({
+    activeCall: null,
+    localStream: null,
+    remoteStreams: {},
+    screenStream: null,
+    isScreenSharing: false,
+    screenProducerId: null,
+    sharedFiles: [],
+    participants: {},
+  }),
   
   setLocalStream: (stream) => set({ localStream: stream }),
-  addRemoteStream: (producerId, stream) =>
+
+  addRemoteStream: (producerId, stream, isScreen = false, socketId = null, userId = null, user = null) =>
     set((state) => ({
-      remoteStreams: { ...state.remoteStreams, [producerId]: stream },
+      remoteStreams: {
+        ...state.remoteStreams,
+        [producerId]: { stream, isScreen, socketId, userId, user },
+      },
     })),
+
   removeRemoteStream: (producerId) =>
     set((state) => {
       const streams = { ...state.remoteStreams }
       delete streams[producerId]
+      return { remoteStreams: streams }
+    }),
+
+  /**
+   * Remove ALL remote streams belonging to a specific socket (when they leave).
+   */
+  removeRemoteStreamsBySocket: (socketId) =>
+    set((state) => {
+      const streams = { ...state.remoteStreams }
+      for (const [producerId, data] of Object.entries(streams)) {
+        if (data.socketId === socketId) {
+          delete streams[producerId]
+        }
+      }
       return { remoteStreams: streams }
     }),
   
@@ -37,4 +81,26 @@ export const useCallStore = create((set, get) => ({
   
   setIncomingCall: (call) => set({ incomingCall: call }),
   clearIncomingCall: () => set({ incomingCall: null }),
+
+  // ─── Participant roster management ─────────────────────────────────────────
+  addParticipant: ({ socketId, userId, user }) =>
+    set((state) => ({
+      participants: { ...state.participants, [socketId]: { socketId, userId, user } },
+    })),
+
+  removeParticipant: (socketId) =>
+    set((state) => {
+      const participants = { ...state.participants }
+      delete participants[socketId]
+      return { participants }
+    }),
+
+  setParticipants: (list) =>
+    set(() => {
+      const participants = {}
+      list.forEach(({ socketId, userId, user }) => {
+        participants[socketId] = { socketId, userId, user }
+      })
+      return { participants }
+    }),
 }))

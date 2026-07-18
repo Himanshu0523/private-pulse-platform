@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { AuthProvider } from '@/context/AuthContext'
 import { ToastProvider } from '@/context/ToastContext'
+import { SocketProvider } from '@/context/SocketProvider'
 import { queryClient } from './queryClient'
 
 export function AppProviders({ children }) {
@@ -11,7 +12,11 @@ export function AppProviders({ children }) {
       <ThemeProvider>
         <BrowserRouter>
           <ToastProvider>
-            <AuthProvider>{children}</AuthProvider>
+            <AuthProvider>
+              <SocketProvider>
+                {children}
+              </SocketProvider>
+            </AuthProvider>
           </ToastProvider>
         </BrowserRouter>
       </ThemeProvider>

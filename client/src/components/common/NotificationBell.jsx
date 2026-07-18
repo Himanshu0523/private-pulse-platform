@@ -6,10 +6,13 @@ export default function NotificationBell() {
   const unreadCount = useNotificationStore((s) => s.unreadCount)
 
   return (
-    <Link to="/notifications" className="relative p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
-      <Bell className="w-5 h-5" />
+    <Link 
+      to="/notifications" 
+      className="relative rounded-xl p-2 text-muted transition hover:bg-surface2 hover:text-text"
+    >
+      <Bell className="h-5 w-5" />
       {unreadCount > 0 && (
-        <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+        <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white ring-2 ring-surface">
           {unreadCount > 9 ? '9+' : unreadCount}
         </span>
       )}

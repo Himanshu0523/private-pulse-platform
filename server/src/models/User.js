@@ -62,6 +62,10 @@ const userSchema = new mongoose.Schema(
           type: Boolean,
           default: true,
         },
+        push: {
+          type: Boolean,
+          default: true,  
+        },
         privacy: {
           profileVisibility: {
             type: String,

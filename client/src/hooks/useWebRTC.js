@@ -1,105 +1,70 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useSocket } from './useSocket';
+/**
+ * useWebRTC.js  — NOW A WRAPPER AROUND THE MEDIASOUP SFU HOOK
+ *
+ * ActiveRoom.jsx imports this hook for its public API:
+ *   { localStream, remoteStreams, screenStream,
+ *     startMedia, hangUp, toggleMute, toggleVideo,
+ *     isMuted, isVideoOff }
+ *
+ * We satisfy that contract by delegating everything to useMediasoup
+ * (which speaks to the server's mediasoup SFU) and reading
+ * stream / mute state from callStore.
+ */
+import { useEffect, useCallback, useRef } from 'react';
+import { useMediasoup } from '@/features/calls/hooks/useMediasoup';
+import { useCallStore } from '@/features/calls/store/callStore';
 
 export default function useWebRTC(roomCode) {
-  const socket = useSocket();
-  const [localStream, setLocalStream] = useState(null);
-  const [screenStream, setScreenStream] = useState(null);
-  const [remoteStreams, setRemoteStreams] = useState({});   // note the plural
-  const [isMuted, setIsMuted] = useState(false);
-  const [isVideoOff, setIsVideoOff] = useState(false);
-  const peersRef = useRef({});
+  const { joinRoom, closeAll, startScreenShare, stopScreenShare } = useMediasoup(roomCode);
 
-  // --- get user media ---
-  const startMedia = useCallback(async (audio = true, video = true) => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio, video });
-      setLocalStream(stream);
-      return stream;
-    } catch (error) {
-      console.error('Error accessing media devices:', error);
-      return null;
-    }
-  }, []);
+  // Read reactive state from the zustand store
+  const localStream  = useCallStore(s => s.localStream);
+  const remoteStreams = useCallStore(s => s.remoteStreams);
+  const screenStream = useCallStore(s => s.screenStream);
+  const micMuted     = useCallStore(s => s.micMuted);
+  const cameraOff    = useCallStore(s => s.cameraOff);
+  const toggleMic    = useCallStore(s => s.toggleMic);
+  const toggleCamera = useCallStore(s => s.toggleCamera);
 
-  // --- auto‑start media on mount ---
-  useEffect(() => {
-    startMedia();
-    // Cleanup when leaving the room
-    return () => {
-      if (localStream) {
-        localStream.getTracks().forEach(track => track.stop());
-      }
-    };
-  }, [startMedia]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Track whether we have already joined this room
+  const joinedRef = useRef(false);
 
-  // --- toggle mute / video ---
-  const toggleMute = useCallback(() => {
-    if (localStream) {
-      const audioTrack = localStream.getAudioTracks()[0];
-      if (audioTrack) {
-        audioTrack.enabled = !audioTrack.enabled;
-        setIsMuted(!audioTrack.enabled);
-      }
-    }
-  }, [localStream]);
+  // startMedia: join the SFU room (get local stream + produce tracks)
+  const startMedia = useCallback(async () => {
+    if (joinedRef.current) return;
+    joinedRef.current = true;
+    await joinRoom();
+  }, [joinRoom]);
 
-  const toggleVideo = useCallback(() => {
-    if (localStream) {
-      const videoTrack = localStream.getVideoTracks()[0];
-      if (videoTrack) {
-        videoTrack.enabled = !videoTrack.enabled;
-        setIsVideoOff(!videoTrack.enabled);
-      }
-    }
-  }, [localStream]);
-
-  // --- screen sharing (placeholder) ---
-  const startScreenShare = useCallback(async () => {
-    try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-      setScreenStream(stream);
-      // In a full implementation you'd replace the video track in peer connections
-    } catch (error) {
-      console.error('Screen sharing error:', error);
-    }
-  }, []);
-
-  const stopScreenShare = useCallback(() => {
-    if (screenStream) {
-      screenStream.getTracks().forEach(track => track.stop());
-      setScreenStream(null);
-    }
-  }, [screenStream]);
-
-  // --- hang up ---
+  // hangUp: close all transports and clean up
   const hangUp = useCallback(() => {
-    if (localStream) {
-      localStream.getTracks().forEach(track => track.stop());
-    }
-    if (screenStream) {
-      screenStream.getTracks().forEach(track => track.stop());
-    }
-    // Close all peer connections
-    Object.values(peersRef.current).forEach(pc => pc.close());
-    peersRef.current = {};
-    setLocalStream(null);
-    setScreenStream(null);
-    setRemoteStreams({});
-  }, [localStream, screenStream]);
+    closeAll();
+    joinedRef.current = false;
+  }, [closeAll]);
 
-  // --- return everything the UI expects ---
+  // Mount: join; unmount: leave
+  useEffect(() => {
+    if (!roomCode) return;
+    startMedia();
+    return () => {
+      closeAll();
+      joinedRef.current = false;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomCode]);
+
+  // Map store state → old hook API names
   return {
     localStream,
-    remoteStreams,      // this must be named "remoteStreams"
+    remoteStreams,   // { producerId: { stream, isScreen, socketId, userId, user } }
     screenStream,
     startMedia,
+    hangUp,
+    toggleMute:  toggleMic,    // same as store.toggleMic
+    toggleVideo: toggleCamera, // same as store.toggleCamera
     startScreenShare,
     stopScreenShare,
-    toggleMute,
-    toggleVideo,
-    hangUp,
-    isMuted,
-    isVideoOff,
+    isMuted:    micMuted,
+    isVideoOff: cameraOff,
   };
 }

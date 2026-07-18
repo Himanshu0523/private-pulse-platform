@@ -1,229 +1,258 @@
 const Message = require('../models/Message');
 const Conversation = require('../models/Conversation');
-const mongoose = require('mongoose');
-const logAction = require('../utils/logAction');
 
-// Get paginated messages for a conversation
-exports.getMessages = async (req, res) => {
-  try {
-    const { conversationId } = req.params;
-    const { page = 1, limit = 50 } = req.query;
-    const userId = req.user.id;
-
-    const conversation = await Conversation.findById(conversationId);
-    if (!conversation) return res.status(404).json({ success: false, message: 'Conversation not found.' });
-
-    // Check if user is part of the conversation
-    if (!conversation.participants.includes(userId)) {
-      return res.status(403).json({ success: false, message: 'Not authorized.' });
-    }
-
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-
-    const [messages, total] = await Promise.all([
-      Message.find({ conversation: conversationId, isDeleted: false })
-        .populate('sender', 'displayName email avatar')
-        .populate('replyTo', 'content sender')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(parseInt(limit))
-        .lean(),
-      Message.countDocuments({ conversation: conversationId, isDeleted: false }),
-    ]);
-
-    // Mark messages as read (if the current user is the recipient)
-    // We'll do this asynchronously
-    await Message.updateMany(
-      {
-        conversation: conversationId,
-        sender: { $ne: userId },
-        status: { $ne: 'read' },
-      },
-      { status: 'read', readAt: new Date() }
-    );
-
-    await logAction(req.user.id, 'GET_MESSAGES', req, { conversationId }, true);
-
-    return res.status(200).json({
-      success: true,
-      messages: messages.reverse(), // return ascending order
-      pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
-        total,
-        pages: Math.ceil(total / limit),
-      },
-    });
-  } catch (error) {
-    console.error('Get Messages Error:', error);
-    await logAction(req.user.id, 'GET_MESSAGES', req, { conversationId }, false);
-    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
-  }
-};
-
-// Send message via HTTP (fallback or for testing)
+// Send a message (text or media)
 exports.sendMessage = async (req, res) => {
   try {
-    const { conversationId, content, replyTo } = req.body;
-    const userId = req.user.id;
+    const currentUserId = req.user._id;
+    const { conversationId, text, type = 'text', replyTo, duration } = req.body;
+    
+    if (!conversationId) return res.status(400).json({ message: 'Conversation ID required' });
 
-    if (!conversationId || !content) {
-      return res.status(400).json({ success: false, message: 'Conversation ID and content required.' });
+    const conv = await Conversation.findById(conversationId);
+    if (!conv) return res.status(404).json({ message: 'Conversation not found' });
+    
+    // STRICT SCHEMA: Check membership using Mongoose .equals()
+    if (!conv.participants.some(p => p.user.equals(currentUserId))) {
+      return res.status(403).json({ message: 'Not a participant in this conversation' });
     }
 
-    const conversation = await Conversation.findById(conversationId);
-    if (!conversation) return res.status(404).json({ success: false, message: 'Conversation not found.' });
-
-    if (!conversation.participants.includes(userId)) {
-      return res.status(403).json({ success: false, message: 'Not authorized.' });
-    }
-
-    // Create message
-    const message = await Message.create({
+    const msgData = {
       conversation: conversationId,
-      sender: userId,
-      content,
+      sender: currentUserId,
+      type,
+      text,
       replyTo: replyTo || null,
-    });
+    };
 
-    // Populate sender
+    // Handle file upload (if any)
+    if (req.file) {
+      msgData.fileUrl = `/uploads/${req.file.filename}`;
+      msgData.fileMeta = {
+        originalName: req.file.originalname,
+        size: req.file.size,
+        mimeType: req.file.mimetype,
+      };
+      if (type === 'voice' && duration) msgData.fileMeta.duration = duration;
+    }
+
+    const message = await Message.create(msgData);
     await message.populate('sender', 'displayName email avatar');
 
-    // Update conversation last message
-    await Conversation.findByIdAndUpdate(conversationId, {
-      lastMessage: message._id,
-      lastMessageAt: message.createdAt,
-    });
+    // Update conversation's last message embedded object
+    conv.lastMessage = {
+      text: type === 'text' ? text : `${type} message`,
+      sender: currentUserId,
+      createdAt: message.createdAt,
+    };
+    await conv.save();
 
-    // Emit via socket (if req.io is attached)
-    if (req.io) {
-      const participants = conversation.participants.filter(p => p.toString() !== userId);
-      // Emit to each participant's socket room (we'll use conversation room)
-      req.io.to(conversationId).emit('receiveMessage', message);
-      // Also send delivery status to sender (we'll handle via socket)
-    }
-
-    await logAction(req.user.id, 'SEND_MESSAGE', req, { conversationId, content }, true);
-
-    return res.status(201).json({
-      success: true,
-      message,
-    });
-  } catch (error) {
-    console.error('Send Message Error:', error);
-    await logAction(req.user.id, 'SEND_MESSAGE', req, { conversationId, content }, false);
-    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
+    res.status(201).json(message);
+  } catch (err) {
+    console.error("Send Message Error:", err);
+    res.status(500).json({ message: 'Internal Server Error' });
   }
 };
 
-// Edit message
-exports.editMessage = async (req, res) => {
+// Get messages for a conversation (with pagination)
+exports.getMessages = async (req, res) => {
   try {
-    const { messageId, content } = req.body;
-    const userId = req.user.id;
+    const currentUserId = req.user._id;
+    const { convId } = req.params;
+    const { page = 1, limit = 20 } = req.query;
+    const skip = (page - 1) * limit;
 
-    if (!messageId || !content) {
-      return res.status(400).json({ success: false, message: 'Message ID and new content required.' });
+    // SECURITY FIX: Verify user is actually in this conversation before returning messages
+    const conv = await Conversation.findById(convId);
+    if (!conv || !conv.participants.some(p => p.user.equals(currentUserId))) {
+      return res.status(403).json({ message: 'Not authorized to view these messages' });
     }
 
-    const message = await Message.findById(messageId);
-    if (!message) return res.status(404).json({ success: false, message: 'Message not found.' });
+    // Build the query object so it can be shared by both find() and countDocuments()
+    const query = {
+      conversation: convId,
+      deletedFor: { $not: { $elemMatch: { user: currentUserId } } },
+    };
 
-    if (message.sender.toString() !== userId) {
-      return res.status(403).json({ success: false, message: 'Not authorized to edit this message.' });
-    }
+    const messages = await Message.find(query)
+      .sort({ createdAt: -1 }) // Get newest first to apply limit
+      .skip(skip)
+      .limit(Number(limit))
+      .populate('sender', 'displayName email avatar')
+      .populate('replyTo');
 
-    if (message.isDeleted) {
-      return res.status(400).json({ success: false, message: 'Cannot edit a deleted message.' });
-    }
+    // BUG FIX: The total count must use the exact same query, otherwise pagination breaks!
+    const total = await Message.countDocuments(query);
 
-    // Store current content in edit history
-    message.editHistory.push({ content: message.content, editedAt: new Date() });
-    message.content = content;
-    await message.save();
-
-    // Emit to conversation room
-    req.io.to(message.conversation.toString()).emit('messageEdited', {
-      messageId: message._id,
-      content,
-      editedAt: new Date(),
+    res.status(200).json({
+      messages: messages.reverse(),  // Flip them back so oldest is first for the UI
+      pagination: { 
+        page: Number(page), 
+        limit: Number(limit), 
+        totalPages: Math.ceil(total / Number(limit)), 
+        total 
+      },
     });
-
-    return res.status(200).json({ success: true, message });
-  } catch (error) {
-    console.error('Edit Message Error:', error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
+  } catch (err) {
+    console.error("Get Messages Error:", err);
+    res.status(500).json({ message: 'Internal Server Error' });
   }
 };
 
-// Delete message (soft delete)
+// Mark messages as read (update status)
+exports.markAsRead = async (req, res) => {
+  try {
+    const currentUserId = req.user._id;
+    const { conversationId } = req.body;
+    
+    if (!conversationId) return res.status(400).json({ message: 'Conversation ID required' });
+
+    await Message.updateMany(
+      { conversation: conversationId, sender: { $ne: currentUserId }, status: { $ne: 'read' } },
+      { $set: { status: 'read' }, $addToSet: { readBy: { user: currentUserId, readAt: new Date() } } }
+    );
+    
+    // Also update participant's lastSeen inside the conversation object
+    await Conversation.updateOne(
+      { _id: conversationId, 'participants.user': currentUserId },
+      { $set: { 'participants.$.lastSeen': new Date() } }
+    );
+    
+    res.status(200).json({ success: true });
+  } catch (err) {
+    console.error("Mark As Read Error:", err);
+    res.status(500).json({ message: 'Internal Server Error' });
+  }
+};
+
+// Delete message for self (soft delete) or for everyone (if sender)
 exports.deleteMessage = async (req, res) => {
   try {
-    const { messageId } = req.params; // or from body
-    const userId = req.user.id;
+    const currentUserId = req.user._id;
+    const { msgId } = req.params;
+    
+    const msg = await Message.findById(msgId);
+    if (!msg) return res.status(404).json({ message: 'Message not found' });
 
-    const message = await Message.findById(messageId);
-    if (!message) return res.status(404).json({ success: false, message: 'Message not found.' });
-
-    if (message.sender.toString() !== userId) {
-      return res.status(403).json({ success: false, message: 'Not authorized.' });
+    if (req.query.mode === 'everyone') {
+      if (!msg.sender.equals(currentUserId)) {
+        return res.status(403).json({ message: 'Only the sender can delete for everyone' });
+      }
+      msg.text = 'This message was deleted';
+      msg.fileUrl = null;
+      msg.deletedFor = [];  // clear
+      await msg.save();
+    } else {
+      // delete for self only
+      if (!msg.deletedFor.some(d => d.user.equals(currentUserId))) {
+        msg.deletedFor.push({ user: currentUserId });
+        await msg.save();
+      }
     }
-
-    message.isDeleted = true;
-    await message.save();
-
-    // Emit event
-    req.io.to(message.conversation.toString()).emit('messageDeleted', {
-      messageId: message._id,
-    });
-
-    return res.status(200).json({ success: true, message: 'Message deleted.' });
-  } catch (error) {
-    console.error('Delete Message Error:', error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
+    res.status(200).json({ success: true });
+  } catch (err) {
+    console.error("Delete Message Error:", err);
+    res.status(500).json({ message: 'Internal Server Error' });
   }
 };
 
-// Add/remove reaction
-exports.toggleReaction = async (req, res) => {
+// Edit a text message
+exports.editMessage = async (req, res) => {
   try {
-    const { messageId, emoji } = req.body;
-    const userId = req.user.id;
+    const currentUserId = req.user._id;
+    const { msgId } = req.params;
+    const { text } = req.body;
 
-    if (!messageId || !emoji) {
-      return res.status(400).json({ success: false, message: 'Message ID and emoji required.' });
+    const msg = await Message.findById(msgId);
+    if (!msg) return res.status(404).json({ message: 'Message not found' });
+
+    if (!msg.sender.equals(currentUserId)) {
+      return res.status(403).json({ message: 'Only the sender can edit this message' });
     }
 
-    const message = await Message.findById(messageId);
-    if (!message) return res.status(404).json({ success: false, message: 'Message not found.' });
-
-    // Check if user already reacted with this emoji
-    const existingReaction = message.reactions.find(
-      r => r.user.toString() === userId && r.emoji === emoji
-    );
-
-    if (existingReaction) {
-      // Remove reaction
-      message.reactions = message.reactions.filter(r => r._id !== existingReaction._id);
-    } else {
-      // Add reaction
-      message.reactions.push({ emoji, user: userId });
+    if (msg.type !== 'text') {
+      return res.status(400).json({ message: 'Only text messages can be edited' });
     }
 
-    await message.save();
+    // Validation: prevent empty messages
+    if (!text || text.trim() === '') {
+      return res.status(400).json({ message: 'Message text cannot be empty' });
+    }
 
-    // Emit update
-    req.io.to(message.conversation.toString()).emit('reactionUpdated', {
-      messageId: message._id,
-      reactions: message.reactions,
+    msg.text = text.trim();
+    msg.editedAt = new Date();
+    await msg.save();
+
+    res.status(200).json(msg);
+  } catch (err) {
+    console.error("Edit Message Error:", err);
+    res.status(500).json({ message: 'Internal Server Error' });
+  }
+};
+
+// Toggle Pin/Unpin a message
+exports.togglePinMessage = async (req, res) => {
+  try {
+    const currentUserId = req.user._id;
+    const { msgId } = req.params;
+    
+    const msg = await Message.findById(msgId);
+    if (!msg) return res.status(404).json({ message: 'Message not found' });
+
+    const conv = await Conversation.findById(msg.conversation);
+    if (!conv || !conv.participants.some(p => p.user.equals(currentUserId))) {
+      return res.status(403).json({ message: 'Not a participant in this conversation' });
+    }
+
+    msg.isPinned = !msg.isPinned;
+    await msg.save();
+
+    res.status(200).json({ success: true, isPinned: msg.isPinned, message: msg });
+  } catch (err) {
+    console.error("Toggle Pin Message Error:", err);
+    res.status(500).json({ message: 'Internal Server Error' });
+  }
+};
+
+// Forward a message to another conversation
+exports.forwardMessage = async (req, res) => {
+  try {
+    const currentUserId = req.user._id;
+    const { msgId } = req.params;
+    const { targetConversationId } = req.body;
+
+    const originalMsg = await Message.findById(msgId);
+    if (!originalMsg) return res.status(404).json({ message: 'Original message not found' });
+
+    const targetConv = await Conversation.findById(targetConversationId);
+    if (!targetConv) return res.status(404).json({ message: 'Target conversation not found' });
+
+    if (!targetConv.participants.some(p => p.user.equals(currentUserId))) {
+      return res.status(403).json({ message: 'Not a participant in the target conversation' });
+    }
+
+    const forwardedMsg = await Message.create({
+      conversation: targetConversationId,
+      sender: currentUserId,
+      type: originalMsg.type,
+      text: originalMsg.text,
+      fileUrl: originalMsg.fileUrl,
+      fileMeta: originalMsg.fileMeta,
     });
 
-    return res.status(200).json({
-      success: true,
-      reactions: message.reactions,
-    });
-  } catch (error) {
-    console.error('Toggle Reaction Error:', error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
+    await forwardedMsg.populate('sender', 'displayName email avatar');
+
+    targetConv.lastMessage = {
+      text: originalMsg.type === 'text' ? originalMsg.text : `${originalMsg.type} message`,
+      sender: currentUserId,
+      createdAt: forwardedMsg.createdAt,
+    };
+  
+    await targetConv.save();
+
+    res.status(201).json(forwardedMsg);
+  } catch (err) {
+    console.error("Forward Message Error:", err);
+    res.status(500).json({ message: 'Internal Server Error' });
   }
 };

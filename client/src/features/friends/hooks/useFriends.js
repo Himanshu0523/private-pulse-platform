@@ -5,5 +5,7 @@ export function useFriends() {
   return useQuery({
     queryKey: ['friends'],
     queryFn: getFriends,
+    staleTime: 30 * 1000, // 30 seconds
+    initialData: [],
   })
 }

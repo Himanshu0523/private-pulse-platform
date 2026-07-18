@@ -1,22 +1,22 @@
-import { useEffect } from 'react'
-import { getSocket } from '@/services/socket'
-import { useNotificationStore } from '../store/notificationStore'
+import { useEffect } from 'react';
+import { useSocket } from '@/hooks/useSocket'; 
+import { useNotificationStore } from '../store/notificationStore';
 
 export function useNotificationSocket() {
-  const incrementUnread = useNotificationStore((s) => s.incrementUnread)
+  const incrementUnread = useNotificationStore((s) => s.incrementUnread);  
+  const socket = useSocket(); 
 
   useEffect(() => {
-    const socket = getSocket()
-    if (!socket) return
+    if (!socket) return;
 
-    socket.on('new-notification', (notification) => {
-      // Increment unread count
-      incrementUnread()
-      // Optionally show a toast (we already have toast context, but careful with duplication)
-    })
+    const handleNewNotification = (notification) => {
+      incrementUnread();
+    };
+
+    socket.on('new-notification', handleNewNotification);
 
     return () => {
-      socket.off('new-notification')
-    }
-  }, [incrementUnread])
+      socket.off('new-notification', handleNewNotification);
+    };
+  }, [socket, incrementUnread]);
 }

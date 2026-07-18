@@ -15,13 +15,32 @@ router.use(authMiddleware, updateLastSeen);
 
 // check my Profile
 router.get("/me", userController.getMe);
-router.put('/me', validate(updateProfileSchema), userController.updateMe);
+// router.put('/me', validate(updateProfileSchema), userController.updateMe);
+router.put(
+  "/me",
+  (req, res, next) => {
+    console.log(">>>> /users/me route reached");
+    next();
+  },
+  validate(updateProfileSchema),
+  userController.updateMe
+);
+
 
 // Update profile
 router.put("/profile", userController.updateProfile);
 
 // Update avatar
-router.put("/avatar", upload.single('avatar') ,userController.updateAvatar);
+// router.put("/avatar", upload.single('avatar') ,userController.updateAvatar);
+router.put(
+  "/avatar",
+  (req, res, next) => {
+    console.log(">>>> /users/avatar route reached");
+    next();
+  },
+  upload.single("avatar"),
+  userController.updateAvatar
+);
 
 // Search users
 router.get("/search", userController.searchUsers);

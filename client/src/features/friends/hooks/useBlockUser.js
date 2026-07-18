@@ -9,8 +9,9 @@ export function useBlockUser() {
   const blockMutation = useMutation({
     mutationFn: blockUser,
     onSuccess: () => {
-      queryClient.invalidateQueries(['friends'])
-      queryClient.invalidateQueries(['blockedUsers'])
+      // ✅ Standardized to v5 object syntax
+      queryClient.invalidateQueries({ queryKey: ['friends'] })
+      queryClient.invalidateQueries({ queryKey: ['blockedUsers'] })
       showToast('User blocked')
     },
     onError: (error) => showToast(error.response?.data?.message || 'Block failed', 'error'),
@@ -19,12 +20,18 @@ export function useBlockUser() {
   const unblockMutation = useMutation({
     mutationFn: unblockUser,
     onSuccess: () => {
-      queryClient.invalidateQueries(['friends'])
-      queryClient.invalidateQueries(['blockedUsers'])
+      // ✅ Standardized v5 object syntax
+      queryClient.invalidateQueries({ queryKey: ['friends'] })
+      queryClient.invalidateQueries({ queryKey: ['blockedUsers'] })
       showToast('User unblocked')
     },
     onError: (error) => showToast(error.response?.data?.message || 'Unblock failed', 'error'),
   })
 
-  return { blockUser: blockMutation.mutate, unblockUser: unblockMutation.mutate }
+  return { 
+    blockUser: blockMutation.mutate, 
+    unblockUser: unblockMutation.mutate,
+    isBlocking: blockMutation.isPending,
+    isUnblocking: unblockMutation.isPending
+  }
 }

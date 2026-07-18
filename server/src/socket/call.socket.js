@@ -1,186 +1,392 @@
 const callService = require('../services/call.service');
 const notificationService = require('../services/notification.service');
+const { presenceService, STATUS } = require('../services/presence.service');
 const Conversation = require('../models/Conversation');
-const User = require('../models/User');
 const Call = require('../models/Call');
-const mongoose = require('mongoose');
+const Room = require('../models/Room');
+const { pub } = require('../utils/redis');
+const EVENTS = require('../constants/socketEvents');
 
-// Map to track call timeouts (callId -> timeout)
 const callTimeouts = new Map();
-const CALL_TIMEOUT = 30000; // 30 seconds to answer
+const CALL_TIMEOUT = 30000;
 
 module.exports = (socket, io) => {
   const userId = socket.userId;
+  if (!userId) return;
 
   // 1. Initiate a call
-  socket.on('call:start', async ({ conversationId, type = 'video', targetUserId }) => {
+  socket.on(EVENTS.CALL_START, async ({ conversationId, type = 'video', targetUserId }) => {
     try {
-      // Validate conversation and participants
+      console.log(`📞 CALL_START from ${userId}`, { conversationId, type, targetUserId });
+
+      if (!['audio', 'video'].includes(type)) {
+        return socket.emit(EVENTS.CALL_ERROR, { message: 'Invalid call type' });
+      }
+
+      // Check for existing pending/accepted call in this conversation
+      const existingCall = await Call.findOne({
+        conversation: conversationId,
+        status: { $in: ['pending', 'accepted'] }
+      });
+      if (existingCall) {
+        return socket.emit(EVENTS.CALL_ERROR, { message: 'Call already exists in this conversation' });
+      }
+
       const conversation = await Conversation.findById(conversationId);
-      if (!conversation) return socket.emit('error', { message: 'Conversation not found' });
-      if (!conversation.participants.includes(userId)) {
-        return socket.emit('error', { message: 'Not a participant' });
+      if (!conversation) return socket.emit(EVENTS.CALL_ERROR, { message: 'Conversation not found' });
+
+      if (!conversation.participants.some(p => p.user.toString() === userId)) {
+        return socket.emit(EVENTS.CALL_ERROR, { message: 'Not a participant' });
       }
 
-      // Determine participants (for group, we might use all participants except self)
-      let participants = conversation.participants.map(p => p.toString());
-      // For direct call, we might target specific user
+      // Determine participants as array of user IDs (strings)
+      let participantIds = conversation.participants.map(p => p.user.toString());
       if (targetUserId) {
-        if (!participants.includes(targetUserId)) {
-          return socket.emit('error', { message: 'Target user not in conversation' });
+        if (!participantIds.includes(targetUserId)) {
+          return socket.emit(EVENTS.CALL_ERROR, { message: 'Target user not in conversation' });
         }
-        participants = [targetUserId];
+        participantIds = [targetUserId];
       } else {
-        participants = participants.filter(id => id !== userId);
+        participantIds = participantIds.filter(id => id !== userId);
       }
 
-      // Create call record
-      const call = await callService.createCall({
+      console.log('👥 Participants:', participantIds);
+
+      const crypto = require('crypto');
+      const roomCode = crypto.randomBytes(4).toString('hex').toUpperCase();
+      // Create a Room for this call
+      const room = new Room({
+        conversation: conversationId,
+        host: userId,
+        roomCode: roomCode,
+        type: 'instant',
+      });
+      await room.save();
+
+      // Build participants array of objects
+      const participantsData = participantIds.map(id => ({
+        user: id,
+        joinedAt: id === userId ? new Date() : null,
+        leftAt: null
+      }));
+
+      // Create the Call document
+      const call = new Call({
+        room: room._id,
+        participants: participantsData,
+        type,
+        status: 'pending',
         initiator: userId,
         conversation: conversationId,
-        type,
-        participants,
+        startedAt: null,
+        endedAt: null,
+        duration: 0,
       });
+      await call.save();
 
-      // Send callId back to initiator via callback (client uses socket.emit('call:start', data, callback))
-      // Also emit as event for backward compatibility
-      socket.emit('call:created', { callId: call._id });
+      // Update room with callId
+      room.callId = call._id;
+      await room.save();
 
-      // Notify each participant
-      for (const participantId of participants) {
-        // Create notification for incoming call
-        await notificationService.createNotification({
-          recipient: participantId,
-          type: 'incoming_call',
-          referenceId: call._id,
-          from: userId,
-          conversation: conversationId,
-          payload: { callId: call._id, type },
-          io,
-        });
-        // Also emit a direct socket event (optional, but we can use notification)
-        io.to(`user:${participantId}`).emit('call:incoming', {
+      // Emit back to caller
+      socket.emit(EVENTS.CALL_CREATED, { callId: call._id });
+
+      // Get presence statuses
+      let participantStatuses = {};
+      try {
+        participantStatuses = await presenceService.getMultipleStatuses(participantIds);
+      } catch (err) {
+        console.error('Batch presence check failed:', err);
+      }
+
+      // Notify all participants (including caller? we only notify others, but caller already knows)
+      const notifyPromises = participantIds.map(async (participantId) => {
+        // 🔥 CRITICAL FIX: Direct Socket.IO emit to the participant
+        io.to(`user:${participantId}`).emit(EVENTS.CALL_INCOMING, {
           callId: call._id,
           from: userId,
           conversationId,
           type,
         });
-      }
 
-      // Set timeout for missed call
-      const timeout = setTimeout(async () => {
-        const updatedCall = await callService.missCall(call._id);
-        // Notify initiator and participants about missed call
-        for (const participantId of participants) {
-          io.to(`user:${participantId}`).emit('call:missed', { callId: call._id });
-          // Create missed call notification (already handled above? We'll create missed notification)
-          await notificationService.createNotification({
+        const presence = participantStatuses[participantId];
+        const tasks = [
+          notificationService.createNotification({
             recipient: participantId,
-            type: 'missed_call',
+            type: 'incoming_call',
             referenceId: call._id,
             from: userId,
             conversation: conversationId,
-            payload: { callId: call._id },
+            payload: { callId: call._id, type },
             io,
-          });
+          })
+        ];
+
+        if (presence && presence.status !== STATUS.OFFLINE) {
+          tasks.push(
+            pub.publish(`user:${participantId}`, JSON.stringify({
+              event: EVENTS.CALL_INCOMING,
+              payload: { callId: call._id, from: userId, conversationId, type }
+            }))
+          );
         }
-        callTimeouts.delete(call._id.toString());
+        await Promise.allSettled(tasks);
+      });
+      await Promise.allSettled(notifyPromises);
+
+      // Timeout to mark as missed
+      const timeout = setTimeout(async () => {
+        try {
+          const checkCall = await Call.findById(call._id);
+          if (!checkCall || checkCall.status !== 'pending') return;
+
+          await callService.missCall(call._id);
+
+          const missedPromises = participantIds.map(async (participantId) => {
+            const tasks = [
+              notificationService.createNotification({
+                recipient: participantId,
+                type: 'missed_call',
+                referenceId: call._id,
+                from: userId,
+                conversation: conversationId,
+                payload: { callId: call._id },
+                io,
+              }),
+              pub.publish(`user:${participantId}`, JSON.stringify({
+                event: EVENTS.CALL_MISSED,
+                payload: { callId: call._id, conversationId, type }
+              }))
+            ];
+            await Promise.allSettled(tasks);
+          });
+          await Promise.allSettled(missedPromises);
+        } catch (err) {
+          console.error('Missed call timeout error:', err);
+        } finally {
+          callTimeouts.delete(call._id.toString());
+        }
       }, CALL_TIMEOUT);
 
       callTimeouts.set(call._id.toString(), timeout);
+
     } catch (error) {
       console.error('Error starting call:', error);
-      socket.emit('error', { message: 'Failed to start call' });
+      socket.emit(EVENTS.CALL_ERROR, { message: 'Failed to start call' });
     }
   });
 
-  // 2. Accept call (called by callee)
-  socket.on('call:accept', async ({ callId }) => {
+  // 2. Accept call
+  socket.on(EVENTS.CALL_ACCEPT, async ({ callId }) => {
     try {
-      // Find call and ensure user is a participant
       const call = await Call.findById(callId);
-      if (!call) return socket.emit('error', { message: 'Call not found' });
-      if (!call.participants.some(p => p.toString() === userId) && call.initiator.toString() !== userId) {
-        return socket.emit('error', { message: 'Not authorized' });
-      }
-      if (call.status !== 'pending') return socket.emit('error', { message: 'Call already handled' });
+      if (!call) return socket.emit(EVENTS.CALL_ERROR, { message: 'Call not found' });
 
-      // Accept the call
-      const updatedCall = await callService.acceptCall(callId);
-      // Clear timeout
-      const timeout = callTimeouts.get(callId);
-      if (timeout) clearTimeout(timeout);
-      callTimeouts.delete(callId);
-
-      // Notify initiator and other participants
-      const otherParticipants = call.participants.filter(id => id.toString() !== userId);
-      for (const pid of [call.initiator.toString(), ...otherParticipants]) {
-        io.to(`user:${pid}`).emit('call:accepted', { callId, answeredBy: userId });
+      // 🔥 FIX: use p.user
+      if (!call.participants.some(p => p.user.toString() === userId) && call.initiator.toString() !== userId) {
+        return socket.emit(EVENTS.CALL_ERROR, { message: 'Not authorized' });
       }
-      // Also emit to the caller specifically (maybe they are in a different room)
+      if (call.status !== 'pending') return socket.emit(EVENTS.CALL_ERROR, { message: 'Call already handled' });
+
+      await callService.acceptCall(callId);
+
+      // Build target list
+      const otherParticipants = call.participants.filter(p => p.user.toString() !== userId).map(p => p.user.toString());
+      const notifyTargets = [...new Set([
+        call.initiator.toString(),
+        ...otherParticipants
+      ])];
+
+      // Emit directly via Socket.IO as well
+      notifyTargets.forEach(pid => {
+        io.to(`user:${pid}`).emit(EVENTS.CALL_ACCEPTED, {
+          callId,
+          answeredBy: userId,
+          conversationId: call.conversation,
+          type: call.type
+        });
+      });
+
+      // Redis for multi-server
+      const acceptPromises = notifyTargets.map(pid =>
+        pub.publish(`user:${pid}`, JSON.stringify({
+          event: EVENTS.CALL_ACCEPTED,
+          payload: { callId, answeredBy: userId, conversationId: call.conversation, type: call.type }
+        }))
+      );
+      await Promise.allSettled(acceptPromises);
     } catch (error) {
       console.error('Error accepting call:', error);
-      socket.emit('error', { message: 'Failed to accept call' });
+      socket.emit(EVENTS.CALL_ERROR, { message: 'Failed to accept call' });
+    } finally {
+      const timeout = callTimeouts.get(callId);
+      if (timeout) {
+        clearTimeout(timeout);
+        callTimeouts.delete(callId);
+      }
     }
   });
 
-  // 3. Reject call (callee explicitly rejects)
-  socket.on('call:reject', async ({ callId }) => {
+  // 3. Reject call
+  socket.on(EVENTS.CALL_REJECT, async ({ callId }) => {
     try {
       const call = await Call.findById(callId);
-      if (!call) return socket.emit('error', { message: 'Call not found' });
-      if (!call.participants.some(p => p.toString() === userId)) {
-        return socket.emit('error', { message: 'Not authorized' });
+      if (!call) return socket.emit(EVENTS.CALL_ERROR, { message: 'Call not found' });
+
+      // 🔥 FIX: use p.user
+      if (!call.participants.some(p => p.user.toString() === userId)) {
+        return socket.emit(EVENTS.CALL_ERROR, { message: 'Not authorized' });
       }
-      if (call.status !== 'pending') return socket.emit('error', { message: 'Call already handled' });
+      if (call.status !== 'pending') return socket.emit(EVENTS.CALL_ERROR, { message: 'Call already handled' });
 
-      // Reject the call
       await callService.rejectCall(callId);
-      // Clear timeout
-      const timeout = callTimeouts.get(callId);
-      if (timeout) clearTimeout(timeout);
-      callTimeouts.delete(callId);
 
-      // Notify initiator
-      io.to(`user:${call.initiator}`).emit('call:rejected', { callId, rejectedBy: userId });
+      const allParticipants = [...new Set([
+        call.initiator.toString(),
+        ...call.participants.map(p => p.user.toString())
+      ])];
+      const notifyTargets = allParticipants.filter(id => id !== userId);
+
+      // Direct Socket.IO emit
+      notifyTargets.forEach(pid => {
+        io.to(`user:${pid}`).emit(EVENTS.CALL_REJECTED, {
+          callId,
+          rejectedBy: userId,
+          conversationId: call.conversation,
+          type: call.type
+        });
+      });
+
+      const rejectPromises = notifyTargets.map(pid =>
+        pub.publish(`user:${pid}`, JSON.stringify({
+          event: EVENTS.CALL_REJECTED,
+          payload: { callId, rejectedBy: userId, conversationId: call.conversation, type: call.type }
+        }))
+      );
+      await Promise.allSettled(rejectPromises);
     } catch (error) {
       console.error('Error rejecting call:', error);
-      socket.emit('error', { message: 'Failed to reject call' });
+      socket.emit(EVENTS.CALL_ERROR, { message: 'Failed to reject call' });
+    } finally {
+      const timeout = callTimeouts.get(callId);
+      if (timeout) {
+        clearTimeout(timeout);
+        callTimeouts.delete(callId);
+      }
     }
   });
 
-  // 4. End call (either party)
-  socket.on('call:end', async ({ callId }) => {
+  // 4. End call
+  socket.on(EVENTS.CALL_END, async ({ callId }) => {
     try {
       const call = await Call.findById(callId);
-      if (!call) return socket.emit('error', { message: 'Call not found' });
-      if (!call.participants.some(p => p.toString() === userId) && call.initiator.toString() !== userId) {
-        return socket.emit('error', { message: 'Not authorized' });
-      }
-      if (call.status !== 'accepted') return; // maybe already ended
+      if (!call) return socket.emit(EVENTS.CALL_ERROR, { message: 'Call not found' });
 
-      // End the call and calculate duration
+      // 🔥 FIX: use p.user
+      if (!call.participants.some(p => p.user.toString() === userId) && call.initiator.toString() !== userId) {
+        return socket.emit(EVENTS.CALL_ERROR, { message: 'Not authorized' });
+      }
+
+      if (call.status === 'ended') {
+        return socket.emit(EVENTS.CALL_ERROR, { message: 'Call already ended' });
+      }
+      if (!['pending', 'accepted'].includes(call.status)) return;
+
       const updatedCall = await callService.endCall(callId);
 
-      // Clear timeout (just in case)
-      const timeout = callTimeouts.get(callId);
-      if (timeout) clearTimeout(timeout);
-      callTimeouts.delete(callId);
+      const allParticipants = [...new Set([
+        call.initiator.toString(),
+        ...call.participants.map(p => p.user.toString())
+      ])];
 
-      // Notify all participants
-      const allParticipants = [...call.participants.map(p => p.toString()), call.initiator.toString()];
-      for (const pid of allParticipants) {
-        io.to(`user:${pid}`).emit('call:ended', { callId, duration: updatedCall.duration });
-      }
+      // Direct Socket.IO emit
+      allParticipants.forEach(pid => {
+        io.to(`user:${pid}`).emit(EVENTS.CALL_ENDED, {
+          callId,
+          duration: updatedCall?.duration || 0,
+          conversationId: call.conversation,
+          type: call.type
+        });
+      });
+
+      const endPromises = allParticipants.map(pid =>
+        pub.publish(`user:${pid}`, JSON.stringify({
+          event: EVENTS.CALL_ENDED,
+          payload: { callId, duration: updatedCall?.duration || 0, conversationId: call.conversation, type: call.type }
+        }))
+      );
+      await Promise.allSettled(endPromises);
     } catch (error) {
       console.error('Error ending call:', error);
-      socket.emit('error', { message: 'Failed to end call' });
+      socket.emit(EVENTS.CALL_ERROR, { message: 'Failed to end call' });
+    } finally {
+      const timeout = callTimeouts.get(callId);
+      if (timeout) {
+        clearTimeout(timeout);
+        callTimeouts.delete(callId);
+      }
     }
   });
 
-  // On disconnect, clean up call timeouts (optional)
-  socket.on('disconnect', () => {
-    // We could check if this user had any pending calls as initiator and mark as missed
-    // But we have the timeout mechanism, so it's fine.
+  // 5. File Sharing in Call
+  socket.on(EVENTS.CALL_FILE_SHARE, async ({ callId, file }) => {
+    try {
+      const call = await Call.findById(callId);
+      if (!call) return;
+
+      const allParticipants = [...new Set([
+        call.initiator.toString(),
+        ...call.participants.map(p => p.user.toString())
+      ])];
+      const notifyTargets = allParticipants.filter(id => id !== userId);
+
+      // Direct Socket.IO emit
+      notifyTargets.forEach(pid => {
+        io.to(`user:${pid}`).emit(EVENTS.CALL_FILE_RECEIVED, {
+          callId,
+          file,
+          senderId: userId
+        });
+      });
+
+      const sharePromises = notifyTargets.map(pid =>
+        pub.publish(`user:${pid}`, JSON.stringify({
+          event: EVENTS.CALL_FILE_RECEIVED,
+          payload: { callId, file, senderId: userId }
+        }))
+      );
+      await Promise.allSettled(sharePromises);
+    } catch (err) {
+      console.error('Error sharing file in call:', err);
+    }
+  });
+
+  // 6. Cleanup on Disconnect
+  socket.on(EVENTS.DISCONNECT, async () => {
+    try {
+      const pendingCalls = await Call.find({ initiator: userId, status: 'pending' });
+
+      for (const call of pendingCalls) {
+        await callService.missCall(call._id);
+
+        const timeout = callTimeouts.get(call._id.toString());
+        if (timeout) {
+          clearTimeout(timeout);
+          callTimeouts.delete(call._id.toString());
+        }
+
+        const targets = [...new Set(call.participants.map(p => p.user.toString()))];
+        const missPromises = targets.map(async (pid) => {
+          await pub.publish(`user:${pid}`, JSON.stringify({
+            event: EVENTS.CALL_MISSED,
+            payload: { callId: call._id, conversationId: call.conversation, type: call.type }
+          }));
+        });
+
+        await Promise.allSettled(missPromises);
+      }
+    } catch (err) {
+      console.error('Disconnect call cleanup error:', err);
+    }
   });
 };

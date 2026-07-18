@@ -21,8 +21,10 @@ router.get('/blocked', friendController.getBlockedUsers);
 // Recommendations (friends-of-friends)
 router.get('/recommendations', friendController.getRecommendations);
 
-// List friends & incoming requests
-router.get('/', friendController.getFriends);
+// List friends, incoming requests & sent requests
+// NOTE: Specific paths must come BEFORE the '/' catch-all
 router.get('/requests', friendController.getFriendRequests);
+router.get('/sent', friendController.getSentRequests);
+router.get('/', friendController.getFriends);
 
 module.exports = router;

@@ -1,14 +1,17 @@
-const express = require('express');
-const router = express.Router();
-const authMiddleware = require('../middleware/auth.middleware');
-const messageController = require('../controllers/message.controller');
+const router = require('express').Router();
+const auth = require('../middleware/auth.middleware');
+const chatUpload = require('../middleware/chatUpload.middleware'); // multer middleware for chat file uploads
+const ctrl = require('../controllers/message.controller');
 
-router.use(authMiddleware);
+router.use(auth);
 
-router.get('/:conversationId', messageController.getMessages);
-router.post('/', messageController.sendMessage); // optional HTTP send
-router.put('/edit', messageController.editMessage);
-router.delete('/:messageId', messageController.deleteMessage);
-router.patch('/reaction', messageController.toggleReaction);
+router.post('/', chatUpload.single('file'), ctrl.sendMessage);
+router.get('/:convId', ctrl.getMessages);
+router.put('/read', ctrl.markAsRead);
+router.delete('/:msgId', ctrl.deleteMessage);
+
+router.put('/:msgId/edit', ctrl.editMessage); // Edit a text message
+router.put('/:msgId/pin', ctrl.togglePinMessage); // Pin or unpin a message
+router.post('/:msgId/forward', ctrl.forwardMessage); // Forward a message to another chat
 
 module.exports = router;

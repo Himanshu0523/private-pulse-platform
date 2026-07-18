@@ -1,18 +1,19 @@
-import { useRef, useCallback } from 'react'
-import { getSocket } from '@/services/socket'
+import { useRef, useCallback } from 'react';
+import { useSocket } from '@/hooks/useSocket';
+import EVENTS from '@/constants/socketEvents';
 
 export function useTyping(conversationId) {
-  const timeoutRef = useRef()
+  const socket = useSocket();
+  const timeoutRef = useRef();
 
   const emitTyping = useCallback(() => {
-    const socket = getSocket()
-    if (!socket) return
-    socket.emit('typing', { conversationId })
-    clearTimeout(timeoutRef.current)
+    if (!socket || !conversationId) return;
+    socket.emit(EVENTS.TYPING, { conversationId });
+    clearTimeout(timeoutRef.current);
     timeoutRef.current = setTimeout(() => {
-      socket.emit('stopTyping', { conversationId })
-    }, 2000)
-  }, [conversationId])
+      socket.emit(EVENTS.STOP_TYPING, { conversationId });
+    }, 2000);
+  }, [conversationId, socket]);
 
-  return emitTyping
+  return emitTyping;
 }

@@ -11,18 +11,14 @@ export function useUpdateAvatar() {
   return useMutation({
     mutationFn: updateAvatar,
     onSuccess: (data) => {
-      // data = { avatar, user } from backend, but the spec says it returns { avatar, user }
-      // We'll update the user in the store with the new avatar
-      const user = useAuthStore.getState().user
-      if (user) {
-        const updatedUser = { ...user, avatar: data.avatar }
-        useAuthStore.getState().setUser(updatedUser)
-      }
-      queryClient.invalidateQueries(['myProfile'])
+      setUser(data.user);
+      queryClient.invalidateQueries({
+        queryKey: ['myProfile']
+      }); 
       showToast('Avatar updated')
     },
     onError: (error) => {
-      showToast(error.response?.data?.message || 'Avatar upload failed', 'error')
+      showToast(error.response?.data?.message || 'upload failed', 'error')
     },
   })
 }

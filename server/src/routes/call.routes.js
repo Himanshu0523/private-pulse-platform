@@ -5,7 +5,7 @@ const callController = require('../controllers/call.controller');
 
 router.use(authMiddleware);
 
-router.get('/', callController.getCallHistory);
+router.get('/history', callController.getCallHistory);
 router.get('/:callId', callController.getCallDetails);
 
 module.exports = router;

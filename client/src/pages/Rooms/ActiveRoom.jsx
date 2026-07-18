@@ -1,382 +1,271 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth';
-import useWebRTC from '../../hooks/useWebRTC';
-import useMeetingChat from '@/hooks/useMeetingChat';
-import useParticipants from '@/hooks/useParticipants';
-import { getRoom, leaveRoom } from '@/features/rooms/api/rooms';
-import VideoTile from '@/components/Meetings/VideoTile';
-import TopBar from '@/components/Meetings/TopBar';
-import ControlBar from '@/components/Meetings/ControlBar';
-import ChatDrawer from '@/components/Meetings/ChatDrawer';
-import ParticipantsDrawer from '@/components/Meetings/ParticipantsDrawer';
-import ReactionsPanel from '@/components/Meetings/ReactionsPanel';
-import ScreenShareModal from '@/components/Meetings/ScreenShareModal';
-import InviteModal from '@/components/Meetings/InviteModal';
-import WaitingRoom from '@/components/Meetings/WaitingRoom';
-import NotesDrawer from '@/components/Meetings/NotesDrawer';
-import { PollCreateModal } from '@/components/Meetings/PollModal';
-import SettingsDrawer from '@/components/Meetings/SettingsDrawer';
-import MoreMenu from '@/components/Meetings/MoreMenu';
-import LayoutSwitcher from '@/components/Meetings/LayoutSwitcher';
-import SpeakerView from '@/components/Meetings/SpeakerView';
-import PresentationView from '@/components/Meetings/PresentationView';
-import HandRaiseNotification from '@/components/Meetings/HandRaiseNotification';
-import WaitingRoomManager from '@/components/Meetings/WaitingRoomManager';
-import FilesTab from '@/components/Meetings/FilesTab';
-import ScreenShareControls from '@/components/Meetings/ScreenShareControls';
-import AnnotationToolbar from '@/components/Meetings/AnnotationToolbar';
-import RemoteControlBanner from '@/components/Meetings/RemoteControlBanner';
-import LockMeetingToggle from '@/components/Meetings/LockMeetingToggle';
-import LiveCaptionsOverlay from '@/components/Meetings/LiveCaptionsOverlay';
-import NetworkQualityPopup from '@/components/Meetings/NetworkQualityPopup';
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
+import useWebRTC from "../../hooks/useWebRTC";
+import useMeetingChat from "@/hooks/useMeetingChat";
+import useParticipants from "@/hooks/useParticipants";
+import { getRoom, leaveRoom } from "@/features/rooms/api/rooms";
+
+// --- CORE UI ---
+import TopBar from "@/components/Meetings/Core/TopBar";
+import ControlBar from "@/components/Meetings/Core/ControlBar";
+import MeetingLoading from "@/components/Meetings/Core/MeetingLoading";
+
+// --- VIEWS ---
+import VideoTile from "@/components/Meetings/Video/VideoTile";
+import PresentationView from "@/components/Meetings/Video/PresentationView";
+import WhiteboardView from "@/components/Meetings/Whiteboard/WhiteboardView";
+
+// --- DRAWERS & MODALS ---
+import ChatDrawer from "@/components/Meetings/Chat/ChatDrawer";
+import ParticipantsDrawer from "@/components/Meetings/Participants/ParticipantsDrawer";
+import FilesDrawer from "@/components/Meetings/Files/FileDrawer";
+import ScreenShareModal from "@/components/Meetings/ScreenShare/ScreenShareModal";
+import ScreenShareControls from "@/components/Meetings/ScreenShare/ScreenShareControls";
+import RecordingModal from "@/components/Meetings/Recording/RecordingModal";
 
 export default function ActiveRoom() {
   const { roomCode } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
 
+  // ─── SFU WEBRTC (via Mediasoup) ──────────────────────────────────────────────
+  // useWebRTC is now a wrapper around useMediasoup + callStore
   const {
     localStream,
-    remoteStreams,
+    remoteStreams,   // { [producerId]: { stream, isScreen, socketId, userId, user } }
     screenStream,
-    startMedia,
     hangUp,
     toggleMute,
     toggleVideo,
-    startScreenShare,
-    stopScreenShare,
     isMuted,
     isVideoOff,
+    startScreenShare,
+    stopScreenShare,
   } = useWebRTC(roomCode);
 
-  const {
-    messages,
-    sendMessage,
-    sendPrivateMessage,
-    privateMessages,
-    openPrivateChat,
-    closePrivateChat,
-    activePrivateChat,
-  } = useMeetingChat(roomCode);
+  // ─── CHAT ────────────────────────────────────────────────────────────────────
+  const { messages, sendMessage } = useMeetingChat(roomCode);
 
-  const {
-    participants,
-    hostId,
-    lowerHand,
-    raiseHand,
-    muteParticipant,
-    removeParticipant,
-    waitingRoomUsers,
-    admitWaitingUser,
-    admitAllWaitingUsers,
-    removeWaitingUser,
-  } = useParticipants(roomCode);
+  // ─── PARTICIPANTS (room roster from DB + socket updates) ─────────────────────
+  const { participants, hostId, muteParticipant, removeParticipant } =
+    useParticipants(roomCode);
 
+  // ─── ROOM META ────────────────────────────────────────────────────────────────
   const [room, setRoom] = useState(null);
-  const [layout, setLayout] = useState('Gallery');
+  useEffect(() => {
+    getRoom(roomCode)
+      .then((data) => setRoom(data))
+      .catch(() => navigate("/rooms"));
+  }, [roomCode, navigate]);
+
+  // ─── UI STATE ─────────────────────────────────────────────────────────────────
+  const [layout, setLayout] = useState("Gallery");
+  const [isWhiteboardActive, setIsWhiteboardActive] = useState(false);
+
   const [chatOpen, setChatOpen] = useState(false);
   const [participantsOpen, setParticipantsOpen] = useState(false);
-  const [reactionsOpen, setReactionsOpen] = useState(false);
-  const [screenShareModal, setScreenShareModal] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [isWaiting, setIsWaiting] = useState(false);
-  const [notesOpen, setNotesOpen] = useState(false);
-  const [pollModalOpen, setPollModalOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [filesOpen, setFilesOpen] = useState(false);
+
+  const [screenShareModalOpen, setScreenShareModalOpen] = useState(false);
+  const [recordingModalOpen, setRecordingModalOpen] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
-  const [isLocked, setIsLocked] = useState(false);
-  const [annotationActive, setAnnotationActive] = useState(false);
-  const [remoteControl, setRemoteControl] = useState(null);
-  const [captionsVisible, setCaptionsVisible] = useState(false);
-  const [captions, setCaptions] = useState({ text: '', speaker: '' });
-  const [networkQuality, setNetworkQuality] = useState('good');
+  const [recordingDuration] = useState("00:00");
   const [sharedFiles, setSharedFiles] = useState([]);
 
-  const handRaiseQueue = participants.filter(p => p.handRaised);
-  const isHost = user?.id === hostId;
-  
-  useEffect(() => {
-    startMedia();
-    getRoom(roomCode)
-      .then((data) => {
-        setRoom(data);
-        if (data.settings?.locked) setIsLocked(true);
-      })
-      .catch(() => navigate('/rooms'));
-  }, [roomCode]);
-
-  const handleLayoutChange = (newLayout) => setLayout(newLayout);
-
-  const toggleLock = () => {
-    // socket emit to backend to toggle lock
-    setIsLocked((prev) => !prev);
+  // ─── HANDLERS ────────────────────────────────────────────────────────────────
+  const handleLeave = async () => {
+    hangUp();
+    try { await leaveRoom(roomCode); } catch (_) {}
+    navigate("/rooms");
   };
 
-  const handleScreenShare = async (type, audio) => {
-    setScreenShareModal(false);
-    await startScreenShare(); // simplified
-    setLayout('Presentation');
+  const handleStartScreenShare = async () => {
+    setScreenShareModalOpen(false);
+    await startScreenShare();
+    setLayout("Presentation");
   };
 
   const handleStopScreenShare = () => {
     stopScreenShare();
-    setLayout('Gallery');
+    setLayout("Gallery");
   };
-
-  const handleToggleRecording = () => setIsRecording((prev) => !prev);
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    // Upload logic (socket or API) – update sharedFiles state
     setSharedFiles((prev) => [
       ...prev,
-      { id: Date.now(), name: file.name, progress: 0, uploading: true },
+      { id: Date.now(), name: file.name, progress: 100, uploading: false, senderName: "You" },
     ]);
-    // Simulate upload progress (implement real upload later)
   };
 
-  const handleLeave = async () => {
-    hangUp();
-    await leaveRoom(roomCode);
-    navigate('/rooms');
-  };
+  // ─── LOADING GUARD ────────────────────────────────────────────────────────────
+  if (!localStream) {
+    return <MeetingLoading status="Connecting to room…" />;
+  }
 
-  const handleEndMeeting = () => {
-    if (window.confirm('End meeting for all participants?')) {
-      // socket emit to end meeting
-      hangUp();
-      leaveRoom(roomCode).then(() => navigate('/rooms'));
+  // ─── BUILD VIDEO TILE LIST ────────────────────────────────────────────────────
+  // remoteStreams from callStore: { [producerId]: { stream, isScreen, socketId, userId, user } }
+  // Group by socketId so each participant shows ONE tile (video preferred over audio-only)
+  const remoteEntries = Object.entries(remoteStreams || {});
+  // Deduplicate: one tile per socketId (pick first video, or first entry)
+  const seenSockets = new Set();
+  const remoteTiles = [];
+  for (const [producerId, data] of remoteEntries) {
+    if (data.isScreen) continue; // Screen share handled separately in PresentationView
+    if (!seenSockets.has(data.socketId)) {
+      seenSockets.add(data.socketId);
+      remoteTiles.push({ producerId, ...data });
     }
-  };
+  }
 
-  if (!localStream)
-    return (
-      <div className="h-screen bg-gray-900 flex items-center justify-center text-white">
-        Loading media...
-      </div>
-    );
+  const activeSpeakerId = remoteTiles[0]?.socketId || "local";
 
-  if (isWaiting)
-    return (
-      <WaitingRoom
-        onLeave={() => {
-          hangUp();
-          leaveRoom(roomCode);
-          navigate('/rooms');
-        }}
-      />
-    );
-
-  const activeSpeakerId = Object.keys(remoteStreams)[0] || 'local';
-
+  // ─── MAIN RENDER ─────────────────────────────────────────────────────────────
   return (
-    <div className="h-screen bg-gray-900 relative overflow-hidden">
-      {/* Top bar */}
+    <div className="relative flex h-screen flex-col overflow-hidden bg-background text-text">
+
+      {/* 1. TOP BAR */}
       <TopBar
         roomCode={roomCode}
         isRecording={isRecording}
-        meetingTitle={room?.meetingTitle}
-      >
-        <NetworkQualityPopup
-          quality={networkQuality}
-          onClose={() => {}}
-        />
-      </TopBar>
+        recordingDuration={recordingDuration}
+        meetingTitle={room?.meetingTitle || "Pulse Meeting"}
+      />
 
-      {/* Video layout */}
-      {layout === 'Gallery' && (
-        <div className="h-[calc(100%-64px)] flex items-center justify-center p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full h-full auto-rows-fr">
-            {localStream && <VideoTile stream={localStream} muted userName="You" />}
-            {Object.entries(remoteStreams).map(([id, stream]) => (
-              <VideoTile key={id} stream={stream} userName={`User ${id}`} />
-            ))}
-          </div>
-        </div>
-      )}
+      {/* 2. LAYOUT ROUTING */}
+      {isWhiteboardActive ? (
 
-      {layout === 'Speaker' && (
-        <SpeakerView
+        <WhiteboardView
           localStream={localStream}
           remoteStreams={remoteStreams}
-          activeSpeakerId={activeSpeakerId}
+          onCloseWhiteboard={() => setIsWhiteboardActive(false)}
         />
-      )}
 
-      {layout === 'Presentation' && (
+      ) : layout === "Presentation" ? (
+
         <PresentationView
           sharedScreenStream={screenStream}
           presenterId={activeSpeakerId}
           localStream={localStream}
           remoteStreams={remoteStreams}
+          isLocalSharing={true}
         />
-      )}
 
-      {/* Hand raise notification */}
-      {handRaiseQueue.length > 0 && (
-        <HandRaiseNotification
-          userName={handRaiseQueue[0].user?.displayName}
-          onLowerHand={() => lowerHand(handRaiseQueue[0].userId)}
-          isHost={isHost}
-        />
-      )}
+      ) : (
 
-      {/* Waiting room manager (host) */}
-      {isHost && (
-        <WaitingRoomManager
-          waitingUsers={waitingRoomUsers}
-          onAdmit={admitWaitingUser}
-          onAdmitAll={admitAllWaitingUsers}
-          onRemove={removeWaitingUser}
-        />
-      )}
-
-      {/* Screen sharing controls */}
-      {screenStream && (
-        <>
-          <ScreenShareControls
-            onStopSharing={handleStopScreenShare}
-            isHost={isHost}
-            onToggleAnnotation={() => setAnnotationActive((prev) => !prev)}
-            annotationActive={annotationActive}
-            onRequestRemoteControl={() => {}}
-            remoteControlActive={!!remoteControl}
-          />
-          {annotationActive && (
-            <AnnotationToolbar
-              onToolChange={() => {}}
-              onClear={() => {}}
+        /* ── Gallery View ── */
+        <div className="flex flex-1 items-center justify-center overflow-hidden p-4 sm:p-6">
+          <div
+            className="grid h-full w-full max-w-7xl auto-rows-fr gap-4"
+            style={{
+              gridTemplateColumns:
+                remoteTiles.length === 0
+                  ? "1fr"
+                  : remoteTiles.length === 1
+                  ? "repeat(2, 1fr)"
+                  : "repeat(auto-fit, minmax(280px, 1fr))",
+            }}
+          >
+            {/* Local tile */}
+            <VideoTile
+              stream={localStream}
+              userName={user?.displayName || "You"}
+              isLocal={true}
+              muted={isMuted}
+              isVideoOff={isVideoOff}
             />
-          )}
-          {remoteControl && (
-            <RemoteControlBanner
-              controllerName={remoteControl.name}
-              onRevoke={() => setRemoteControl(null)}
-            />
-          )}
-        </>
+
+            {/* Remote tiles — one per participant */}
+            {remoteTiles.map(({ producerId, stream, user: remoteUser, userId }) => (
+              <VideoTile
+                key={producerId}
+                stream={stream}
+                userName={remoteUser?.displayName || userId || "Participant"}
+                muted={false}
+                isVideoOff={false}
+              />
+            ))}
+          </div>
+        </div>
       )}
 
-      {/* Live captions */}
-      <LiveCaptionsOverlay
-        captions={captions}
-        visible={captionsVisible}
-      />
+      {/* Floating screen-share controls */}
+      {layout === "Presentation" && (
+        <ScreenShareControls
+          onStopSharing={handleStopScreenShare}
+          onToggleAnnotation={() => {}}
+          annotationActive={false}
+        />
+      )}
 
-      {/* Bottom control bar */}
+      {/* 3. BOTTOM CONTROL BAR */}
       <ControlBar
         isMuted={isMuted}
         toggleMute={toggleMute}
         isVideoOff={isVideoOff}
         toggleVideo={toggleVideo}
         onEndCall={handleLeave}
+        unreadChats={messages.length}
         onToggleChat={() => setChatOpen(!chatOpen)}
-        unreadChats={messages.length} // simplified
         onToggleParticipants={() => setParticipantsOpen(!participantsOpen)}
-        onToggleReactions={() => setReactionsOpen(!reactionsOpen)}
-        onShareScreen={() => setScreenShareModal(true)}
-        onWhiteboard={() => navigate(`/whiteboard/${roomCode}`)}
-        onMore={() => {}}
-      >
-        <LayoutSwitcher
-          currentLayout={layout}
-          onLayoutChange={handleLayoutChange}
-          isHost={isHost}
-        />
-        <LockMeetingToggle
-          isLocked={isLocked}
-          onToggle={toggleLock}
-          isHost={isHost}
-        />
-      </ControlBar>
+        onToggleFiles={() => setFilesOpen(!filesOpen)}
+        onShareScreen={() => setScreenShareModalOpen(true)}
+        onWhiteboard={() => setIsWhiteboardActive(!isWhiteboardActive)}
+        onRecord={() => setRecordingModalOpen(true)}
+      />
 
-      {/* More menu (bottom right) */}
-      <div className="absolute bottom-20 right-4 z-40">
-        <MoreMenu
-          onSettings={() => setSettingsOpen(true)}
-          onNotes={() => setNotesOpen(true)}
-          onPolls={() => setPollModalOpen(true)}
-          onRecord={handleToggleRecording}
-          onEndMeeting={handleEndMeeting}
-        />
-      </div>
-
-      {/* Drawers */}
+      {/* 4. DRAWERS */}
       <ChatDrawer
         roomCode={roomCode}
         isOpen={chatOpen}
         onClose={() => setChatOpen(false)}
         messages={messages}
         onSend={sendMessage}
-        privateMessages={privateMessages}
-        activePrivateChat={activePrivateChat}
-        onOpenPrivateChat={openPrivateChat}
-        onClosePrivateChat={closePrivateChat}
-        onSendPrivate={sendPrivateMessage}
+        privateMessages={[]}
+        activePrivateChat={null}
+        onOpenPrivateChat={() => {}}
+        onClosePrivateChat={() => {}}
+        onSendPrivate={() => {}}
         participants={participants}
+        currentUserId={user?.id}
       />
 
       <ParticipantsDrawer
-        roomCode={roomCode}
         isOpen={participantsOpen}
         onClose={() => setParticipantsOpen(false)}
         participants={participants}
         hostId={hostId}
-        currentUserId={user.id}
+        currentUserId={user?.id}
         onMute={muteParticipant}
         onRemove={removeParticipant}
-        onRaiseHand={raiseHand}
-        onLowerHand={lowerHand}
-        waitingUsers={waitingRoomUsers}
-        onAdmit={admitWaitingUser}
-        onAdmitAll={admitAllWaitingUsers}
-        onRemoveWaiting={removeWaitingUser}
-        isHost={isHost}
       />
 
-      <FilesTab
+      <FilesDrawer
+        isOpen={filesOpen}
+        onClose={() => setFilesOpen(false)}
         files={sharedFiles}
         onUpload={handleFileUpload}
       />
 
-      <ReactionsPanel
-        isOpen={reactionsOpen}
-        onSelect={() => setReactionsOpen(false)}
-        onClose={() => setReactionsOpen(false)}
-      />
-
-      {screenShareModal && (
+      {/* 5. MODALS */}
+      {screenShareModalOpen && (
         <ScreenShareModal
-          onShare={handleScreenShare}
-          onClose={() => setScreenShareModal(false)}
+          onShare={handleStartScreenShare}
+          onClose={() => setScreenShareModalOpen(false)}
         />
       )}
-      {inviteOpen && (
-        <InviteModal
-          roomCode={roomCode}
-          onClose={() => setInviteOpen(false)}
+
+      {recordingModalOpen && (
+        <RecordingModal
+          isRecording={isRecording}
+          onStart={() => setIsRecording(true)}
+          onStop={() => setIsRecording(false)}
+          onClose={() => setRecordingModalOpen(false)}
         />
       )}
-      {notesOpen && (
-        <NotesDrawer
-          isOpen={notesOpen}
-          onClose={() => setNotesOpen(false)}
-        />
-      )}
-      {settingsOpen && (
-        <SettingsDrawer
-          isOpen={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
-        />
-      )}
-      {pollModalOpen && (
-        <PollCreateModal
-          roomCode={roomCode}
-          onClose={() => setPollModalOpen(false)}
-        />
-      )}
+
     </div>
   );
 }

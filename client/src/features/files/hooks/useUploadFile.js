@@ -1,14 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { uploadFile } from '../api/files'
-import { getSocket } from '@/services/socket'
+import { useSocket } from '@/hooks/useSocket'
 import { useToast } from '@/context/ToastContext'
 
 export function useUploadFile(conversationId) {
   const queryClient = useQueryClient()
   const { showToast } = useToast()
   const [progress, setProgress] = useState(0)
-  const socket = getSocket()
+  const socket = useSocket()
 
   const mutation = useMutation({
     mutationFn: (file) => {

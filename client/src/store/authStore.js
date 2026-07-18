@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import { getToken, removeToken, setToken } from '@/utils/token';
+import apiClient from '@/services/axios';
 
 
-export const useAuthStore = create((set, get) => ({
+export const useAuthStore = create((set) => ({
   user: null,
   accessToken: getToken(),
   isLoading: true,

@@ -2,12 +2,17 @@ import apiClient from '@/services/axios'
 
 export const getFriends = async () => {
   const { data } = await apiClient.get('/friends')
-  return data.friends
+  return data.friends ?? []
 }
 
 export const getFriendRequests = async () => {
   const { data } = await apiClient.get('/friends/requests')
-  return data.requests
+  return data.requests ?? []
+}
+
+export const getSentRequests = async () => {
+  const { data } = await apiClient.get('/friends/sent')
+  return data.requests ?? []
 }
 
 export const sendFriendRequest = async (recipientId) => {
@@ -42,7 +47,7 @@ export const blockUser = async (userId) => {
 
 export const getBlockedUsers = async () => {
   const { data } = await apiClient.get('/friends/blocked')
-  return data.blockedUsers || []
+  return data.blockedUsers ?? []
 }
 
 export const unblockUser = async (userId) => {
@@ -52,5 +57,5 @@ export const unblockUser = async (userId) => {
 
 export const getRecommendations = async () => {
   const { data } = await apiClient.get('/friends/recommendations')
-  return data.recommendations || []
+  return data.recommendations ?? []
 }

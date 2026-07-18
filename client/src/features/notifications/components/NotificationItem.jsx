@@ -48,6 +48,8 @@ export default function NotificationItem({ notification }) {
 }
 
 function getDefaultMessage(notif) {
+  console.log("lhfvkjeovno d_________________" , notif);
+  
   switch (notif.type) {
     case 'friend_request': return `${notif.from?.displayName || 'Someone'} sent you a friend request`
     case 'friend_accepted': return `${notif.from?.displayName || 'Someone'} accepted your friend request`

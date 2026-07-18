@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
-import { useLogout } from '@/features/auth/hooks/useLogout' // we'll define it below
+import { useLogout } from '@/features/auth/hooks/useLogout'
 import { User, Settings, LogOut } from 'lucide-react'
 
 export default function ProfileMenu() {

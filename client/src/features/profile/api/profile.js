@@ -25,5 +25,5 @@ export const updateAvatar = async (file) => {
   const { data } = await apiClient.put('/users/avatar', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
-  return data.avatar // backend returns { avatar, user }? According to spec: { avatar, user }
+  return data // backend returns { avatar, user }? According to spec: { avatar, user }
 }

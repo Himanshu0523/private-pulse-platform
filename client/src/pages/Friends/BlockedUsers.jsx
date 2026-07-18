@@ -9,13 +9,16 @@ export default function BlockedUsersPage() {
     queryKey: ['blockedUsers'],
     queryFn: getBlockedUsers,
   })
+  
   const queryClient = useQueryClient()
   const { showToast } = useToast()
+  
   const unblockMutation = useMutation({
     mutationFn: unblockUser,
     onSuccess: () => {
-      queryClient.invalidateQueries(['blockedUsers'])
-      queryClient.invalidateQueries(['friends'])
+      // ✅ Standardized v5 syntax
+      queryClient.invalidateQueries({ queryKey: ['blockedUsers'] })
+      queryClient.invalidateQueries({ queryKey: ['friends'] })
       showToast('User unblocked')
     },
     onError: (error) => {
@@ -28,12 +31,15 @@ export default function BlockedUsersPage() {
   return (
     <div className="py-6">
       <h1 className="text-2xl font-bold mb-6">Blocked Users</h1>
-      {blockedUsers?.length === 0 && (
+      
+      {/* Improved empty state handling */}
+      {(!blockedUsers || blockedUsers.length === 0) && (
         <p className="text-gray-500">No blocked users.</p>
       )}
+
       <div className="grid gap-4">
         {blockedUsers?.map((user) => (
-          <Card key={user._id} className="flex justify-between items-center">
+          <Card key={user._id} className="flex justify-between items-center p-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-primary-200 flex items-center justify-center">
                 {user.displayName?.charAt(0)}
@@ -48,7 +54,7 @@ export default function BlockedUsersPage() {
               onClick={() => unblockMutation.mutate(user._id)}
               disabled={unblockMutation.isPending}
             >
-              Unblock
+              {unblockMutation.isPending ? 'Unblocking...' : 'Unblock'}
             </Button>
           </Card>
         ))}

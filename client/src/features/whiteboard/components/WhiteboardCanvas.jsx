@@ -89,9 +89,12 @@ export default function WhiteboardCanvas({ roomId }) {
     const y = e.clientY - rect.top
     lastPoint.current = { x, y }
     if (tool === 'pencil' || tool === 'eraser') {
-      // initialise action
       useWhiteboardStore.setState({
         currentAction: { type: tool, color, brushSize, points: [{ x, y }] },
+      })
+    } else if (tool === 'rectangle' || tool === 'circle') {
+      useWhiteboardStore.setState({
+        currentAction: { type: tool, color, brushSize, start: { x, y }, end: { x, y } },
       })
     }
   }
@@ -115,6 +118,17 @@ export default function WhiteboardCanvas({ roomId }) {
       ctx.lineWidth = brushSize
       ctx.stroke()
       lastPoint.current = { x, y }
+    } else if (tool === 'rectangle' || tool === 'circle') {
+      const updatedAction = { ...state.currentAction, end: { x, y } }
+      useWhiteboardStore.setState({ currentAction: updatedAction })
+      
+      const ctx = ctxRef.current
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+      ctx.fillStyle = '#2d2d2d'
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+      const { history } = useWhiteboardStore.getState()
+      history.forEach((action) => drawAction(ctx, action))
+      drawAction(ctx, updatedAction)
     }
   }
 
@@ -124,10 +138,7 @@ export default function WhiteboardCanvas({ roomId }) {
     const state = useWhiteboardStore.getState()
     if (state.currentAction) {
       const action = state.currentAction
-      if (tool === 'pencil' || tool === 'eraser') {
-        sendDraw(action)
-      }
-      // For shapes, we'd send the start/end points
+      sendDraw(action)
       useWhiteboardStore.setState({ currentAction: null })
     }
   }

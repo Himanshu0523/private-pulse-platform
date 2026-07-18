@@ -1,4 +1,4 @@
-import { getSocket } from '@/services/socket'
+import { useSocket } from '@/hooks/useSocket'
 import { useCallStore } from '../store/callStore'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '@/context/ToastContext'
@@ -6,13 +6,20 @@ import { useToast } from '@/context/ToastContext'
 export function useCall() {
   const navigate = useNavigate()
   const { showToast } = useToast()
-  const socket = getSocket()
+  const socket = useSocket()
 
   const startCall = ({ conversationId, type, targetUserId }) => {
-    // Server emits 'call:created' as an event (not a callback), so listen once for it
+    console.log("Attempting to start call...");
+    const timeout = setTimeout(() => {
+      console.error("Call creation timed out");
+      showToast("Server timed out. Please try again.", "error");
+    }, 10000); // 10s timeout
+
     socket?.once('call:created', ({ callId }) => {
+      clearTimeout(timeout);
+      console.log("Call created!", callId);
       useCallStore.getState().setActiveCall({ callId, conversationId, type, isInitiator: true })
-      navigate(`/call/${callId}`)
+      navigate(`/calls/${callId}`)
     })
     socket?.emit('call:start', { conversationId, type, targetUserId })
   }
@@ -28,7 +35,7 @@ export function useCall() {
         isInitiator: false,
       })
       useCallStore.getState().clearIncomingCall()
-      navigate(`/call/${callId}`)
+      navigate(`/calls/${callId}`)
     }
   }
 

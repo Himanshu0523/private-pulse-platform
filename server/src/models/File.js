@@ -2,15 +2,25 @@ const mongoose = require('mongoose');
 
 const fileSchema = new mongoose.Schema(
   {
-    filename: { type: String, required: true },
     originalName: { type: String, required: true },
     mimetype: { type: String, required: true },
     size: { type: Number, required: true },
-    gridFsId: { type: mongoose.Schema.Types.ObjectId, required: true }, // ID in GridFS
+
+    // R2 specific
+    r2Key: { type: String, required: true, unique: true }, // e.g., "users/{userId}/files/{fileId}/filename.jpg"
+    r2ThumbnailKey: { type: String },                      // optional
+
     uploader: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     conversation: { type: mongoose.Schema.Types.ObjectId, ref: 'Conversation', required: true },
-    // optional
+
     description: { type: String, default: '' },
+
+    // Upload status
+    status: {
+      type: String,
+      enum: ['uploading', 'processing', 'ready', 'failed'],
+      default: 'uploading',
+    },
   },
   { timestamps: true }
 );

@@ -1,56 +1,52 @@
 import { useEffect } from 'react'
-import { getSocket } from '@/services/socket'
+import { useSocket } from '@/hooks/useSocket'
 import { useCallStore } from '../store/callStore'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '@/context/ToastContext'
 
+
 export function useCallSocket() {
+  const socket = useSocket()
   const navigate = useNavigate()
   const { showToast } = useToast()
 
   useEffect(() => {
-    const socket = getSocket()
     if (!socket) return
 
-    socket.on('call:incoming', ({ callId, from, conversationId, type }) => {
-      useCallStore.setState({
-        incomingCall: { callId, from, conversationId, type },
-      })
-      // Show notification
+    // Explicitly define handlers to ensure socket.off works correctly
+    const handleIncoming = ({ callId, from, conversationId, type }) => {
+      useCallStore.setState({ incomingCall: { callId, from, conversationId, type } })
       showToast(`Incoming ${type} call from ${from.displayName}`, 'info')
-    })
+    }
 
-    socket.on('call:accepted', ({ callId, answeredBy }) => {
-      // If we are initiator, this means the other user accepted
-      // Navigate to call screen? Actually we should already have navigated when we initiated.
-      // We'll just update active call status if needed.
-    })
-
-    socket.on('call:rejected', ({ callId, rejectedBy }) => {
+    const handleRejected = () => {
       useCallStore.getState().clearIncomingCall()
       useCallStore.getState().clearActiveCall()
       showToast('Call rejected', 'warning')
-      navigate(-1)  // go back to chat
-    })
+      navigate('/dashboard') // Safer than -1
+    }
 
-    socket.on('call:missed', ({ callId }) => {
-      useCallStore.getState().clearIncomingCall()
-      useCallStore.getState().clearActiveCall()
-      showToast('Missed call', 'warning')
-    })
-
-    socket.on('call:ended', ({ callId, duration }) => {
+    const handleEnded = ({ duration }) => {
       useCallStore.getState().clearActiveCall()
       showToast(`Call ended (${duration}s)`, 'info')
-      navigate(-1)
-    })
+      navigate('/dashboard') // Safer than -1
+    }
+
+    const handleMissed = () => {
+      useCallStore.getState().clearIncomingCall()
+      showToast('Missed call', 'warning')
+    }
+
+    socket.on('call:incoming', handleIncoming)
+    socket.on('call:rejected', handleRejected)
+    socket.on('call:ended', handleEnded)
+    socket.on('call:missed', handleMissed)
 
     return () => {
-      socket.off('call:incoming')
-      socket.off('call:accepted')
-      socket.off('call:rejected')
-      socket.off('call:missed')
-      socket.off('call:ended')
+      socket.off('call:incoming', handleIncoming)
+      socket.off('call:rejected', handleRejected)
+      socket.off('call:ended', handleEnded)
+      socket.off('call:missed', handleMissed)
     }
-  }, [])
+  }, [socket, navigate, showToast])
 }

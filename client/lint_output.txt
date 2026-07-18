@@ -1,0 +1,260 @@
+﻿
+> client@0.0.0 lint
+> eslint .
+
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\Meetings\Chat\MessageBubble.jsx
+  1:17  error  'User' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\Meetings\Chat\MessageContextMenu.jsx
+  1:10  error  'forwardRef' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\Meetings\Files\FileItem.jsx
+  21:12  error  Error: Cannot create components during render
+
+Components created during render will reset their state each time they are created. Declare components outside of render.
+
+  19 |       <div className="flex flex-1 items-center gap-3 overflow-hidden">
+  20 |         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+> 21 |           <Icon className="h-5 w-5" />
+     |            ^^^^ This component is created during render
+  22 |         </div>
+  23 |         
+  24 |         <div className="flex flex-col overflow-hidden">
+
+  11 |
+  12 | export default function FileItem({ file, onDownload }) {
+> 13 |   const Icon = getFileIcon(file.name);
+     |                ^^^^^^^^^^^^^^^^^^^^^^ The component is created during render here
+  14 |
+  15 |   return (
+  16 |     <div className="group flex items-center justify-between rounded-xl border border-border bg-surface p-3 transition-all hover:bg-surface2 hover:shadow-md">  react-hooks/static-components
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\Meetings\Files\FilesTab.jsx
+  1:10  error  'useState' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\Meetings\Participants\ParticipantContextMenu.jsx
+  1:56  error  'participant' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\Meetings\Participants\ParticipantItem.jsx
+  1:48  error  'MoreVertical' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\Meetings\Participants\ParticipantsDrawer.jsx
+  68:20  error  'UserPlus' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\Meetings\ScreenShare\ScreenShareControls.jsx
+  23:27  error  'MousePointer2' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\Meetings\Video\LayoutSwitcher.jsx
+  2:53  error  'ComputerDesktopIcon' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\Meetings\Video\SpeakerView.jsx
+  7:3  error  'allParticipants' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\common\ErrorBoundary.jsx
+   9:37  error  'error' is defined but never used  no-unused-vars
+  17:22  error  'Card' is not defined              no-undef
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\layout\Sidebar.jsx
+  5:3  error  'Video' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\components\ui\Spinner.jsx
+  1:8  error  'React' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\context\AuthContext.jsx
+  17:6   warning  React Hook useEffect has a missing dependency: 'fetchUser'. Either include it or remove the dependency array                    react-hooks/exhaustive-deps
+  38:14  error    Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\context\SocketProvider.jsx
+   1:8  error  'React' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              no-unused-vars
+  14:7  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  12 |   useEffect(() => {
+  13 |     if (!accessToken) {
+> 14 |       setSocket(null);
+     |       ^^^^^^^^^ Avoid calling setState() directly within an effect
+  15 |       return;
+  16 |     }
+  17 |  react-hooks/set-state-in-effect
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\context\ThemeContext.jsx
+  36:17  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\context\ToastContext.jsx
+  19:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\calls\components\FileSharePanel.jsx
+  1:10  error  'useState' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\calls\store\callStore.js
+  3:42  error  'get' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\chat\components\GroupChatHeader.jsx
+  48:19  error  'leaveGroup' is not defined       no-undef
+  57:24  error  'MemberListModal' is not defined  no-undef
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\chat\hooks\useConversations.js
+  27:21  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  25 |   }, []);
+  26 |
+> 27 |   useEffect(() => { refresh(); }, [refresh]);
+     |                     ^^^^^^^ Avoid calling setState() directly within an effect
+  28 |
+  29 |   useEffect(() => {
+  30 |     if (!socket) return;  react-hooks/set-state-in-effect
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\chat\hooks\useMessages.js
+   1:31  error  'useRef' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                no-unused-vars
+  32:7   error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  30 |   useEffect(() => {
+  31 |     if (conversationId) {
+> 32 |       loadMore(1);
+     |       ^^^^^^^^ Avoid calling setState() directly within an effect
+  33 |     }
+  34 |     return () => setMessages([]);
+  35 |   }, [conversationId, loadMore]);  react-hooks/set-state-in-effect
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\files\components\FileList.jsx
+  4:10  error  'getFilePreviewUrl' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\friends\hooks\useSearchUsers.js
+  1:10  error  'useState' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\notifications\hooks\useNotificationSocket.js
+  12:36  error  'notification' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\profile\components\ProfileCard.jsx
+  87:14  error  'Link' is not defined  no-undef
+  91:14  error  'Link' is not defined  no-undef
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\profile\components\SettingsForm.jsx
+  13:11  error  'darkMode' is assigned a value but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\profile\hooks\useUpdateSettings.js
+  7:9  error  'setUser' is assigned a value but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\whiteboard\components\WhiteboardCanvas.jsx
+   1:29  error    'useCallback' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   no-unused-vars
+  32:6   warning  React Hook useEffect has missing dependencies: 'brushSize' and 'color'. Either include them or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                react-hooks/exhaustive-deps
+  42:33  error    Error: Cannot access variable before it is declared
+
+`drawAction` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+  40 |     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  41 |     // Replay all actions
+> 42 |     history.forEach((action) => drawAction(ctx, action))
+     |                                 ^^^^^^^^^^ `drawAction` accessed before it is declared
+  43 |   }, [history])
+  44 |
+  45 |   const drawAction = (ctx, action) => {
+
+  43 |   }, [history])
+  44 |
+> 45 |   const drawAction = (ctx, action) => {
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 46 |     switch (action.type) {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 47 |       case 'pencil':
+     ΓÇª
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 81 |     }
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 82 |   }
+     | ^^^^ `drawAction` is declared here
+  83 |
+  84 |   // Mouse events
+  85 |   const startDrawing = (e) => {  react-hooks/immutability
+  65:9   error    Unexpected lexical declaration in case block                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              no-case-declarations
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\whiteboard\hooks\useWhiteboardSocket.js
+  22:34  error    'index' is defined but never used                                                                                                  no-unused-vars
+  47:6   warning  React Hook useEffect has missing dependencies: 'addAction' and 'clearHistory'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\features\whiteboard\store\whiteboardStore.js
+  3:48  error  'get' is defined but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\hooks\useAuth.js
+  90:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  88 |
+  89 |   useEffect(() => {
+> 90 |     fetchUser();
+     |     ^^^^^^^^^ Avoid calling setState() directly within an effect
+  91 |   }, [fetchUser]);
+  92 |
+  93 |   const login = async (email, password) => {  react-hooks/set-state-in-effect
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\hooks\useCallEvents.js
+   9:9   error  'incomingCall' is assigned a value but never used  no-unused-vars
+  18:29  error  'callId' is defined but never used                 no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\hooks\useRoom.js
+  21:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  19 |   useEffect(() => {
+  20 |     if (!roomCode) return;
+> 21 |     setLoading(true);
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  22 |     getRoom(roomCode)
+  23 |       .then(setRoom)
+  24 |       .catch((err) => setError(err.response?.data?.message || 'Failed to load room'))  react-hooks/set-state-in-effect
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\hooks\useWebRTC.js
+   4:35  error  'roomCode' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 no-unused-vars
+   5:9   error  'socket' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          no-unused-vars
+  27:5   error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  25 |   // --- autoΓÇæstart media on mount ---
+  26 |   useEffect(() => {
+> 27 |     startMedia();
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  28 |     // Cleanup when leaving the room
+  29 |     return () => {
+  30 |       if (localStream) {  react-hooks/set-state-in-effect
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\pages\Calls\CallHistory.jsx
+  6:61  error  'hasNextPage' is assigned a value but never used  no-unused-vars
+
+D:\Mini_Full_stack_App\CodeAlpha-fullstack-assesment\Project-4\client\src\pages\Calls\CallsHub.jsx
+  2:10  error  'Phone' is defined but never used  no-unused-vars
+
+Γ£û 50 problems (47 errors, 3 warnings)
+

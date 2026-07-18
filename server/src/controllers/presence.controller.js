@@ -1,4 +1,4 @@
-const presenceService = require('../services/presence.service');
+const { presenceService } = require('../services/presence.service');
 
 exports.getUserPresence = async (req, res) => {
   try {

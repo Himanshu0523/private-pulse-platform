@@ -1,9 +1,9 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router-dom';
 
 export default function MeetingLayout() {
   return (
-    <div className="h-screen bg-black text-white">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] transition-colors duration-300">
       <Outlet />
     </div>
-  )
+  );
 }

@@ -1,23 +1,33 @@
-import { getSocket } from '@/services/socket'
-import { sendMessageHTTP } from '../api/messages'
-import { useToast } from '@/context/ToastContext'
+import { useCallback } from 'react';
+import { useSocket } from '@/hooks/useSocket';
+import { sendMessageHTTP } from '@/features/chat/api/messages';
+import EVENTS from '@/constants/socketEvents';
 
 export function useSendMessage(conversationId) {
-  const { showToast } = useToast()
+  const socket = useSocket();
 
-  const sendMessage = async (content, replyTo = null) => {
-    const socket = getSocket()
+  const sendMessage = useCallback(async (content, replyTo = null) => {
+    if (!conversationId || !content?.trim()) return;
+
     if (socket?.connected) {
-      socket.emit('sendMessage', { conversationId, content, replyTo }, (ack) => {
-        if (ack?.error) showToast(ack.error, 'error')
-      })
+      socket.emit(EVENTS.SEND_MESSAGE, {
+        conversationId,
+        text: content.trim(),
+        replyTo,
+      });
     } else {
+      // Fallback to HTTP when socket is disconnected
       try {
-        await sendMessageHTTP({ conversationId, content, replyTo })
+        await sendMessageHTTP({
+          conversationId,
+          text: content.trim(),
+          replyTo,
+        });
       } catch (err) {
-        showToast('Failed to send message', 'error')
+        console.error('Failed to send message via HTTP:', err);
       }
     }
-  }
-  return sendMessage
+  }, [conversationId, socket]);
+
+  return sendMessage;
 }

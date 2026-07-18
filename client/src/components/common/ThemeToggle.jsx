@@ -4,14 +4,12 @@ import { Sun, Moon } from 'lucide-react'
 export default function ThemeToggle() {
   const { darkMode, toggleTheme } = useTheme()
 
-  
-
   return (
     <button
       onClick={toggleTheme}
-      className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+      className="rounded-xl p-2 text-muted transition-all duration-300 hover:bg-surface2 hover:text-text"
     >
-      {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+      {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
     </button>
   )
 }

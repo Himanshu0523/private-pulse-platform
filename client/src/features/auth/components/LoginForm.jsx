@@ -12,7 +12,6 @@ export default function LoginForm() {
   const loginMutation = useLogin()
 
 const onSubmit = (data) => {
-  console.log('onSubmit called', data)   // ← ADD THIS
   loginMutation.mutate(data)
 }
   return (

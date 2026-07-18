@@ -2,13 +2,28 @@ import { useState, useRef } from 'react'
 import { useUploadFile } from '../hooks/useUploadFile'
 import { Upload } from 'lucide-react'
 
-export default function FileUpload({ conversationId }) {
+export default function FileUpload({ conversationId, onSuccess }) {
   const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef()
-  const { mutate: upload, isLoading, progress } = useUploadFile(conversationId)
+  
+  // We need to pass onSuccess to useUploadFile or call it after upload
+  // Wait, useUploadFile returns the mutation object. We can use .mutateAsync or handle it here.
+  const { mutateAsync, isLoading, progress } = useUploadFile(conversationId)
 
-  const handleFile = (file) => {
-    if (file) upload(file)
+  const handleFile = async (file) => {
+    if (file) {
+      try {
+        const uploadedFile = await mutateAsync(file)
+        if (onSuccess && uploadedFile) {
+          // Check if uploadedFile is the direct response or data.file
+          // In useUploadFile, the mutationFn returns the promise from api.
+          // api/files.js uploadFile returns the axios promise.
+          onSuccess(uploadedFile.data?.file || uploadedFile.data || uploadedFile)
+        }
+      } catch (err) {
+        console.error("Upload failed in FileUpload", err)
+      }
+    }
   }
 
   const handleDrop = (e) => {
