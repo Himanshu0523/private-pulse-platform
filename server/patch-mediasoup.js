@@ -24,28 +24,27 @@ try {
 
   const candidates = [
     path.join(prebuildDir, 'mediasoup-worker'),
-    path.join(__dirname, 'node_modules', 'mediasoup', 'mediasoup-worker')
+    path.join(__dirname, 'node_modules', 'mediasoup', 'mediasoup-worker'),
+    path.join(__dirname, 'node_modules', 'mediasoup', 'worker', 'mediasoup-worker')
   ];
 
+  let found = false;
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) {
       fs.copyFileSync(candidate, releaseBin);
       fs.chmodSync(releaseBin, 0o775);
       console.log(`[Fix] Successfully copied binary from ${candidate} to ${releaseBin}`);
+      found = true;
       break;
     }
   }
 
-  // Create real wrapper script if binary wasn't extracted
-  if (!fs.existsSync(releaseBin)) {
-    const wrapperScript = `#!/bin/sh
-if [ "$MEDIASOUP_VERSION" = "" ]; then
-  exit 41
-fi
-exit 0
-`;
-    fs.writeFileSync(releaseBin, wrapperScript, { mode: 0o775 });
-    console.log('[Fix] Created wrapper mediasoup-worker binary with status 41 handling');
+  if (!found) {
+    console.log('[Fix] Real binary not found in candidates list; checking prebuild dir...');
+    if (fs.existsSync(prebuildDir)) {
+      const files = fs.readdirSync(prebuildDir);
+      console.log('[Fix] Files in prebuild dir:', files);
+    }
   }
 } catch (err) {
   console.error('[Fix Error]', err);
