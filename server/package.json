@@ -42,7 +42,7 @@
   "description": "",
   "main": "index.js",
   "engines": {
-    "node": "18.x"
+    "node": ">=20.0.0"
   },
   "scripts": {
     "render-build": "npm install --omit=dev --no-audit --ignore-scripts",
