@@ -1,23 +1,20 @@
-import { createPortal } from 'react-dom';
-import { AppProviders } from './providers';
-import { AppRouter } from './router';
-import { useCallListener } from '@/features/calls/hooks/useCallListener';
-import IncomingCallOverlay from '@/features/calls/components/IncomingCallOverlay';
+import { AppProviders } from "./providers";
+import { AppRouter } from "./router";
+import { WorkspaceProvider } from "@/context/WorkspaceContext";
 
-function AppContent() {
-  useCallListener();
-  return (
-    <>
-      <AppRouter />
-      {createPortal(<IncomingCallOverlay />, document.body)}
-    </>
-  );
-}
-
+/**
+ * Root App component.
+ *
+ * Call socket listeners (useCallSocket) and IncomingCallOverlay are mounted
+ * inside DashboardLayout and MeetingLayout respectively — NOT here.
+ * This prevents duplicate event handlers and duplicate overlay renders.
+ */
 export function App() {
   return (
     <AppProviders>
-      <AppContent />
+      <WorkspaceProvider>
+        <AppRouter />
+      </WorkspaceProvider>
     </AppProviders>
   );
 }

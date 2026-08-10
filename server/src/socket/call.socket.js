@@ -4,7 +4,7 @@ const { presenceService, STATUS } = require('../services/presence.service');
 const Conversation = require('../models/Conversation');
 const Call = require('../models/Call');
 const Room = require('../models/Room');
-const { pub } = require('../utils/redis');
+const User = require('../models/User');
 const EVENTS = require('../constants/socketEvents');
 
 const callTimeouts = new Map();
@@ -99,38 +99,34 @@ module.exports = (socket, io) => {
         console.error('Batch presence check failed:', err);
       }
 
-      // Notify all participants (including caller? we only notify others, but caller already knows)
+      // Fetch caller details for rich incoming call UI
+      const callerUser = await User.findById(userId).select('displayName avatar email');
+      const callerInfo = callerUser ? {
+        _id: callerUser._id.toString(),
+        id: callerUser._id.toString(),
+        displayName: callerUser.displayName,
+        avatar: callerUser.avatar,
+      } : userId;
+
+      // Notify all participants
       const notifyPromises = participantIds.map(async (participantId) => {
-        // 🔥 CRITICAL FIX: Direct Socket.IO emit to the participant
+        // Direct Socket.IO emit to the participant
         io.to(`user:${participantId}`).emit(EVENTS.CALL_INCOMING, {
           callId: call._id,
-          from: userId,
+          from: callerInfo,
           conversationId,
           type,
         });
 
-        const presence = participantStatuses[participantId];
-        const tasks = [
-          notificationService.createNotification({
-            recipient: participantId,
-            type: 'incoming_call',
-            referenceId: call._id,
-            from: userId,
-            conversation: conversationId,
-            payload: { callId: call._id, type },
-            io,
-          })
-        ];
-
-        if (presence && presence.status !== STATUS.OFFLINE) {
-          tasks.push(
-            pub.publish(`user:${participantId}`, JSON.stringify({
-              event: EVENTS.CALL_INCOMING,
-              payload: { callId: call._id, from: userId, conversationId, type }
-            }))
-          );
-        }
-        await Promise.allSettled(tasks);
+        await notificationService.createNotification({
+          recipient: participantId,
+          type: 'incoming_call',
+          referenceId: call._id,
+          from: userId,
+          conversation: conversationId,
+          payload: { callId: call._id, type },
+          io,
+        });
       });
       await Promise.allSettled(notifyPromises);
 
@@ -143,22 +139,21 @@ module.exports = (socket, io) => {
           await callService.missCall(call._id);
 
           const missedPromises = participantIds.map(async (participantId) => {
-            const tasks = [
-              notificationService.createNotification({
-                recipient: participantId,
-                type: 'missed_call',
-                referenceId: call._id,
-                from: userId,
-                conversation: conversationId,
-                payload: { callId: call._id },
-                io,
-              }),
-              pub.publish(`user:${participantId}`, JSON.stringify({
-                event: EVENTS.CALL_MISSED,
-                payload: { callId: call._id, conversationId, type }
-              }))
-            ];
-            await Promise.allSettled(tasks);
+            io.to(`user:${participantId}`).emit(EVENTS.CALL_MISSED, {
+              callId: call._id,
+              conversationId,
+              type,
+            });
+
+            await notificationService.createNotification({
+              recipient: participantId,
+              type: 'missed_call',
+              referenceId: call._id,
+              from: userId,
+              conversation: conversationId,
+              payload: { callId: call._id },
+              io,
+            });
           });
           await Promise.allSettled(missedPromises);
         } catch (err) {
@@ -207,14 +202,7 @@ module.exports = (socket, io) => {
         });
       });
 
-      // Redis for multi-server
-      const acceptPromises = notifyTargets.map(pid =>
-        pub.publish(`user:${pid}`, JSON.stringify({
-          event: EVENTS.CALL_ACCEPTED,
-          payload: { callId, answeredBy: userId, conversationId: call.conversation, type: call.type }
-        }))
-      );
-      await Promise.allSettled(acceptPromises);
+
     } catch (error) {
       console.error('Error accepting call:', error);
       socket.emit(EVENTS.CALL_ERROR, { message: 'Failed to accept call' });
@@ -257,13 +245,7 @@ module.exports = (socket, io) => {
         });
       });
 
-      const rejectPromises = notifyTargets.map(pid =>
-        pub.publish(`user:${pid}`, JSON.stringify({
-          event: EVENTS.CALL_REJECTED,
-          payload: { callId, rejectedBy: userId, conversationId: call.conversation, type: call.type }
-        }))
-      );
-      await Promise.allSettled(rejectPromises);
+
     } catch (error) {
       console.error('Error rejecting call:', error);
       socket.emit(EVENTS.CALL_ERROR, { message: 'Failed to reject call' });
@@ -292,7 +274,13 @@ module.exports = (socket, io) => {
       }
       if (!['pending', 'accepted'].includes(call.status)) return;
 
-      const updatedCall = await callService.endCall(callId);
+      // Cancel pending call vs end accepted call
+      let updatedCall;
+      if (call.status === 'pending') {
+        updatedCall = await callService.missCall(callId);
+      } else {
+        updatedCall = await callService.endCall(callId);
+      }
 
       const allParticipants = [...new Set([
         call.initiator.toString(),
@@ -309,13 +297,7 @@ module.exports = (socket, io) => {
         });
       });
 
-      const endPromises = allParticipants.map(pid =>
-        pub.publish(`user:${pid}`, JSON.stringify({
-          event: EVENTS.CALL_ENDED,
-          payload: { callId, duration: updatedCall?.duration || 0, conversationId: call.conversation, type: call.type }
-        }))
-      );
-      await Promise.allSettled(endPromises);
+
     } catch (error) {
       console.error('Error ending call:', error);
       socket.emit(EVENTS.CALL_ERROR, { message: 'Failed to end call' });
@@ -349,13 +331,7 @@ module.exports = (socket, io) => {
         });
       });
 
-      const sharePromises = notifyTargets.map(pid =>
-        pub.publish(`user:${pid}`, JSON.stringify({
-          event: EVENTS.CALL_FILE_RECEIVED,
-          payload: { callId, file, senderId: userId }
-        }))
-      );
-      await Promise.allSettled(sharePromises);
+
     } catch (err) {
       console.error('Error sharing file in call:', err);
     }
@@ -376,14 +352,13 @@ module.exports = (socket, io) => {
         }
 
         const targets = [...new Set(call.participants.map(p => p.user.toString()))];
-        const missPromises = targets.map(async (pid) => {
-          await pub.publish(`user:${pid}`, JSON.stringify({
-            event: EVENTS.CALL_MISSED,
-            payload: { callId: call._id, conversationId: call.conversation, type: call.type }
-          }));
+        targets.forEach(pid => {
+          io.to(`user:${pid}`).emit(EVENTS.CALL_MISSED, {
+            callId: call._id,
+            conversationId: call.conversation,
+            type: call.type
+          });
         });
-
-        await Promise.allSettled(missPromises);
       }
     } catch (err) {
       console.error('Disconnect call cleanup error:', err);

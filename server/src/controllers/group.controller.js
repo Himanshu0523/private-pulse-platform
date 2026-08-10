@@ -9,6 +9,7 @@ exports.createGroup = async (req, res) => {
     const participants = [currentUserId, ...participantIds].map(id => ({ user: id }));
     const conv = await Conversation.create({
       type: 'group',
+      isEncrypted: false,
       groupName,
       participants,
       groupAdmins: [currentUserId],

@@ -1,9 +1,14 @@
+const { redis } = require("../utils/redis");
 const Redis = require("ioredis");
 
-let redis;
+let pubClient;
+let subClient;
 
 const initRedis = () => {
-    redis = new Redis(process.env.REDIS_URL);
+    const redisUrl = process.env.REDIS_URL || `redis://${process.env.REDIS_PASSWORD ? `:${process.env.REDIS_PASSWORD}@` : ''}${process.env.REDIS_HOST || 'localhost'}:${process.env.REDIS_PORT || 6379}`;
+    
+    pubClient = new Redis(redisUrl);
+    subClient = pubClient.duplicate();
 
     redis.on("connect" , () => {
         console.log("Redis connected");
@@ -12,8 +17,18 @@ const initRedis = () => {
     redis.on("error" , (err) => {
         console.error("redis error" , err);
     });
+
+    pubClient.on("error" , (err) => {
+        console.error("pubClient error" , err);
+    });
+
+    subClient.on("error" , (err) => {
+        console.error("subClient error" , err);
+    });
 };
 
 const getRedis = () => redis;
+const getPubClient = () => pubClient;
+const getSubClient = () => subClient;
 
-module.exports = { initRedis , getRedis };
+module.exports = { initRedis , getRedis, getPubClient, getSubClient };

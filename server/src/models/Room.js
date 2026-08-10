@@ -12,6 +12,11 @@ const roomSchema = new mongoose.Schema(
       maxlength: 8,
       index: true,
     },
+    title: {
+      type: String,
+      trim: true,
+      default: 'Instant Meeting',
+    },
     type: {
       type: String,
       enum: ['instant', 'personal', 'scheduled'], 
@@ -28,6 +33,7 @@ const roomSchema = new mongoose.Schema(
         joinedAt: { type: Date, default: Date.now },
         isMuted: { type: Boolean, default: false },
         isVideoOff: { type: Boolean, default: false },
+        handRaised: { type: Boolean, default: false },
       },
     ],
     isActive: {
@@ -46,6 +52,10 @@ const roomSchema = new mongoose.Schema(
       allowWhiteboard: { type: Boolean, default: true },
       allowChat: { type: Boolean, default: true },
       locked: { type: Boolean, default: false },
+      muteOnEntry: { type: Boolean, default: false },
+      videoOffOnEntry: { type: Boolean, default: false },
+      waitingRoom: { type: Boolean, default: false },
+      passcode: { type: String, default: '' },
     },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
@@ -56,6 +66,11 @@ const roomSchema = new mongoose.Schema(
     expiresAt: {
       type: Date,
       default: null,
+    },
+    workspace: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Workspace',
+      default: null, // can be null for legacy data
     },
   },
   { timestamps: true }

@@ -28,6 +28,16 @@
   --color-glass: var(--glass);
 }
 
+.chat-bg {
+  background-image: url('./asserts/home/white_bg.png');
+  background-size: cover;
+  background-position: center;
+}
+
+.dark .chat-bg {
+  background-image: url('./asserts/home/black_bg.png');
+}
+
 /* ---------- Light Theme ---------- */
 :root {
   --bg: #f8fafc;

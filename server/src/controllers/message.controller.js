@@ -5,7 +5,21 @@ const Conversation = require('../models/Conversation');
 exports.sendMessage = async (req, res) => {
   try {
     const currentUserId = req.user._id;
-    const { conversationId, text, type = 'text', replyTo, duration } = req.body;
+    const {
+      conversationId,
+      text,
+      type = 'text',
+      replyTo,
+      duration,
+      isEncrypted,
+      ciphertext,
+      encryptedKey,
+      iv,
+      keyIv,
+      algorithm,
+      keyVersion,
+      senderPublicKeyJwk,
+    } = req.body;
     
     if (!conversationId) return res.status(400).json({ message: 'Conversation ID required' });
 
@@ -17,13 +31,40 @@ exports.sendMessage = async (req, res) => {
       return res.status(403).json({ message: 'Not a participant in this conversation' });
     }
 
+    // If the conversation is encrypted, enforce E2EE payloads
+    if (conv.isEncrypted && !isEncrypted) {
+      return res.status(400).json({ message: 'This conversation requires end-to-end encryption.' });
+    }
+
+    let parsedSenderPublicKeyJwk = senderPublicKeyJwk;
+    if (typeof senderPublicKeyJwk === 'string' && senderPublicKeyJwk.trim()) {
+      try {
+        parsedSenderPublicKeyJwk = JSON.parse(senderPublicKeyJwk);
+      } catch (e) {
+        console.error('Failed to parse senderPublicKeyJwk:', e);
+      }
+    }
+
     const msgData = {
       conversation: conversationId,
       sender: currentUserId,
       type,
-      text,
+      text: isEncrypted ? '' : text,
       replyTo: replyTo || null,
+      isEncrypted: !!isEncrypted,
     };
+
+    if (req.body.preview) msgData.preview = req.body.preview;
+
+    if (isEncrypted) {
+      msgData.ciphertext = ciphertext;
+      msgData.encryptedKey = encryptedKey;
+      msgData.iv = iv;
+      msgData.keyIv = keyIv;
+      msgData.algorithm = algorithm || 'AES-GCM';
+      msgData.keyVersion = keyVersion;
+      msgData.senderPublicKeyJwk = parsedSenderPublicKeyJwk;
+    }
 
     // Handle file upload (if any)
     if (req.file) {
@@ -39,9 +80,33 @@ exports.sendMessage = async (req, res) => {
     const message = await Message.create(msgData);
     await message.populate('sender', 'displayName email avatar');
 
+    // *** URL PREVIEW DETECTION ***
+    const { extractUrls } = require('../utils/urlExtractor');
+    const { linkPreviewQueue } = require('../queues/linkPreview.queue');
+    if (!isEncrypted && text) {
+      const urls = extractUrls(text);
+      if (urls.length > 0) {
+        const firstUrl = urls[0];
+        message.preview = { status: 'PENDING', url: firstUrl };
+        await message.save();
+        try {
+          linkPreviewQueue.add('generatePreview', {
+            messageId: message._id.toString(),
+            url: firstUrl,
+            conversationId: conversationId,
+          });
+        } catch (qErr) {
+          console.error('Failed to enqueue link preview job:', qErr.message);
+        }
+      }
+    }
+    // *** END ***
+
     // Update conversation's last message embedded object
     conv.lastMessage = {
-      text: type === 'text' ? text : `${type} message`,
+      text: isEncrypted
+        ? '🔒 Encrypted message'
+        : (type === 'text' ? text : `${type} message`),
       sender: currentUserId,
       createdAt: message.createdAt,
     };
@@ -254,5 +319,43 @@ exports.forwardMessage = async (req, res) => {
   } catch (err) {
     console.error("Forward Message Error:", err);
     res.status(500).json({ message: 'Internal Server Error' });
+  }
+};
+
+const { linkPreviewQueue } = require('../queues/linkPreview.queue');
+
+exports.retryPreview = async (req, res) => {
+  try {
+    const { msgId } = req.params;
+    const message = await Message.findById(msgId);
+    if (!message || !message.preview?.url) {
+      return res.status(400).json({ message: 'No valid URL preview to retry' });
+    }
+
+    message.preview.status = 'PENDING';
+    await message.save();
+
+    await linkPreviewQueue.add('generatePreview', {
+      messageId: message._id.toString(),
+      url: message.preview.url,
+      conversationId: message.conversation.toString(),
+    });
+
+    res.json({ success: true, message: 'Preview regeneration enqueued' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+const { generatePreview } = require('../services/preview.service');
+
+exports.parseUrlMetadata = async (req, res) => {
+  try {
+    const url = req.query.url || req.body.url;
+    if (!url) return res.status(400).json({ message: 'URL required' });
+    const preview = await generatePreview(url);
+    res.json({ success: true, preview });
+  } catch (err) {
+    res.status(500).json({ message: err.message || 'Failed to parse URL metadata' });
   }
 };

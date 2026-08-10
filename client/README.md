@@ -10,6 +10,21 @@ Currently, two official plugins are available:
 ## React Compiler
 
 The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 🚀 Current Features
+
+- Rooms Hub
+- Real‑time Mediasoup WebRTC
+- Chat Hub
+- Notification Hub
+- File Hub
+- Whiteboard
+- Friend Management
+- User Settings
+- Presence
+- Metrics & Logging
+
+---
+
 
 ## Expanding the ESLint configuration
 

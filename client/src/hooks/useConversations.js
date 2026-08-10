@@ -35,7 +35,7 @@ export function useConversations() {
       socket.off(EVENTS.CONVERSATION_UPDATED, handler);
       socket.off(EVENTS.NEW_CONVERSATION, handler);
     };
-  }, [socket, queryClient]); // ✅ FIX: queryClient is stable, unlike 'query'
+  }, [socket, queryClient]);
 
   return query;
 }

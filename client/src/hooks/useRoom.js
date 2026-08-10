@@ -18,11 +18,24 @@ export function useRoom(roomCode) {
   // 1. Fetch initial room data from REST API
   useEffect(() => {
     if (!roomCode) return;
-    setLoading(true);
-    getRoom(roomCode)
-      .then(setRoom)
-      .catch((err) => setError(err.response?.data?.message || 'Failed to load room'))
-      .finally(() => setLoading(false));
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setLoading(true);
+      getRoom(roomCode)
+        .then((data) => {
+          if (active) setRoom(data);
+        })
+        .catch((err) => {
+          if (active) setError(err.response?.data?.message || 'Failed to load room');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    });
+    return () => {
+      active = false;
+    };
   }, [roomCode]);
 
   // 2. Join the socket room and listen for updates

@@ -1,4 +1,4 @@
-export default function ParticipantContextMenu({ x, y, participant, isHost, onAction, onClose }) {
+export default function ParticipantContextMenu({ x, y, isHost, onAction, onClose }) {
   const menuItems = [
     { label: 'Mute', action: 'mute' },
     { label: 'Disable video', action: 'disableVideo' },

@@ -6,7 +6,6 @@ import toast from 'react-hot-toast';
 export const useCallEvents = (socket) => {
   const setIncomingCall = useCallStore((s) => s.setIncomingCall);
   const clearIncomingCall = useCallStore((s) => s.clearIncomingCall);
-  const incomingCall = useCallStore((s) => s.incomingCall);
 
   useEffect(() => {
     if (!socket) return;
@@ -15,7 +14,7 @@ export const useCallEvents = (socket) => {
       setIncomingCall(call);
     };
 
-    const onMissedCall = ({ callId }) => {
+    const onMissedCall = () => {
       // Clear if it's the current incoming call
       useCallStore.getState().clearIncomingCall();
       toast.error('Missed call');

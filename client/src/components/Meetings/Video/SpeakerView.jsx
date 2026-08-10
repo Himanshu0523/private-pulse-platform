@@ -4,7 +4,6 @@ export default function SpeakerView({
   localStream,
   remoteStreams,
   activeSpeakerId,
-  allParticipants,
 }) {
   const activeStream =
     activeSpeakerId === "local" ? localStream : remoteStreams[activeSpeakerId];

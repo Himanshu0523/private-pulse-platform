@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * A flexible loading spinner with size and color options.

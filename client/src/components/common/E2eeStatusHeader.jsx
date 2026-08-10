@@ -1,0 +1,39 @@
+import { useState } from 'react';
+import { useEncryptionContext } from '@/context/EncryptionContext';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import E2eeUnlockModal from './E2eeUnlockModal';
+
+export default function E2eeStatusHeader() {
+  const { ready } = useEncryptionContext();
+  const [modalOpen, setModalOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        onClick={() => {
+          if (!ready) setModalOpen(true);
+        }}
+        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+          ready
+            ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/30'
+            : 'bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-950/40 animate-pulse'
+        }`}
+        title={ready ? 'Chats Locked & Secure (E2EE)' : 'Chats Locked - Click to Unlock'}
+      >
+        {ready ? (
+          <>
+            <ShieldCheck className="h-4 w-4" />
+            <span className="hidden sm:inline">E2EE Secured</span>
+          </>
+        ) : (
+          <>
+            <ShieldAlert className="h-4 w-4" />
+            <span className="hidden sm:inline">Unlock E2EE</span>
+          </>
+        )}
+      </button>
+
+      <E2eeUnlockModal isOpen={modalOpen} onClose={() => setModalOpen(false)} />
+    </>
+  );
+}

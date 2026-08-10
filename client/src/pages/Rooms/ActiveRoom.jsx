@@ -48,7 +48,7 @@ export default function ActiveRoom() {
   const { messages, sendMessage } = useMeetingChat(roomCode);
 
   // ─── PARTICIPANTS (room roster from DB + socket updates) ─────────────────────
-  const { participants, hostId, muteParticipant, removeParticipant } =
+  const { participants, hostId, muteParticipant, removeParticipant, muteAll } =
     useParticipants(roomCode);
 
   // ─── ROOM META ────────────────────────────────────────────────────────────────
@@ -76,7 +76,7 @@ export default function ActiveRoom() {
   // ─── HANDLERS ────────────────────────────────────────────────────────────────
   const handleLeave = async () => {
     hangUp();
-    try { await leaveRoom(roomCode); } catch (_) {}
+    try { await leaveRoom(roomCode); } catch { /* gracefully ignore leave errors */ }
     navigate("/rooms");
   };
 
@@ -240,6 +240,7 @@ export default function ActiveRoom() {
         currentUserId={user?.id}
         onMute={muteParticipant}
         onRemove={removeParticipant}
+        onMuteAll={muteAll}
       />
 
       <FilesDrawer

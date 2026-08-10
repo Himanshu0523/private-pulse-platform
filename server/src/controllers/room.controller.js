@@ -7,12 +7,27 @@ const generateRoomCode = () => crypto.randomBytes(4).toString('hex').toUpperCase
 // 1. Create Instant Room
 exports.createInstantRoom = async (req, res) => {
   try {
+    const { title, settings, maxParticipants } = req.body || {};
     const roomCode = generateRoomCode();
+    const defaultSettings = {
+      allowScreenShare: true,
+      allowWhiteboard: true,
+      allowChat: true,
+      locked: false,
+      muteOnEntry: false,
+      videoOffOnEntry: false,
+      waitingRoom: false,
+      passcode: '',
+    };
+
     const room = await Room.create({
       roomCode,
+      title: title?.trim() || `${req.user.displayName || 'Instant'}'s Meeting`,
       type: 'instant',
       host: req.user._id,
       participants: [{ user: req.user._id }],
+      maxParticipants: maxParticipants || 50,
+      settings: { ...defaultSettings, ...settings },
     });
     res.status(201).json({ message: 'Instant room created', room });
   } catch (error) {
@@ -30,6 +45,7 @@ exports.getOrCreatePersonalRoom = async (req, res) => {
       const roomCode = generateRoomCode();
       room = await Room.create({
         roomCode,
+        title: `${req.user.displayName || 'User'}'s Personal Room`,
         type: 'personal',
         host: req.user._id,
         owner: req.user._id,
@@ -48,15 +64,26 @@ exports.getOrCreatePersonalRoom = async (req, res) => {
 // 3. Join a Room (by code)
 exports.joinRoom = async (req, res) => {
   try {
-    const { roomCode } = req.body;
+    const { roomCode, passcode } = req.body;
     if (!roomCode) return res.status(400).json({ message: 'Room code is required' });
 
     const room = await Room.findOne({ roomCode: roomCode.toUpperCase(), isActive: true });
     if (!room) return res.status(404).json({ message: 'Active room not found' });
 
     // Check if room is locked by host
-    if (room.settings.locked) {
+    if (room.settings.locked && room.host.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Room is locked by the host' });
+    }
+
+    // Check passcode if host set one and user is not host
+    if (
+      room.settings?.passcode &&
+      room.settings.passcode.trim() !== '' &&
+      room.host.toString() !== req.user._id.toString()
+    ) {
+      if (!passcode || passcode.trim() !== room.settings.passcode.trim()) {
+        return res.status(401).json({ message: 'Passcode required or incorrect passcode', passcodeRequired: true });
+      }
     }
 
     // Check participant limit
@@ -65,7 +92,7 @@ exports.joinRoom = async (req, res) => {
     }
 
     // Check if already in room
-    const alreadyJoined = room.participants.some(p => p.user.toString() === req.user._id);
+    const alreadyJoined = room.participants.some(p => p.user.toString() === req.user._id.toString());
     if (!alreadyJoined) {
       room.participants.push({ user: req.user._id });
       await room.save();

@@ -1,9 +1,20 @@
+const os = require('os');
+
 module.exports = {
   // mediasoup worker settings
+  numWorkers: Object.keys(os.cpus()).length || 4,
   worker: {
-    rtcMinPort: 40000,
-    rtcMaxPort: 41000,
-    logLevel: 'warn',
+    rtcMinPort: parseInt(process.env.MEDIASOUP_MIN_PORT, 10) || 40000,
+    rtcMaxPort: parseInt(process.env.MEDIASOUP_MAX_PORT, 10) || 49999,
+    logLevel: process.env.MEDIASOUP_LOG_LEVEL || 'warn',
+    logTags: [
+      'info',
+      'ice',
+      'dtls',
+      'rtp',
+      'srtp',
+      'rtcp',
+    ],
   },
   router: {
     mediaCodecs: [
@@ -46,11 +57,22 @@ module.exports = {
   // WebRTC transport settings
   webRtcTransport: {
     listenIps: [
-      { ip: '0.0.0.0', announcedIp: process.env.ANNOUNCED_IP || '127.0.0.1' },
+      {
+        ip: process.env.MEDIASOUP_LISTEN_IP || '0.0.0.0',
+        announcedIp: process.env.ANNOUNCED_IP || '127.0.0.1',
+      },
     ],
     enableUdp: true,
     enableTcp: true,
     preferUdp: true,
     initialAvailableOutgoingBitrate: 1000000,
+    minimumAvailableOutgoingBitrate: 600000,
+    maxSctpMessageSize: 262144,
   },
-};
+  // Simulcast video encodings configuration defaults
+  simulcastEncodings: [
+    { rid: 'r0', maxBitrate: 150000, scaleResolutionDownBy: 4.0, maxFramerate: 15 },
+    { rid: 'r1', maxBitrate: 500000, scaleResolutionDownBy: 2.0, maxFramerate: 24 },
+    { rid: 'r2', maxBitrate: 1500000, scaleResolutionDownBy: 1.0, maxFramerate: 30 },
+  ],
+};

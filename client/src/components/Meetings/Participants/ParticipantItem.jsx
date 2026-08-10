@@ -1,4 +1,4 @@
-import { Mic, MicOff, Hand, Shield, UserMinus, MoreVertical } from 'lucide-react';
+import { Mic, MicOff, Hand, Shield, UserMinus } from 'lucide-react';
 import { clsx } from 'clsx';
 
 // Simple Avatar Helper (You can move this to your generic UI components later)

@@ -205,3 +205,20 @@ exports.listFiles = async (req, res) => {
     res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };
+
+// GET /api/files/my-files
+exports.getMyFiles = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const files = await File.find({ uploader: userId })
+      .populate('conversation', 'groupName isGroup type')
+      .populate('uploader', 'displayName email avatar')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json({ success: true, files });
+  } catch (error) {
+    console.error('Get my files error:', error);
+    res.status(500).json({ success: false, message: 'Internal Server Error.' });
+  }
+};

@@ -9,16 +9,19 @@ const getFileIcon = (filename) => {
   return File;
 };
 
-export default function FileItem({ file, onDownload }) {
-  const Icon = getFileIcon(file.name);
+const renderFileIcon = (filename, className) => {
+  const Icon = getFileIcon(filename);
+  return <Icon className={className} />;
+};
 
+export default function FileItem({ file, onDownload }) {
   return (
     <div className="group flex items-center justify-between rounded-xl border border-border bg-surface p-3 transition-all hover:bg-surface2 hover:shadow-md">
       
       {/* File Info */}
       <div className="flex flex-1 items-center gap-3 overflow-hidden">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Icon className="h-5 w-5" />
+          {renderFileIcon(file.name, "h-5 w-5")}
         </div>
         
         <div className="flex flex-col overflow-hidden">

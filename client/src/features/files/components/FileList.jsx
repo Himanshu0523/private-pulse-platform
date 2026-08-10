@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useFiles } from '../hooks/useFiles'
 import { useDeleteFile } from '../hooks/useDeleteFile'
-import { getFilePreviewUrl, getFileDownloadUrl } from '../api/files'
+import { getFileDownloadUrl } from '../api/files'
 import { useAuthStore } from '@/store/authStore'
 import { FileText, Download, Trash2 } from 'lucide-react'
 import FilePreviewModal from './FilePreviewModal'

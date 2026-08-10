@@ -103,6 +103,9 @@ exports.deleteConversation = async (req, res) => {
       return res.status(404).json({ message: 'Conversation not found or unauthorized' });
     }
 
+    const Message = require('../models/Message');
+    await Message.deleteMany({ conversation: conversationId });
+
     res.status(200).json({ success: true, message: 'Conversation deleted successfully.' });
   } catch (err) {
     console.error('Delete Conversation Error:', err);

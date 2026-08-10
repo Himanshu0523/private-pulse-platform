@@ -1,7 +1,7 @@
 import apiClient from '@/services/axios';
 
-export const createInstantRoom = async () => {
-  const { data } = await apiClient.post('/rooms/instant');
+export const createInstantRoom = async (payload = {}) => {
+  const { data } = await apiClient.post('/rooms/instant', payload);
   return data; 
 };
 export const getOrCreatePersonalRoom = async () => {
@@ -9,8 +9,8 @@ export const getOrCreatePersonalRoom = async () => {
   return data; 
 };
 
-export const joinRoom = async (roomCode) => {
-  const { data } = await apiClient.post('/rooms/join', { roomCode });
+export const joinRoom = async (roomCode, passcode = '') => {
+  const { data } = await apiClient.post('/rooms/join', { roomCode, passcode });
   return data; 
 };
 export const getRoom = async (roomCode) => {

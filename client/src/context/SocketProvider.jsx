@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { io } from 'socket.io-client';
 import { SocketContext } from './SocketContext';
 import { useAuthStore } from '@/store/authStore';
@@ -10,9 +10,13 @@ export const SocketProvider = ({ children }) => {
   const accessToken = useAuthStore((s) => s.accessToken);
 
   useEffect(() => {
+    let active = true;
+
     if (!accessToken) {
-      setSocket(null);
-      return;
+      Promise.resolve().then(() => {
+        if (active) setSocket(null);
+      });
+      return () => { active = false; };
     }
 
     const newSocket = io(SOCKET_URL, {
@@ -25,7 +29,7 @@ export const SocketProvider = ({ children }) => {
 
     newSocket.on('connect', () => {
       console.log('Global Socket connected');
-      setSocket(newSocket);
+      if (active) setSocket(newSocket);
     });
 
     newSocket.on('connect_error', (err) => {
@@ -38,11 +42,12 @@ export const SocketProvider = ({ children }) => {
 
     // Cleanup
     return () => {
-        if (newSocket.connected){
-            newSocket.disconnect();
-        } else {
-            newSocket.close();
-        }
+      active = false;
+      if (newSocket.connected) {
+        newSocket.disconnect();
+      } else {
+        newSocket.close();
+      }
       setSocket(null);
     };
   }, [accessToken]); 

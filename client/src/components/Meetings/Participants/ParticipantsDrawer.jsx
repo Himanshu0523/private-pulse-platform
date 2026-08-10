@@ -65,7 +65,7 @@
 // }
 
 
-import { X, Users, UserPlus, ShieldAlert } from 'lucide-react';
+import { X, Users, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import ParticipantItem from './ParticipantItem';
@@ -79,6 +79,7 @@ export default function ParticipantsDrawer({
   currentUserId, 
   onMute, 
   onRemove,
+  onMuteAll,
   onAdmit,
   onAdmitAll,
   onReject
@@ -203,7 +204,10 @@ export default function ParticipantsDrawer({
         {/* Bottom Host Actions */}
         {currentUserIsHost && activeTab === 'in-call' && (
           <div className="border-t border-border bg-surface p-4">
-            <button className="w-full rounded-xl border border-border bg-surface2 py-2.5 text-sm font-semibold text-text transition-all hover:bg-border active:scale-[0.98]">
+            <button 
+              onClick={onMuteAll}
+              className="w-full rounded-xl border border-border bg-surface2 py-2.5 text-sm font-semibold text-text transition-all hover:bg-border active:scale-[0.98]"
+            >
               Mute All Participants
             </button>
             <p className="mt-2 text-center text-[10px] text-muted">

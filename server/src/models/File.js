@@ -21,6 +21,11 @@ const fileSchema = new mongoose.Schema(
       enum: ['uploading', 'processing', 'ready', 'failed'],
       default: 'uploading',
     },
+    workspace: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Workspace',
+      default: null, // can be null for legacy data
+    },
   },
   { timestamps: true }
 );

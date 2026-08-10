@@ -16,11 +16,11 @@ exports.getCallHistory = async (req, res) => {
 
     const [calls, total] = await Promise.all([
       Call.find(filter)
-        .sort({ startedAt: -1 })
+        .sort({ startedAt: -1, createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate('participants.user', 'displayName email')
-        .populate('initiator', 'displayName email avatar')
+        .populate('participants.user', 'displayName email avatar username')
+        .populate('initiator', 'displayName email avatar username')
         .lean(),
       Call.countDocuments(filter),
     ]);

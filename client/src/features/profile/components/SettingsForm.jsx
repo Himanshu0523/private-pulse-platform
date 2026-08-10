@@ -10,7 +10,7 @@ export default function SettingsForm() {
   const { data: settings, isLoading } = useSettings()
   const { register, handleSubmit, reset } = useForm()
   const updateMutation = useUpdateSettings()
-  const { darkMode, toggleTheme } = useTheme()
+  const { toggleTheme } = useTheme()
 
   useEffect(() => {
     if (settings) {

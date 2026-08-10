@@ -1,5 +1,5 @@
 import { Menu } from '@headlessui/react';
-import { Squares2X2Icon, ViewColumnsIcon, UserIcon, ComputerDesktopIcon } from '@heroicons/react/24/outline';
+import { Squares2X2Icon, ViewColumnsIcon, UserIcon } from '@heroicons/react/24/outline';
 
 const layouts = [
   { name: 'Gallery', icon: Squares2X2Icon },

@@ -24,7 +24,26 @@ export function useConversations() {
     }
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setLoading(true);
+      getConversations()
+        .then((data) => {
+          if (active) setConversations(data);
+        })
+        .catch((err) => {
+          console.error('Failed to load conversations:', err);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!socket) return;

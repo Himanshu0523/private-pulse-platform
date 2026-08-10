@@ -10,6 +10,50 @@ export default function WhiteboardCanvas({ roomId }) {
   const isDrawing = useRef(false)
   const lastPoint = useRef({ x: 0, y: 0 })
 
+  // drawAction MUST be declared before useEffect that references it
+  const drawAction = useCallback((ctx, action) => {
+    switch (action.type) {
+      case 'pencil': {
+        ctx.strokeStyle = action.color
+        ctx.lineWidth = action.brushSize
+        ctx.beginPath()
+        ctx.moveTo(action.points[0].x, action.points[0].y)
+        action.points.forEach((p) => ctx.lineTo(p.x, p.y))
+        ctx.stroke()
+        break
+      }
+      case 'rectangle': {
+        ctx.strokeStyle = action.color
+        ctx.lineWidth = action.brushSize
+        ctx.beginPath()
+        ctx.rect(action.start.x, action.start.y, action.end.x - action.start.x, action.end.y - action.start.y)
+        ctx.stroke()
+        break
+      }
+      case 'circle': {
+        ctx.strokeStyle = action.color
+        ctx.lineWidth = action.brushSize
+        const radius = Math.sqrt((action.end.x - action.start.x) ** 2 + (action.end.y - action.start.y) ** 2)
+        ctx.beginPath()
+        ctx.arc(action.start.x, action.start.y, radius, 0, Math.PI * 2)
+        ctx.stroke()
+        break
+      }
+      case 'eraser': {
+        ctx.globalCompositeOperation = 'destination-out'
+        ctx.lineWidth = action.brushSize
+        ctx.beginPath()
+        ctx.moveTo(action.points[0].x, action.points[0].y)
+        action.points.forEach((p) => ctx.lineTo(p.x, p.y))
+        ctx.stroke()
+        ctx.globalCompositeOperation = 'source-over'
+        break
+      }
+      default:
+        break
+    }
+  }, [])
+
   // Initialise canvas
   useEffect(() => {
     const canvas = canvasRef.current
@@ -29,7 +73,7 @@ export default function WhiteboardCanvas({ roomId }) {
     }
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  }, [color, brushSize])
 
   // Redraw canvas whenever history changes (remote updates)
   useEffect(() => {
@@ -40,46 +84,7 @@ export default function WhiteboardCanvas({ roomId }) {
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
     // Replay all actions
     history.forEach((action) => drawAction(ctx, action))
-  }, [history])
-
-  const drawAction = (ctx, action) => {
-    switch (action.type) {
-      case 'pencil':
-        ctx.strokeStyle = action.color
-        ctx.lineWidth = action.brushSize
-        ctx.beginPath()
-        ctx.moveTo(action.points[0].x, action.points[0].y)
-        action.points.forEach((p) => ctx.lineTo(p.x, p.y))
-        ctx.stroke()
-        break
-      case 'rectangle':
-        ctx.strokeStyle = action.color
-        ctx.lineWidth = action.brushSize
-        ctx.beginPath()
-        ctx.rect(action.start.x, action.start.y, action.end.x - action.start.x, action.end.y - action.start.y)
-        ctx.stroke()
-        break
-      case 'circle':
-        ctx.strokeStyle = action.color
-        ctx.lineWidth = action.brushSize
-        const radius = Math.sqrt((action.end.x - action.start.x) ** 2 + (action.end.y - action.start.y) ** 2)
-        ctx.beginPath()
-        ctx.arc(action.start.x, action.start.y, radius, 0, Math.PI * 2)
-        ctx.stroke()
-        break
-      case 'eraser':
-        ctx.globalCompositeOperation = 'destination-out'
-        ctx.lineWidth = action.brushSize
-        ctx.beginPath()
-        ctx.moveTo(action.points[0].x, action.points[0].y)
-        action.points.forEach((p) => ctx.lineTo(p.x, p.y))
-        ctx.stroke()
-        ctx.globalCompositeOperation = 'source-over'
-        break
-      default:
-        break
-    }
-  }
+  }, [history, drawAction])
 
   // Mouse events
   const startDrawing = (e) => {
@@ -121,13 +126,13 @@ export default function WhiteboardCanvas({ roomId }) {
     } else if (tool === 'rectangle' || tool === 'circle') {
       const updatedAction = { ...state.currentAction, end: { x, y } }
       useWhiteboardStore.setState({ currentAction: updatedAction })
-      
+
       const ctx = ctxRef.current
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
       ctx.fillStyle = '#2d2d2d'
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
-      const { history } = useWhiteboardStore.getState()
-      history.forEach((action) => drawAction(ctx, action))
+      const { history: hist } = useWhiteboardStore.getState()
+      hist.forEach((action) => drawAction(ctx, action))
       drawAction(ctx, updatedAction)
     }
   }

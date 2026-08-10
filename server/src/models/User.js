@@ -56,6 +56,26 @@ const userSchema = new mongoose.Schema(
       }
     ],
 
+    devices: [
+      {
+        deviceId: { type: String, required: true },
+        publicKey: {
+          kty: String,
+          crv: String,
+          x: String,
+          y: String,
+        },
+        keyVersion: { type: Number, default: 1 },
+        pushSubscription: {
+          endpoint: String,
+          keys: {
+            p256dh: String,
+            auth: String,
+          },
+        },
+      },
+    ],
+
     settings: {
       notifications: {
         email: {
@@ -79,6 +99,18 @@ const userSchema = new mongoose.Schema(
         },
       },
     },
+    dnd: {
+  enabled: { type: Boolean, default: false },
+  start: { type: String, default: '21:00' }, // 24h format
+  end: { type: String, default: '07:00' },
+},
+digest: {
+  enabled: { type: Boolean, default: false },
+  time: { type: String, default: '08:00' }, // when to send daily summary
+},
+keywords: [{ type: String, trim: true, lowercase: true }], // alert triggers
+mutedConversations: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Conversation' }],
+mutedRooms: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Room' }],
   },
   { timestamps: true },
 );

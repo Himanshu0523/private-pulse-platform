@@ -133,8 +133,7 @@ export default function ChatDrawer({ isOpen, onClose, messages, onSend, currentU
             ))
           )}
           
-          {/* Dummy Typing Indicator for Phase 3 UI testing */}
-          <TypingIndicator usersTyping={['Ava']} />
+          <TypingIndicator usersTyping={[]} />
           
           <div ref={messagesEndRef} />
         </div>

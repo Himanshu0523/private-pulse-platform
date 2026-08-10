@@ -12,8 +12,9 @@ import Spinner from '@/components/ui/Spinner'
 const HomePage = lazy(() => import('@/pages/Home'))
 const LoginPage = lazy(() => import('@/pages/Login'))
 const RegisterPage = lazy(() => import('@/pages/Register'))
+const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPassword'))
+const ResetPasswordPage = lazy(() => import('@/pages/ResetPassword'))
 const NotFoundPage = lazy(() => import('@/pages/NotFound'))
-const ComingSoon = lazy(() => import('@/pages/ComingSoon'))
 
 const DashboardPage = lazy(() => import('@/pages/Dashboard'))
 
@@ -31,7 +32,8 @@ const SearchUsersPage = lazy(() => import('@/pages/Friends/SearchUsers'))
 const BlockedUsersPage = lazy(() => import('@/pages/Friends/BlockedUsers'))
 
 // Chat
-const ConversationsListPage = lazy(() => import('@/pages/Chat/ConversationsList'))
+const ChatHubPage = lazy(() => import('@/pages/Chat/ChatHub'))
+const CreateGroupPage = lazy(() => import('@/pages/Chat/CreateGroup'))
 const DirectChatPage = lazy(() => import('@/pages/Chat/DirectChat'))
 const GroupChatPage = lazy(() => import('@/pages/Chat/GroupChat'))
 const GroupInfoPage = lazy(() => import('@/pages/Chat/GroupInfo'))
@@ -41,6 +43,7 @@ const MemberListPage = lazy(() => import('@/pages/Chat/MemberList'))
 
 // Files
 const FilesListPage = lazy(() => import('@/pages/Files/FilesList'))
+const FileHubPage = lazy(() => import('@/pages/Files/FileHub'))
 const FilePreviewPage = lazy(() => import('@/pages/Files/FilePreview'))
 
 // Calls
@@ -55,12 +58,22 @@ const CallSettingsPage = lazy(() => import('@/pages/Settings/CallSettings'))
 const WhiteboardPage = lazy(() => import('@/pages/Whiteboard'))
 
 // Notifications
-const NotificationsPage = lazy(() => import('@/pages/Notifications'))
+const NotificationHubPage = lazy(() => import('@/pages/Notifications/NotificationHub'))
 
 // Rooms 
-const RoomsLobby = lazy(() => import('@/pages/Rooms/RoomsLobby'));
+const RoomsHub = lazy(() => import('@/pages/Rooms/RoomsHub'));
 const ActiveRoom = lazy(() => import('@/pages/Rooms/ActiveRoom'));
 
+// Knowledge Base
+const KnowledgeHubPage = lazy(() => import('@/pages/Knowledge/KnowledgeHub'));
+
+// Workspaces
+const WorkspaceLayout = lazy(() => import('@/layouts/WorkspaceLayout'))
+const WorkspaceDashboard = lazy(() => import('@/pages/Workspaces/Dashboard')) // or reuse DashboardPage
+const CreateWorkspace = lazy(() => import('@/pages/Workspaces/Create')) // optional
+const WorkspaceSettings = lazy(() => import('@/pages/Workspaces/Settings'));
+const InviteMembers = lazy(() => import('@/pages/Workspaces/Invite'));
+const NotificationPreferences = lazy(() => import('@/features/notifications/components/NotificationPreferences'))
 
 const Loading = () => (
   <div className="flex h-screen items-center justify-center">
@@ -82,8 +95,8 @@ export function AppRouter() {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
-            <Route path="/forgot-password" element={<ComingSoon />} />
-            <Route path="/reset-password" element={<ComingSoon />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
           </Route>
         </Route>
 
@@ -106,39 +119,46 @@ export function AppRouter() {
             <Route path="/friends/:friendId" element={<UserProfilePage />} />
             <Route path='/friends/list' element={<FriendsListPage />} />
 
-            {/* Chat */}
-            <Route path="/chat" element={<ConversationsListPage />} />
-            <Route path="/chat/:conversationId" element={<DirectChatPage />} />
-            <Route path="/chat/group/:conversationId" element={<GroupChatPage />} />
+            {/* CHAT ROUTES - UPDATED TO NEST INSIDE CHAT_HUB LAYOUT */}
+            <Route path="/chat" element={<ChatHubPage />}>
+              <Route index element={<div className="flex-1 flex flex-col items-center justify-center text-muted bg-background p-12 text-center"><h3 className="text-lg font-semibold">Select a conversation</h3><p className="text-sm mt-2 max-w-sm">Choose a chat from the left to start messaging, or start a new conversation.</p></div>} />
+              <Route path=":conversationId" element={<DirectChatPage />} />
+              <Route path="group/:conversationId" element={<GroupChatPage />} />
+            </Route>
+            
+            {/* Standalone Chat Setup Pages (Outside the split-screen layout) */}
+            <Route path="/chat/group/new" element={<CreateGroupPage />} />
             <Route path="/chat/group/:conversationId/info" element={<GroupInfoPage />} />
             <Route path="/chat/group/:conversationId/edit" element={<GroupEditPage />} />
-            {/* Chat Files */}
-            <Route path="/chat/:conversationId/files" element={<FilesListPage />} />
             <Route path="/chat/group/:conversationId/members" element={<MemberListPage />} />
             <Route path="/chat/group/:conversationId/add-members" element={<AddMembersPage />} />
+            
+            {/* Chat Files (these are child pages of the chat, but I suggest keeping them outside the layout or as overlays, but here is how they'd nest if you want them inside the sidebar) */}
+            <Route path="/chat/:conversationId/files" element={<FilesListPage />} />
 
             {/* Files */}
-            <Route path="/files" element={<FilesListPage />} />
+            <Route path="/files" element={<FileHubPage />} />
             <Route path="/files/:fileId/preview" element={<FilePreviewPage />} />
 
             {/* Calls */}
             <Route path="/calls" element={<CallsHub />} />
-            {/* <Route path='/calls/incoming' element={<IncomingCallPage />} /> */}
-            {/* <Route path='/calls/missed' element={<MissedCalls />} /> */}
-            {/* <Route path='/calls/outgoing' element={<OutgoingCalls />} /> */}
             <Route path='/calls/scheduled' element={<ScheduledCalls />} />
             <Route path="/calls/history" element={<CallHistoryPage />} />
             <Route path="/settings/calls" element={<CallSettingsPage />} />
 
             {/* Notifications */}
-            <Route path="/notifications" element={<NotificationsPage />} />
-
+            <Route path="/notifications" element={<NotificationHubPage />} />
+            <Route path="/settings/notifications" element={<NotificationPreferences />} />
+            
             {/* Rooms */}
-            <Route path="/rooms" element={<RoomsLobby />} />
+            <Route path="/rooms" element={<RoomsHub />} />
             <Route path="/room">
               <Route index element={<Navigate to="/rooms" replace />} />
               <Route path=":roomCode" element={<ActiveRoom />} />
             </Route>
+
+            {/* Knowledge Base */}
+            <Route path="/knowledge" element={<KnowledgeHubPage />} />
 
             {/* 404 inside dashboard */}
             <Route path="*" element={<NotFoundPage />} />
@@ -146,9 +166,16 @@ export function AppRouter() {
 
           {/* Full-screen meeting/call layout */}
           <Route element={<MeetingLayout />}>
-            <Route path="/calls/:callId" element={<CallScreenPage />} />
             <Route path="/calls/incoming" element={<IncomingCallPage />} />
+            <Route path="/calls/:callId" element={<CallScreenPage />} />
             <Route path="/whiteboard/:whiteboardId" element={<WhiteboardPage />} />
+          </Route>
+
+          <Route element={<WorkspaceLayout />}>
+            <Route path="/w/:slug/dashboard" element={<WorkspaceDashboard />} />
+            <Route path="/w/:slug/create" element={<CreateWorkspace />} />
+            <Route path="/w/:slug/settings" element={<WorkspaceSettings />} />
+            <Route path="/w/:slug/invite" element={<InviteMembers />} />
           </Route>
         </Route>
 

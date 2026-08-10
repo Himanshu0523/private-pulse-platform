@@ -4,6 +4,8 @@ import { ThemeProvider } from '@/context/ThemeContext'
 import { AuthProvider } from '@/context/AuthContext'
 import { ToastProvider } from '@/context/ToastContext'
 import { SocketProvider } from '@/context/SocketProvider'
+import { EncryptionProvider } from '@/context/EncryptionContext'
+import { WorkspaceProvider } from '@/context/WorkspaceContext'
 import { queryClient } from './queryClient'
 
 export function AppProviders({ children }) {
@@ -13,9 +15,13 @@ export function AppProviders({ children }) {
         <BrowserRouter>
           <ToastProvider>
             <AuthProvider>
-              <SocketProvider>
-                {children}
-              </SocketProvider>
+              <WorkspaceProvider>
+                <SocketProvider>
+                  <EncryptionProvider>
+                    {children}
+                  </EncryptionProvider>
+                </SocketProvider>
+              </WorkspaceProvider>
             </AuthProvider>
           </ToastProvider>
         </BrowserRouter>

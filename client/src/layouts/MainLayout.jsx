@@ -1,16 +1,18 @@
 import { Outlet } from 'react-router-dom';
 import Navbar from '@/components/common/Navbar';
 import Footer from '@/components/common/Footer';
+import AppVideoBackground from '@/components/common/AppVideoBackground';
 
 export default function MainLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-text">
+    <div className="relative flex min-h-screen flex-col bg-background/30 text-text">
+      <AppVideoBackground speed={0.4} opacity="opacity-80 dark:opacity-60" />
       
       {/* 2. Global Navigation */}
       <Navbar />
 
       {/* 3. Main Content Area - Added pt-20 to clear the fixed Navbar */}
-      <main className="flex-1 pt-20">
+      <main className="relative z-10 flex-1 pt-20">
         {/* Container to center content and add padding (changed py-8 to pb-8 since top is covered) */}
         <div className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
           

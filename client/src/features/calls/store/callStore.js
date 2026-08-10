@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export const useCallStore = create((set, get) => ({
+export const useCallStore = create((set) => ({
   // Active call
   activeCall: null,        // { callId, conversationId, type, isInitiator }
   localStream: null,
@@ -37,15 +37,17 @@ export const useCallStore = create((set, get) => ({
     screenProducerId: null,
     sharedFiles: [],
     participants: {},
+    micMuted: false,
+    cameraOff: false,
   }),
   
   setLocalStream: (stream) => set({ localStream: stream }),
 
-  addRemoteStream: (producerId, stream, isScreen = false, socketId = null, userId = null, user = null) =>
+  addRemoteStream: (producerId, stream, isScreen = false, socketId = null, userId = null, user = null, consumerId = null) =>
     set((state) => ({
       remoteStreams: {
         ...state.remoteStreams,
-        [producerId]: { stream, isScreen, socketId, userId, user },
+        [producerId]: { stream, isScreen, socketId, userId, user, consumerId },
       },
     })),
 

@@ -1,6 +1,6 @@
-# Pulse — Real-Time Communication Platform
+# Pulse — Real-Time Communication & Collaboration Platform
 
-A production-grade, full-stack real-time communication application featuring **video/audio calls**, **group/private chat**, **screen sharing**, **collaborative whiteboard**, **file sharing**, and **friend management** — built with a scalable MVC architecture.
+A production-grade, full-stack real-time communication platform featuring **End-to-End Encryption (E2EE)**, **AI Conversation & Thread Summarization**, **Mediasoup WebRTC multi-party video/audio calls**, **group & direct messaging**, **threaded discussions**, **interactive collaborative whiteboard**, **team workspace multi-tenancy**, **knowledge base hub**, and **scheduled messaging** — built with a scalable MVC architecture.
 
 ---
 
@@ -9,13 +9,15 @@ A production-grade, full-stack real-time communication application featuring **v
 | Layer              | Technology                                                            |
 | ------------------ | --------------------------------------------------------------------- |
 | **Frontend** | React 19, Vite 8, TailwindCSS 4, Zustand, React Query, React Router 7 |
-| **Backend**  | Node.js, Express 5, Socket.IO 4, Mediasoup (SFU)                      |
-| **Database** | MongoDB (Mongoose 9) + GridFS (file storage)                          |
+| **Backend**  | Node.js, Express 5, Socket.IO 4, Mediasoup (SFU Worker Pool)          |
+| **Security & E2EE** | Web Crypto API (AES-256-GCM / ECDH) client-side payload encryption |
+| **AI Intelligence** | AI Conversation Summarization Engine & AI Natural Language Search    |
+| **Database** | MongoDB (Mongoose 9) + GridFS (file attachments storage)              |
 | **Cache**    | Redis (ioredis) — Socket pub/sub & session caching                   |
 | **Auth**     | JWT (Access + Refresh tokens), bcryptjs                               |
-| **Realtime** | Socket.IO (chat, presence, signaling), Mediasoup (WebRTC SFU)         |
+| **Realtime** | Socket.IO (chat, presence, signaling, whiteboard), Mediasoup (WebRTC SFU) |
 | **Logging**  | Winston + Morgan                                                      |
-| **Metrics**  | prom-client (Prometheus compatible)                                   
+| **Metrics**  | prom-client (Prometheus compatible)                                   |
 
 ---
 
@@ -92,6 +94,75 @@ graph TB
     SIO --> Redis
     SFU -->|"RTP Forwarding"| MSC
 ```
+
+---
+
+## ⚡ Current Status & System Health
+
+| Component | Status | Tech / Details |
+| :--- | :---: | :--- |
+| **Backend REST API** | 🟢 Operational | Node.js (v18+) + Express 5 (`:5000`) |
+| **Frontend SPA** | 🟢 Operational | React 19 + Vite 8 (`:5173`) |
+| **WebRTC SFU** | 🟢 Operational | Mediasoup SFU Worker Pool + Idempotent Transports |
+| **Realtime Engine** | 🟢 Operational | Socket.IO 4 (Chat, Presence, Signaling, Whiteboard) |
+| **Database** | 🟢 Operational | MongoDB Atlas + Mongoose 9 + GridFS Bucket |
+| **Cache & State** | 🟢 Operational | Redis (ioredis) Pub/Sub & Session Cache |
+| **Authentication** | 🟢 Operational | JWT Access Tokens + HTTP-Only Refresh Token Cookies |
+| **End-to-End Encryption** | 🟢 Operational | Web Crypto API (AES-256-GCM / ECDH) Client-side Payload Encryption |
+| **AI Intelligence** | 🟢 Operational | AI Conversation Summarization & Smart Search Engine |
+| **Accessibility & UI** | 🟢 Operational | TailwindCSS 4 + WCAG 2.1 Compliant High-Contrast Themes |
+
+---
+
+## 🚀 Current Features
+
+### 🎙️ 1. Real-Time Mediasoup WebRTC Video & Audio Calls
+- **Selective Forwarding Unit (SFU)**: Powered by Mediasoup for high-scale, low-latency multi-party video conferencing.
+- **Idempotent Connection Handling**: Prevents `MS_CONNECT_TRANSPORT` duplicate transport errors.
+- **In-Call Controls**: Toggle mic/video, screen sharing, grid/gallery view, and active speaker focus.
+- **Meeting Creation Wizard**: Setup custom room names, security lock options, max participant limits, and 8-character unique room codes.
+- **1-Click Shareable Invites**: Instantly generate and copy `/room/<roomCode>` share links with visual feedback toasts.
+- **Host Role Privileges**: Host controls (`isHost`) to lock room, mute participants, or end call for everyone.
+
+### 💬 2. Real-Time Messaging & Threaded Conversations
+- **Direct & Group Chats**: Instant messaging powered by Socket.IO with typing indicators and read receipts.
+- **Threaded Replies**: Reply directly to specific messages in nested conversation threads.
+- **Scheduled Messages**: Schedule messages for automated delivery at future timestamps.
+- **Rich Media & File Attachments**: Send inline images, audio clips, and files stored safely in MongoDB GridFS.
+
+### 🔒 3. End-to-End Encryption (E2EE) Infrastructure
+- **Zero-Knowledge Payload Security**: Messages encrypted client-side using AES-256-GCM before sending; server only stores encrypted ciphertexts.
+- **ECDH Key Exchange**: Secure public-key cryptography for 1:1 and private conversation key derivation.
+- **Encryption Context & Key Management**: Managed via `EncryptionProvider` React context with session-persistent cryptographic credentials.
+
+### 🤖 4. AI Assistant & Conversation Summarization
+- **Thread & Chat Summarization**: Instant AI summarization of unread chat streams, long conversation threads, and meeting notes.
+- **Smart AI Context Search**: Natural language querying and context synthesis across knowledge articles, rooms, and chat archives.
+
+### 🏢 5. Workspaces & Team Multi-Tenancy
+- **Workspace Isolation**: Segment communication channels, rooms, and files by team or project workspace.
+- **Role-Based Access Control (RBAC)**: Role permissions (Admin, Moderator, Member) governing workspace settings and channel administration.
+
+### 🎨 6. Collaborative Interactive Whiteboard
+- **Synchronized Drawing Canvas**: Real-time multi-user drawing synchronized via Socket.IO events.
+- **Canvas Tools**: Color picker, stroke width adjustment, undo history, and clear canvas actions.
+
+### 📚 7. Knowledge Base Hub
+- **Team Documentation**: Knowledge base article creation, editing, and organization.
+- **Tagging & Search**: Categorize articles with tags and instant text-based search.
+
+### 🔍 8. AI Smart Search & Backdrop Command Palette
+- **Global Search Modal**: Search across users, meeting rooms, files, messages, and knowledge base articles.
+- **Backdrop Scrim Overlay**: High-contrast dark backdrop scrim with `backdrop-blur` and z-index isolation preventing header bleed.
+
+### 🔔 9. Notifications Hub & Do Not Disturb (DND)
+- **Granular Preferences**: Per-channel notification muting and preference toggles.
+- **Do Not Disturb Scheduler**: Configure DND hours and quiet periods.
+- **Smart Digests & Badges**: Real-time notification updates with unread counts and delivery confirmation.
+
+### 👥 10. Presence & Friend Management
+- **Live Presence Engine**: Online, offline, away, and busy status with periodic heartbeat checks.
+- **Friend Operations**: Send, accept, reject, or block users with instant dual-sided Socket.IO UI updates.
 
 ---
 
@@ -520,36 +591,69 @@ npm run sync-indexes
 
 ---
 
-## 🔌 API Endpoints
+## 🗂️ Project Summary
 
-| Module                  | Base Path              | Key Endpoints                                                                     |
-| ----------------------- | ---------------------- | --------------------------------------------------------------------------------- |
-| **Auth**          | `/api/auth`          | `POST /register`, `POST /login`, `POST /refresh`, `POST /logout`          |
-| **Users**         | `/api/users`         | `GET /me`, `PUT /profile`, `GET /search`, `PUT /avatar`                   |
-| **Rooms**         | `/api/rooms`         | `POST /`, `GET /`, `POST /:id/join`, `POST /:id/leave`, `PUT /:id/lock` |
-| **Messages**      | `/api/messages`      | `POST /`, `GET /:conversationId`, `DELETE /:id`                             |
-| **Conversations** | `/api/conversations` | `POST /`, `GET /`                                                             |
-| **Friends**       | `/api/friends`       | `POST /request`, `PUT /accept`, `PUT /block`, `GET /`                     |
-| **Groups**        | `/api/groups`        | `POST /`, `PUT /:id`, `POST /:id/members`, `DELETE /:id`                  |
-| **Calls**         | `/api/calls`         | `POST /initiate`, `POST /end`                                                 |
-| **Files**         | `/api/files`         | `POST /upload`, `GET /download/:id`, `GET /`                                |
-| **Notifications** | `/api/notifications` | `GET /`, `PUT /:id/read`                                                      |
-| **Presence**      | `/api/presence`      | `GET /online`                                                                   |
-| **WebRTC**        | `/api/webrtc`        | `GET /ice-servers`                                                              |
-| **Health**        | `/api/health`        | `GET /`                                                                         |
+A brief overview of the Pulse platform, its goals, and key capabilities.
+
+## 🗒️ Transcript
+
+All major user flows (call setup, room joining, messaging, file sharing) are captured in the sequence diagrams throughout the documentation.
+
+## 📁 Workspace
+
+The repository structure:
+
+- `client/` – React Vite frontend.
+- `server/` – Express backend, Socket.IO, Mediasoup.
+- `README.md` – Project documentation.
+- `.env` files – environment configuration for server and client.
+
+## 🔧 Sync MongoDB Indexes
+
+```bash
+# Sync MongoDB indexes (run once)
+cd server
+npm run sync-indexes
+```
 
 ---
 
-## 🔄 Socket.IO Events
+## 🔌 API Endpoints Reference
 
-| Namespace            | Key Events                                                          |
-| -------------------- | ------------------------------------------------------------------- |
-| **Chat**       | `send-message`, `message-received`, `typing`, `stop-typing` |
-| **Calls**      | `call:initiate`, `call:accept`, `call:reject`, `call:end`   |
-| **Signaling**  | `offer`, `answer`, `ice-candidate`                            |
-| **Presence**   | `user:online`, `user:offline`                                   |
-| **Mediasoup**  | `createTransport`, `connectTransport`, `produce`, `consume` |
-| **Whiteboard** | `draw`, `clear`, `undo`                                       |
+| Module | Base Path | Key Endpoints & Descriptions |
+| :--- | :--- | :--- |
+| **Auth** | `/api/auth` | `POST /register`, `POST /login`, `POST /refresh`, `POST /logout` |
+| **Users** | `/api/users` | `GET /me`, `PUT /profile`, `GET /search`, `PUT /avatar` |
+| **Workspaces** | `/api/workspaces` | `POST /`, `GET /`, `GET /:id`, `PUT /:id`, `POST /:id/members` |
+| **Rooms** | `/api/rooms` | `POST /`, `GET /`, `POST /:id/join`, `POST /:id/leave`, `PUT /:id/lock` |
+| **Conversations** | `/api/conversations` | `POST /`, `GET /`, `GET /:id` |
+| **Messages** | `/api/messages` | `POST /`, `GET /:conversationId`, `DELETE /:id` |
+| **Threads** | `/api/threads` | `POST /:messageId/reply`, `GET /:messageId` |
+| **Scheduled Messages** | `/api/scheduled-messages` | `POST /`, `GET /`, `DELETE /:id` |
+| **Friends** | `/api/friends` | `POST /request`, `PUT /accept`, `PUT /block`, `GET /` |
+| **Groups** | `/api/groups` | `POST /`, `PUT /:id`, `POST /:id/members`, `DELETE /:id` |
+| **Calls** | `/api/calls` | `POST /initiate`, `POST /end`, `GET /history` |
+| **Files** | `/api/files` | `POST /upload`, `GET /download/:id`, `GET /` |
+| **Knowledge Base** | `/api/knowledge` | `POST /articles`, `GET /articles`, `GET /articles/:id` |
+| **AI Smart Search** | `/api/ai` | `POST /search`, `POST /suggest` |
+| **Notifications** | `/api/notifications` | `GET /`, `PUT /:id/read`, `PUT /preferences` |
+| **Presence** | `/api/presence` | `GET /online`, `POST /heartbeat` |
+| **WebRTC / ICE** | `/api/webrtc` | `GET /ice-servers` |
+| **Security Keys** | `/api/keys` | `GET /public-key`, `POST /verify` |
+| **Health Check** | `/api/health` | `GET /` |
+
+---
+
+## 🔄 Socket.IO Realtime Events
+
+| Category | Event Names | Payload / Behavior |
+| :--- | :--- | :--- |
+| **Chat & Threads** | `send-message`, `message-received`, `typing`, `stop-typing` | Real-time chat & typing indicators |
+| **Calls & SFU** | `call:initiate`, `call:accept`, `call:reject`, `call:end` | Signaling for 1:1 and room calls |
+| **Mediasoup SFU** | `createTransport`, `connectTransport`, `produce`, `consume` | Media stream transport orchestration |
+| **Presence** | `user:online`, `user:offline`, `presence:sync` | Heartbeat & live online status sync |
+| **Whiteboard** | `draw`, `clear`, `undo` | Multi-user canvas drawing stroke synchronization |
+| **Friends** | `friend:request`, `friend:accepted` | Real-time social graph updates |
 
 ---
 
@@ -590,63 +694,91 @@ npm run sync-indexes
 
 ## 🐛 Problems I Solved
 
-During development, I encountered and fixed several real-world full-stack challenges:
+During development, I encountered and resolved several complex full-stack and real-time system challenges:
 
 ---
 
 ### 1. 🔴 CORS Errors Between Client and Server
-
-**Problem:** The React frontend (`:5173`) was blocked from communicating with the Express server (`:5000`) by the browser's cross-origin policy — every API request failed with a CORS error.
-
-**Solution:** Configured the `cors` middleware in Express with an explicit origin whitelist using `CLIENT_URL` from `.env`, and enabled `credentials: true` so the refresh token cookie could pass through across origins.
+**Problem:** The React frontend (`:5173`) was blocked from communicating with the Express backend (`:5000`) by browser cross-origin security policies, causing failed REST requests and blocked credential cookies.  
+**Solution:** Configured `cors` middleware in Express with an explicit origin whitelist (`CLIENT_URL`), enabling `credentials: true` so HTTP-only refresh tokens and authorization headers pass smoothly across origins.
 
 ---
 
-### 2. 🔐 JWT Auth Pipeline Broken End-to-End
-
-**Problem:** After a successful login, all protected API routes returned `401 Unauthorized`. The `useAuth` hook, Zustand `authStore`, and Axios interceptors were not wired correctly — the token was stored but never attached to outgoing requests.
-
-**Solution:** Fixed the Axios instance to read the access token from `authStore` and attach it as `Authorization: Bearer <token>`. Corrected `auth.middleware.js` to properly extract and verify the JWT, and ensured the login response updated the store *before* any redirect happened.
+### 2. 🔐 JWT Authentication Pipeline Wireup
+**Problem:** After logging in, protected API endpoints returned `401 Unauthorized`. The Axios interceptors, Zustand `authStore`, and JWT verification middleware were disconnected.  
+**Solution:** Wired Axios request interceptors to auto-inject `Authorization: Bearer <token>` from the Zustand store. Corrected JWT extraction logic in `auth.middleware.js` and ensured the token store state updates prior to client routing.
 
 ---
 
-### 3. 📂 File Upload Crashing (Multer / GridFS Mismatch)
-
-**Problem:** File uploads crashed the server immediately. The `multer-gridfs-storage` engine was configured with the wrong API signature — the `cb()` callback was being called with incorrect arguments, causing an unhandled exception.
-
-**Solution:** Rewrote `upload.middleware.js` using the correct `multer-gridfs-storage` API, aligned the bucket name with the GridFS configuration, and ensured the `File` model stored the correct `gridFsId` reference returned after the upload.
+### 3. 📂 File Upload Crashes (Multer / MongoDB GridFS)
+**Problem:** Uploading files crashed the Express server due to deprecated parameter signatures in `multer-gridfs-storage` and GridFS bucket initialization timing.  
+**Solution:** Refactored `upload.middleware.js` to use promise-based GridFS storage setup, verified bucket initialization before file streaming, and stored explicit GridFS `fileId` references in the `File` model.
 
 ---
 
 ### 4. 🔌 Socket.IO Server Crashing on Call Events
-
-**Problem:** The `call.socket.js` handler was bringing down the Socket.IO server whenever certain call events fired. The root cause was unhandled promise rejections inside async socket handlers, combined with service methods that weren't exported correctly from the MVC layer.
-
-**Solution:** Wrapped all async socket event handlers in `try/catch` blocks, fixed the missing exports in the call service, and added proper `socket.emit('error', ...)` feedback so the client is notified of failures instead of the server silently crashing.
+**Problem:** Async errors and unhandled promise rejections in `call.socket.js` brought down the entire Socket.IO process whenever signaling failed.  
+**Solution:** Enclosed all async socket handlers in try-catch guards, sanitized payload validation, and implemented `socket.emit('error', ...)` notifications so clients receive clean feedback without crashing the server.
 
 ---
 
-### 5. 🧭 Frontend Routes Returning 404
-
-**Problem:** Navigating directly to `/dashboard` or `/rooms` returned a 404 error. React Router was configured, but import paths in `App.jsx` had incorrect casing (e.g., `Dashboard` vs `dashboard`), and some route definitions were missing from `router.jsx`.
-
-**Solution:** Fixed all case-sensitive import paths (a common issue between Windows and Linux filesystems), added the missing route definitions, and confirmed the Vite dev server's `historyApiFallback` setting was active for SPA routing.
+### 5. 🛠️ Mediasoup WebRTC Transport Duplicate Connect Failures
+**Problem:** Re-initiating WebRTC media streams triggered `connect() already called` errors in Mediasoup, causing client media freeze during reconnects.  
+**Solution:** Made `connectTransport` handlers idempotent on both client and server sides. Tracked transport state transitions to skip redundant connect invocations gracefully.
 
 ---
 
-### 6. 🎨 TailwindCSS Classes Not Applying
-
-**Problem:** After installing TailwindCSS, no styles appeared — the app rendered completely unstyled. The build output contained zero Tailwind utilities.
-
-**Solution:** Corrected the `content` paths in `tailwind.config.js` to match the actual source file structure, confirmed the `@tailwind base/components/utilities` directives were present in `index.css`, and verified PostCSS was properly configured in `vite.config.js`.
+### 6. 🧭 SPA Client Routing 404 & Case-Sensitivity
+**Problem:** Direct URL navigation to `/dashboard` or `/rooms` threw 404 errors on Vite dev server and case-sensitive file imports broke on Linux deployment environments.  
+**Solution:** Ensured `historyApiFallback` is active in Vite, normalized all module import paths to match exact file casing, and defined explicit fallback routes in React Router.
 
 ---
 
-### 7. 👥 Friend Requests Not Updating UI in Real-Time
+### 7. 👥 Dual-Sided Socket Updates for Friend Requests
+**Problem:** Accepting a friend request persisted changes in MongoDB but failed to notify the requesting user until a hard browser refresh.  
+**Solution:** Emitted targeted `friend:accepted` Socket.IO events to both user rooms (`user:{id}`), triggering React Query cache invalidation for real-time UI synchronization.
 
-**Problem:** When a user accepted a friend request, the other user's UI had no idea — it only refreshed on a full page reload. The `friend.controller.js` was saving to the DB but never emitting any Socket.IO event.
+---
 
-**Solution:** Added Socket.IO emissions inside the friend service — after accepting a request, the server now emits `friend:accepted` to both users' personal rooms (`user:{userId}`), triggering a React Query cache invalidation on both sides for instant UI updates.
+### 8. 🔍 AI Smart Search Modal Backdrop Scrim & Stacking
+**Problem:** Opening the AI Smart Search palette rendered a visually transparent modal background that allowed header controls to intercept clicks and visually clip behind floating UI elements.  
+**Solution:** Added a fixed backdrop scrim (`bg-slate-950/70` + `backdrop-blur-md`) with high z-index isolation (`z-50`), ensuring clean visual hierarchy and preventing backdrop click bleed.
+
+---
+
+### 9. 🎙️ Meeting Creation Wizard & Direct Shareable Invites
+**Problem:** Meeting room creation was rigid, offering no customization (security locks, room code, participant caps) or easy direct invite mechanisms for callers.  
+**Solution:** Built a multi-step Meeting Creation Wizard that generates 8-character unique room codes and shareable direct URLs (`/room/:code`) with 1-click clipboard copy functionality and toast feedback.
+
+---
+
+### 10. 🔔 Notification Hub Container Clipping & Flex-Wrap Layout
+**Problem:** Filter tabs and preference toggles in the Notifications Hub bled past container boundaries on smaller screens, causing awkward horizontal scrollbars.  
+**Solution:** Added `flex-wrap`, scroll-containment rules, and responsive padding across the notification hub layout to ensure seamless mobile and desktop rendering.
+
+---
+
+### 11. 🎨 Accessibility & High-Contrast Visual Compliance (WCAG 2.1)
+**Problem:** Low-contrast typography (`text-slate-400` on light cards) created poor readability on the Landing Page and Room cards under bright lighting.  
+**Solution:** Conducted a typography contrast audit, raising text contrast levels to `text-slate-800` / `text-slate-200` to guarantee WCAG 2.1 compliance while keeping glassmorphism aesthetics.
+
+---
+
+### 12. 🏢 Workspace Multi-Tenancy & Channel Segmentation
+**Problem:** Messages and rooms leaked across global scope without clean team/workspace isolation.  
+**Solution:** Modeled `Workspace` and `Role` entities in MongoDB, scoping chat conversations, rooms, and file access to authorized workspace members and roles (Admin, Moderator, Member).
+
+---
+
+### 13. 🔒 End-to-End Encryption (E2EE) & Client-Side Key Management
+**Problem:** Plaintext messaging over WebSockets exposed payload data to intermediary nodes, and server-side DB storage posed data privacy risks for sensitive conversations.  
+**Solution:** Built a zero-knowledge E2EE pipeline using the Web Crypto API (AES-256-GCM / ECDH) via `EncryptionProvider`. Payload encryption occurs on the client prior to Socket.IO/REST dispatch, ensuring only ciphertexts are saved in MongoDB.
+
+---
+
+### 14. 🤖 AI Thread Summarization & Natural Language Context Synthesis
+**Problem:** Users returning to active channels with long unread message threads spent significant time scrolling to catch up on key decisions.  
+**Solution:** Built an AI summarization endpoint (`POST /api/ai/summarize`) and client UI triggers to condense multi-message conversation streams into structured bullet-point digests on demand.
 
 ---
 

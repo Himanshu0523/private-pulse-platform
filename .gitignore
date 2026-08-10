@@ -1,7 +1,37 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# Uploads & temporary storage
+uploads/
+temp/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Internal documentation & test outputs
 ToDo.md
 Instruction.md
-node_modules
 backend-info.md
 frontend-info.md
 check.md
-improved/
+describe.md
+testing_list.md
+improved/

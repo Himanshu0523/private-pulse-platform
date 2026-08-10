@@ -54,6 +54,11 @@ const callSchema = new mongoose.Schema(
       // required: true,
       default: null,
     },
+    workspace: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Workspace',
+      default: null, // can be null for legacy data
+    },
   },
   { timestamps: true }
 );

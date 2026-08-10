@@ -14,7 +14,7 @@ export function AuthProvider({ children }) {
     } else if (!accessToken) {
       useAuthStore.setState({ isLoading: false })
     }
-  }, [accessToken, user])
+  }, [accessToken, user, fetchUser])
 
   // Apply theme from user settings on initial load
   useEffect(() => {
@@ -35,4 +35,5 @@ export function AuthProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext)

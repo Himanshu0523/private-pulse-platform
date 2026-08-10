@@ -20,33 +20,6 @@ function Avatar({ src, name, size = 'md' }) {
   );
 }
 
-// ─── Calling Spinner Overlay 
-function CallingOverlay({ friend, onCancel }) {
-  return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="flex flex-col items-center gap-6 rounded-3xl bg-surface/90 p-10 text-center shadow-2xl border border-border">
-        <Avatar src={friend.avatar} name={friend.displayName} size="lg" />
-        <div>
-          <p className="text-sm text-muted mb-1">Calling…</p>
-          <h2 className="text-2xl font-bold text-text">{friend.displayName}</h2>
-        </div>
-        <div className="flex gap-2 items-center text-primary">
-          <span className="h-2 w-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />
-          <span className="h-2 w-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '150ms' }} />
-          <span className="h-2 w-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms' }} />
-        </div>
-        <button
-          onClick={onCancel}
-          className="mt-2 flex h-14 w-14 items-center justify-center rounded-full bg-red-500 text-white shadow-lg hover:bg-red-600 active:scale-95 transition-all"
-        >
-          <Phone className="h-6 w-6 rotate-[135deg]" />
-        </button>
-        <p className="text-xs text-muted">Tap to cancel</p>
-      </div>
-    </div>
-  );
-}
-
 // ─── Friend Call Card 
 function FriendCard({ friend, onCall, isLoading }) {
   return (
@@ -141,7 +114,6 @@ export default function CallsHub() {
   const { user } = useAuth();
   const { startCall } = useCall();
   const [search, setSearch] = useState('');
-  const [calling, setCalling] = useState(null); // { friend, type }
   const [loadingFriendId, setLoadingFriendId] = useState(null);
 
   const { data: friends = [], isLoading: friendsLoading } = useQuery({
@@ -149,11 +121,18 @@ export default function CallsHub() {
     queryFn: getFriends,
   });
 
+  // Use a DISTINCT key from useCallHistory's infinite query ('callHistory').
+  // Mixing useQuery and useInfiniteQuery on the same key corrupts the cache.
   const { data: historyRaw } = useQuery({
-    queryKey: ['callHistory'],
+    queryKey: ['callHistoryRecent'],
     queryFn: () => getCallHistory(1, 8),
   });
-  const history = historyRaw?.calls || historyRaw || [];
+  // Backend returns { calls: [], pagination: {} } — normalise defensively
+  const history = Array.isArray(historyRaw?.calls)
+    ? historyRaw.calls
+    : Array.isArray(historyRaw)
+    ? historyRaw
+    : [];
 
   const filtered = friends.filter((f) => {
     const q = search.toLowerCase();
@@ -171,8 +150,7 @@ export default function CallsHub() {
       const convo = await createDirectConversation(friendId);
       const conversationId = convo._id || convo.id || convo.conversationId;
 
-      setCalling({ friend, type });
-      startCall({ conversationId, type, targetUserId: friendId });
+      startCall({ conversationId, type, targetUserId: friendId, targetUser: friend });
     } catch (err) {
       console.error('Failed to start call:', err);
     } finally {
@@ -180,18 +158,8 @@ export default function CallsHub() {
     }
   };
 
-  const handleCancelCall = () => {
-    setCalling(null);
-    // The socket event call:rejected/call:ended from server will clean up the rest
-  };
-
   return (
     <div className="relative flex h-full gap-6 overflow-hidden">
-
-      {/* ── Calling overlay ── */}
-      {calling && (
-        <CallingOverlay friend={calling.friend} onCancel={handleCancelCall} />
-      )}
 
       {/* ── Left: Friends dial pad ── */}
       <div className="flex w-full flex-col gap-4 lg:w-[55%]">

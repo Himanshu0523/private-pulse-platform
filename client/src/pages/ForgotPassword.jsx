@@ -1,0 +1,85 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Input } from '@/components/ui/Input'
+import { Button } from '@/components/ui/Button'
+import { useToast } from '@/context/ToastContext'
+import { KeyRound, ArrowLeft, CheckCircle2 } from 'lucide-react'
+
+export default function ForgotPasswordPage() {
+  const { showToast } = useToast()
+  const [email, setEmail] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (!email) {
+      showToast('Please enter your email address', 'error')
+      return
+    }
+    setLoading(true)
+    // Simulate reset request
+    setTimeout(() => {
+      setLoading(false)
+      setSubmitted(true)
+      showToast('Password reset instructions sent to your email', 'success')
+    }, 1200)
+  }
+
+  return (
+    <div className="w-full max-w-md mx-auto">
+      <div className="text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <KeyRound className="h-7 w-7" />
+        </div>
+        <h2 className="text-3xl font-bold tracking-tight text-text">Forgot password?</h2>
+        <p className="mt-2 text-sm text-muted">
+          No worries, we will send you reset instructions.
+        </p>
+      </div>
+
+      {submitted ? (
+        <div className="mt-8 text-center p-6 rounded-2xl border border-border bg-surface shadow-lg">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10 text-green-500">
+            <CheckCircle2 className="h-6 w-6" />
+          </div>
+          <h3 className="text-lg font-semibold text-text">Check your inbox</h3>
+          <p className="mt-2 text-xs text-muted">
+            We sent a password reset link to <span className="font-medium text-text">{email}</span>
+          </p>
+          <Button
+            variant="outline"
+            className="mt-6 w-full"
+            onClick={() => setSubmitted(false)}
+          >
+            Try another email
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+          <Input
+            label="Email Address"
+            type="email"
+            placeholder="name@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          <Button type="submit" className="w-full h-11 text-base" disabled={loading}>
+            {loading ? 'Sending link...' : 'Reset Password'}
+          </Button>
+        </form>
+      )}
+
+      <div className="mt-6 text-center">
+        <Link
+          to="/login"
+          className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-text transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to log in
+        </Link>
+      </div>
+    </div>
+  )
+}

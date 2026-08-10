@@ -18,6 +18,11 @@ const fileRoutes = require('./routes/file.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const presenceRoutes = require('./routes/presence.routes');
 const callRoutes = require('./routes/call.routes');
+const aiRoutes = require('./routes/ai.routes');
+const keyRoutes = require('./routes/key.routes');
+const threadRoutes = require('./routes/thread.routes');
+const workspaceRoutes = require('./routes/workspace.routes');
+const knowledgeRoutes = require('./routes/knowledge.routes');
 
 const authMiddleware = require("./middleware/auth.middleware");
 const auditMiddleware = require("./middleware/audit.middleware");
@@ -76,14 +81,20 @@ app.use("/api/rooms", roomRoutes);
 app.use("/api/users", userRoutes);
 app.use('/api/friends', friendRoutes);
 app.use("/api/calls", callRoutes);
-app.use(require('./routes/temp'))
+app.use(require('./routes/temp'));
 app.use("/api/conversations", conversationRoutes);
-app.use("/api/messages", messageRoutes);
-app.use('/api/groups',groupsRoutes );
+app.use('/api/groups', groupsRoutes);
 app.use('/api/webrtc', webrtcRoutes);
 app.use('/api/files', fileRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/presence', presenceRoutes);
+app.use('/api/keys', keyRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/workspaces', workspaceRoutes);
+app.use('/api/knowledge', knowledgeRoutes);
+app.use('/api/messages/:messageId/thread', threadRoutes);
+app.use('/api/messages', require('./routes/scheduledMessage.routes'));
+app.use("/api/messages", messageRoutes);
 
 app.use('/uploads', express.static('uploads'));
 

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export const useWhiteboardStore = create((set, get) => ({
+export const useWhiteboardStore = create((set) => ({
   tool: 'pencil',         // pencil | rectangle | circle | eraser
   color: '#ffffff',       // default white for dark background? Better to set dynamically
   brushSize: 2,

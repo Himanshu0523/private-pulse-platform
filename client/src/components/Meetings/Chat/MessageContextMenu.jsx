@@ -1,4 +1,3 @@
-import { forwardRef } from 'react';
 
 const actions = ['Reply', 'Edit', 'Delete', 'Pin', 'Copy'];
 

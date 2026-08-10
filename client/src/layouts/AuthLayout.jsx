@@ -1,12 +1,14 @@
 import { Outlet } from 'react-router-dom';
 import Logo from '@/components/common/Logo';
+import AppVideoBackground from '@/components/common/AppVideoBackground';
 
 export default function AuthLayout() {
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-background p-4 sm:p-6 lg:p-8 overflow-hidden">
+      <AppVideoBackground speed={0.4} opacity="opacity-45 dark:opacity-25" />
       
       {/* 1. Unified Background: Matches the subtle radial gradient from your Hero section */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-surface via-background to-background" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-surface/80 via-background/90 to-background/90" />
 
       {/* 2. Background Glows for a dynamic feel */}
       <div className="absolute -top-48 left-1/2 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-blue-600/20 blur-[120px]" />

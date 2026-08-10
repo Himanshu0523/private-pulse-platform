@@ -21,12 +21,25 @@ const settingsSchema = Joi.object({
     notifications: Joi.object({
       email: Joi.boolean(),
       push: Joi.boolean(),
-    }),
+      dnd: Joi.object({
+        enabled: Joi.boolean(),
+        start: Joi.string(),
+        end: Joi.string(),
+      }),
+      digest: Joi.object({
+        enabled: Joi.boolean(),
+        time: Joi.string(),
+        lastSent: Joi.date(),
+      }),
+      keywords: Joi.array().items(Joi.string()),
+      mutedConversations: Joi.array().items(Joi.string()),
+      mutedRooms: Joi.array().items(Joi.string()),
+    }).unknown(true),
     privacy: Joi.object({
       profileVisibility: Joi.string().valid('public', 'friends', 'private'),
-    }),
+    }).unknown(true),
     theme: Joi.string().valid('light', 'dark'),
-  }).required(),
+  }).unknown(true).required(),
 });
 
 const validate = (schema) => {

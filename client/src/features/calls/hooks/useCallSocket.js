@@ -3,6 +3,7 @@ import { useSocket } from '@/hooks/useSocket'
 import { useCallStore } from '../store/callStore'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '@/context/ToastContext'
+import EVENTS from '@/constants/socketEvents'
 
 
 export function useCallSocket() {
@@ -13,40 +14,74 @@ export function useCallSocket() {
   useEffect(() => {
     if (!socket) return
 
-    // Explicitly define handlers to ensure socket.off works correctly
+    // ─── Incoming call ─────────────────────────────────────────────
     const handleIncoming = ({ callId, from, conversationId, type }) => {
       useCallStore.setState({ incomingCall: { callId, from, conversationId, type } })
-      showToast(`Incoming ${type} call from ${from.displayName}`, 'info')
+      // 'from' is a userId string from the server, not a user object
+      const callerLabel = typeof from === 'object' ? (from.displayName || from.username || 'Someone') : 'Someone'
+      showToast(`Incoming ${type} call from ${callerLabel}`, 'info')
     }
 
+    // ─── Call accepted (callee accepted → initiator receives this) ─
+    const handleAccepted = ({ callId, conversationId, type }) => {
+      // If we're the initiator waiting, set active call and go to call screen
+      const currentActive = useCallStore.getState().activeCall
+      if (currentActive?.callId === callId) {
+        // Already have activeCall set (initiator flow), just navigate
+        navigate(`/calls/${callId}`)
+      } else {
+        // Edge case: set active call if not already set
+        useCallStore.getState().setActiveCall({
+          callId,
+          conversationId,
+          type,
+          isInitiator: true,
+        })
+        navigate(`/calls/${callId}`)
+      }
+    }
+
+    // ─── Call rejected ──────────────────────────────────────────────
     const handleRejected = () => {
       useCallStore.getState().clearIncomingCall()
       useCallStore.getState().clearActiveCall()
       showToast('Call rejected', 'warning')
-      navigate('/dashboard') // Safer than -1
+      navigate('/dashboard')
     }
 
+    // ─── Call ended ─────────────────────────────────────────────────
     const handleEnded = ({ duration }) => {
       useCallStore.getState().clearActiveCall()
-      showToast(`Call ended (${duration}s)`, 'info')
-      navigate('/dashboard') // Safer than -1
+      const durationText = duration ? `${duration}s` : '0s'
+      showToast(`Call ended (${durationText})`, 'info')
+      navigate('/dashboard')
     }
 
+    // ─── Call missed ────────────────────────────────────────────────
     const handleMissed = () => {
       useCallStore.getState().clearIncomingCall()
       showToast('Missed call', 'warning')
     }
 
-    socket.on('call:incoming', handleIncoming)
-    socket.on('call:rejected', handleRejected)
-    socket.on('call:ended', handleEnded)
-    socket.on('call:missed', handleMissed)
+    // ─── Call error ─────────────────────────────────────────────────
+    const handleError = ({ message }) => {
+      showToast(message || 'Call error', 'error')
+    }
+
+    socket.on(EVENTS.CALL_INCOMING, handleIncoming)
+    socket.on(EVENTS.CALL_ACCEPTED, handleAccepted)
+    socket.on(EVENTS.CALL_REJECTED, handleRejected)
+    socket.on(EVENTS.CALL_ENDED, handleEnded)
+    socket.on(EVENTS.CALL_MISSED, handleMissed)
+    socket.on(EVENTS.CALL_ERROR, handleError)
 
     return () => {
-      socket.off('call:incoming', handleIncoming)
-      socket.off('call:rejected', handleRejected)
-      socket.off('call:ended', handleEnded)
-      socket.off('call:missed', handleMissed)
+      socket.off(EVENTS.CALL_INCOMING, handleIncoming)
+      socket.off(EVENTS.CALL_ACCEPTED, handleAccepted)
+      socket.off(EVENTS.CALL_REJECTED, handleRejected)
+      socket.off(EVENTS.CALL_ENDED, handleEnded)
+      socket.off(EVENTS.CALL_MISSED, handleMissed)
+      socket.off(EVENTS.CALL_ERROR, handleError)
     }
   }, [socket, navigate, showToast])
 }

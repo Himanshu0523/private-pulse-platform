@@ -21,6 +21,13 @@ const conversationSchema = new mongoose.Schema({
     sender: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     createdAt: Date,
   },
+  // E2EE: whether messages in this conversation are encrypted
+  isEncrypted: { type: Boolean, default: true },
+  workspace: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Workspace',
+    default: null, // can be null for legacy data
+  },
 }, { timestamps: true });
 
 

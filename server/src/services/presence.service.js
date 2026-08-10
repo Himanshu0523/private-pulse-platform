@@ -1,5 +1,33 @@
 const { redis } = require('../utils/redis');
 
+const HEARTBEAT_LUA_SCRIPT = `
+  local key = KEYS[1]
+  local timestamp = ARGV[1]
+  local ttl = tonumber(ARGV[2])
+  local onlineStatus = ARGV[3]
+
+  local currentStatus = redis.call('HGET', key, 'status')
+  if not currentStatus then
+    redis.call('HSET', key, 'status', onlineStatus)
+    redis.call('HSET', key, 'lastActive', timestamp)
+    redis.call('EXPIRE', key, ttl)
+    return 'ONLINE_INIT'
+  else
+    if currentStatus == 'typing' then
+      redis.call('HSET', key, 'status', onlineStatus)
+    end
+    redis.call('HSET', key, 'lastActive', timestamp)
+    redis.call('EXPIRE', key, ttl)
+    return currentStatus
+  end
+`;
+
+// Register the custom Lua script command in ioredis
+redis.defineCommand('presenceHeartbeat', {
+  numberOfKeys: 1,
+  lua: HEARTBEAT_LUA_SCRIPT
+});
+
 const PRESENCE_KEY = 'presence:users';
 const TTL_SECONDS = 60; // 1 minute (Active presence heartbeat)
 const OFFLINE_TTL_SECONDS = 604800; // 7 days (Allows UI to show "Last seen 3 days ago")
@@ -112,23 +140,12 @@ class PresenceService {
     this.validateUserId(userId);
     const key = this.getKey(userId);
     
-    const currentStatus = await redis.hget(key, 'status');
-    
-    if (!currentStatus) {
-        await this.setStatus(userId, STATUS.ONLINE);
-        return true;
-    }
-    
-    const pipeline = redis.pipeline();
-    
-    if (currentStatus === STATUS.TYPING) {
-        pipeline.hset(key, 'status', STATUS.ONLINE);
-    }
-    
-    // ✅ FIX: Heartbeat only updates lastActive, never lastSeen
-    pipeline.hset(key, 'lastActive', this.getTimestamp());
-    pipeline.expire(key, TTL_SECONDS);
-    await pipeline.exec();
+    await redis.presenceHeartbeat(
+      key,
+      this.getTimestamp(),
+      TTL_SECONDS,
+      STATUS.ONLINE
+    );
     
     return true;
   }

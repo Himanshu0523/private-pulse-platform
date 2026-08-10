@@ -1,4 +1,4 @@
-import { Reply, User } from 'lucide-react';
+import { Reply } from 'lucide-react';
 import { clsx } from 'clsx';
 
 export default function MessageBubble({ message, isMe, onReply }) {
@@ -27,13 +27,13 @@ export default function MessageBubble({ message, isMe, onReply }) {
           )}>
             <div className="flex-1 truncate">
               <span className="font-semibold block mb-0.5">{message.replyTo.senderName}</span>
-              <span className="truncate">{message.replyTo.text}</span>
+              <span className="truncate">{message.replyTo.text || message.replyTo.content}</span>
             </div>
           </div>
         )}
 
         {/* Actual Message Text */}
-        <p className="leading-relaxed">{message.text}</p>
+        <p className="leading-relaxed">{message.text || message.content}</p>
 
         {/* Hover Action: Reply Button */}
         <button 

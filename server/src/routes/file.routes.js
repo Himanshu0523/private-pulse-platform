@@ -17,6 +17,7 @@ router.get('/:fileId/preview-url', fileController.getPreviewUrl);
 router.delete('/:fileId', fileController.deleteFile);
 
 // List
+router.get('/my-files', fileController.getMyFiles);
 router.get('/conversation/:conversationId', fileController.listFiles);
 
 module.exports = router;

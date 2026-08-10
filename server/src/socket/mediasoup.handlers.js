@@ -69,7 +69,11 @@ module.exports = (socket, io) => {
   });
 
   // ─── 2. CREATE WEBRTC TRANSPORT ─────────────────────────────────────────────
-  socket.on(EVENTS.MS_CREATE_TRANSPORT, async (_, callback) => {
+  // BUG FIX: must destructure first arg properly; when client omits data, callback
+  // lands as first argument. We handle both cases below.
+  socket.on(EVENTS.MS_CREATE_TRANSPORT, async (data, callback) => {
+    // Normalise: client may pass { direction } or omit payload entirely
+    if (typeof data === 'function') { callback = data; data = {}; }
     try {
       const roomId = socket.msRoomId;
       if (!roomId) throw new Error('Not in a room. Call ms:joinRoom first.');
@@ -98,7 +102,17 @@ module.exports = (socket, io) => {
       const transport = (participant.transports || []).find(t => t.id === transportId);
       if (!transport) throw new Error('Transport not found');
 
-      await transport.connect({ dtlsParameters });
+      try {
+        await transport.connect({ dtlsParameters });
+      } catch (connectErr) {
+        if (connectErr.message && connectErr.message.includes('already called')) {
+          console.log(`[ms:connectTransport] Transport ${transportId} already connecting/connected, ignoring duplicate connect call`);
+          if (typeof callback === 'function') callback({ success: true });
+          return;
+        }
+        throw connectErr;
+      }
+
       if (typeof callback === 'function') callback({ success: true });
     } catch (err) {
       console.error('[ms:connectTransport] Error:', err.message);
@@ -119,12 +133,13 @@ module.exports = (socket, io) => {
       const producer = await transport.produce({ kind, rtpParameters });
       producer.screen = screen; // Tag screen-share producers
 
-      if (!participant.producers) participant.producers = [];
-      participant.producers.push(producer);
+      // BUG FIX: Use mediasoupManager.addProducer() for consistent auto-cleanup wiring.
+      // Previously the handler manually pushed to participant.producers bypassing manager
+      // auto-cleanup hooks (which remove producer on 'close'), causing zombie producers.
+      mediasoupManager.addProducer(roomId, socket.id, producer);
 
       producer.on('transportclose', () => {
         producer.close();
-        participant.producers = participant.producers.filter(p => p.id !== producer.id);
       });
 
       // Broadcast to ALL other participants in the room
@@ -265,7 +280,11 @@ module.exports = (socket, io) => {
   });
 
   // ─── 8. LEAVE ROOM (graceful) ───────────────────────────────────────────────
-  socket.on(EVENTS.MS_LEAVE_ROOM, async (_, callback) => {
+  // BUG FIX: client calls socket.emit(EVENTS.MS_LEAVE_ROOM, {}) — when no data
+  // payload is provided by old clients, callback becomes the first argument.
+  socket.on(EVENTS.MS_LEAVE_ROOM, async (data, callback) => {
+    // Normalise: handle both socket.emit('ms:leaveRoom') and socket.emit('ms:leaveRoom', {})
+    if (typeof data === 'function') { callback = data; }
     try {
       await cleanupSocket(socket, io);
       if (typeof callback === 'function') callback({ success: true });
@@ -293,7 +312,25 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 10. DISCONNECT CLEANUP ─────────────────────────────────────────────────
+  // ─── 10. SET PREFERRED LAYERS (Simulcast / Quality control) ─────────────────
+  socket.on(EVENTS.MS_SET_PREFERRED_LAYERS, async ({ consumerId, spatialLayer, temporalLayer }, callback) => {
+    try {
+      const roomId = socket.msRoomId;
+      const participant = mediasoupManager.getParticipant(roomId, socket.id);
+      if (!participant) throw new Error('Participant not found');
+
+      const consumer = (participant.consumers || []).find(c => c.id === consumerId);
+      if (!consumer) throw new Error('Consumer not found');
+
+      await consumer.setPreferredLayers({ spatialLayer, temporalLayer });
+      if (typeof callback === 'function') callback({ success: true });
+    } catch (err) {
+      console.error('[ms:setPreferredLayers] Error:', err.message);
+      if (typeof callback === 'function') callback({ error: err.message });
+    }
+  });
+
+  // ─── 11. DISCONNECT CLEANUP ─────────────────────────────────────────────────
   socket.on('disconnect', async () => {
     await cleanupSocket(socket, io);
   });

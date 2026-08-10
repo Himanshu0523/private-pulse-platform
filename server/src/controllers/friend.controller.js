@@ -3,11 +3,6 @@ const User = require("../models/User");
 const notificationService = require("../services/notification.service");
 const logAction = require("../utils/logAction");
 
-/**
- * Helper: find any existing friendship record between two users regardless of order.
- * The pre-save hook swaps IDs so the smaller string is always `requester`.
- * This helper checks both orderings to be safe.
- */
 const getExistingRelationship = async (userId1, userId2) => {
   return await Friend.findOne({
     $or: [

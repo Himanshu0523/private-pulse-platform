@@ -3,18 +3,26 @@ import { registerRequest } from '../api/register'
 import { useAuthStore } from '@/store/authStore'
 import { useToast } from '@/context/ToastContext'
 import { useNavigate } from 'react-router-dom'
+import { useEncryptionContext } from '@/context/EncryptionContext'
 
 export function useRegister() {
   const setTokens = useAuthStore((s) => s.setTokens)
   const setUser = useAuthStore((s) => s.setUser)
   const { showToast } = useToast()
   const navigate = useNavigate()
+  const { unlock } = useEncryptionContext()
 
   return useMutation({
-    mutationFn: registerRequest,
+    mutationFn: async (credentials) => {
+      const response = await registerRequest(credentials);
+      return { ...response, password: credentials.password };
+    },
     onSuccess: (data) => {
       setTokens(data.accessToken)
       setUser(data.user)
+      if (data.password) {
+        unlock(data.password)
+      }
       showToast('Registration successful')
       navigate('/dashboard')
     },

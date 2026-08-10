@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { X, FileIcon, Download } from 'lucide-react'
 import { useCallStore } from '../store/callStore'
 import { useSocket } from '@/hooks/useSocket'

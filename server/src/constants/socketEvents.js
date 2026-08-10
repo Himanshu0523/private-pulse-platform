@@ -54,6 +54,21 @@ module.exports = Object.freeze({
   MS_SCREEN_SHARE_STOPPED: 'ms:screenShareStopped',
   MS_LEAVE_ROOM: 'ms:leaveRoom',
   MS_GET_ROOM_INFO: 'ms:getRoomInfo',
+  MS_SET_PREFERRED_LAYERS: 'ms:setPreferredLayers',
+
+  // Room Management Events (participant controls)
+  ROOM_UPDATED: 'room-updated',
+  MUTE_PARTICIPANT: 'mute-participant',
+  REMOVE_PARTICIPANT: 'remove-participant',
+  RAISE_HAND: 'raise-hand',
+  LOWER_HAND: 'lower-hand',
+  MUTE_ALL: 'mute-all',
+  PARTICIPANT_MUTED: 'participant-muted',
+  PARTICIPANT_REMOVED: 'participant-removed',
+  HAND_RAISED: 'hand-raised',
+  HAND_LOWERED: 'hand-lowered',
+  FORCED_MUTE: 'forced-mute',
+  FORCED_REMOVE: 'forced-remove',
 
   // Presence Events
   STATUS_UPDATE: 'status:update',

@@ -19,7 +19,7 @@ export function useWhiteboardSocket(roomId) {
     })
 
     // Listen for new drawing actions
-    socket.on('draw', ({ action, index }) => {
+    socket.on('draw', ({ action }) => {
       addAction(action)
     })
 
@@ -44,5 +44,5 @@ export function useWhiteboardSocket(roomId) {
       socket.off('redo')
       socket.off('clear')
     }
-  }, [roomId, socket])
+  }, [roomId, socket, addAction, clearHistory])
 }

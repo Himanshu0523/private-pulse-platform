@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ArrowDownTrayIcon, TrashIcon } from '@heroicons/react/24/outline';
 
 export default function FilesTab({ files, onUpload }) {

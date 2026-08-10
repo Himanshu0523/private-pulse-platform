@@ -20,7 +20,7 @@
 // }
 
 
-import { MonitorX, Edit3, MousePointer2 } from 'lucide-react';
+import { MonitorX, Edit3 } from 'lucide-react';
 
 export default function ScreenShareControls({ 
   onStopSharing, 

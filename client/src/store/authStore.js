@@ -26,6 +26,7 @@ setUser: (user) => set({ user, isLoading: false }),
 
   clearAuth: () => {
     removeToken();
+    sessionStorage.removeItem('pulse_session_pass');
     set({ user: null, accessToken: null, isLoading: false })
   },
 }))

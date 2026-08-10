@@ -33,13 +33,7 @@ export default function WhiteboardView({
           </span>
         </div>
 
-        {/* Collaboration Indicators (Mockup of other users drawing) */}
-        <div className="absolute right-1/4 top-1/3 z-20 flex items-center gap-2 animate-pulse">
-          <div className="h-4 w-4 rounded-full border-2 border-white bg-blue-500 shadow-md" />
-          <span className="rounded-md bg-blue-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
-            Ava is drawing...
-          </span>
-        </div>
+
       </div>
 
       {/* Mini Participants Sidebar */}

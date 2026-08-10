@@ -18,6 +18,7 @@ const notificationSchema = new mongoose.Schema(
         'missed_call',
         'mention',
         'group_invite',
+        'thread_reply',
       ],
       required: true,
     },

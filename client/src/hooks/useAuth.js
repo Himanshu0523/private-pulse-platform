@@ -87,7 +87,15 @@ export function useAuth() {
   }, [setUserInStore, clearAuthInStore]); // Dependencies are now stable
 
   useEffect(() => {
-    fetchUser();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        fetchUser();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchUser]);
 
   const login = async (email, password) => {
