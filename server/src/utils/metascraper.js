@@ -1,29 +1,27 @@
-const metascraper = require('metascraper')([
-  require('metascraper-title')(),
-  require('metascraper-description')(),
-  require('metascraper-image')(),
-  require('metascraper-logo-favicon')(),
-  require('metascraper-author')(),
-  require('metascraper-publisher')(),
-  require('metascraper-url')(),
-]);
+const cheerio = require('cheerio');
 const axios = require('axios');
 
 const fetchMetascraper = async (url) => {
-  const { data: html, headers } = await axios.get(url, {
+  const { data: html } = await axios.get(url, {
     timeout: 5000,
     maxRedirects: 5,
     headers: { 'User-Agent': 'PulsePreview/1.0' },
   });
 
-  const metadata = await metascraper({ html, url });
+  const $ = cheerio.load(html);
+  const title = $('meta[property="og:title"]').attr('content') || $('title').text() || '';
+  const description = $('meta[property="og:description"]').attr('content') || $('meta[name="description"]').attr('content') || '';
+  const image = $('meta[property="og:image"]').attr('content') || $('meta[name="twitter:image"]').attr('content') || '';
+  const favicon = $('link[rel="icon"]').attr('href') || $('link[rel="shortcut icon"]').attr('href') || '';
+  const siteName = $('meta[property="og:site_name"]').attr('content') || '';
+
   return {
-    title: metadata.title || '',
-    description: metadata.description || '',
-    image: metadata.image || '',
-    favicon: metadata.logo || '',
-    siteName: metadata.publisher || '',
-    canonical: metadata.url || url,
+    title,
+    description,
+    image,
+    favicon,
+    siteName,
+    canonical: url,
   };
 };
 
