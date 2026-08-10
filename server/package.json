@@ -42,7 +42,11 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "engines": {
+    "node": "18.x"
+  },
   "scripts": {
+    "render-build": "export JOBS=1 && npm install --omit=dev --no-audit",
     "sync-indexes": "node src/scripts/syncIndexes.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
