@@ -42,10 +42,10 @@
   "description": "",
   "main": "index.js",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.10.0"
   },
   "scripts": {
-    "render-build": "npm install --omit=dev --no-audit --ignore-scripts && node node_modules/mediasoup/npm-scripts.mjs postinstall",
+    "render-build": "npm install --omit=dev --no-audit --ignore-scripts && node --harmony-import-attributes node_modules/mediasoup/npm-scripts.mjs postinstall",
     "sync-indexes": "node src/scripts/syncIndexes.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
