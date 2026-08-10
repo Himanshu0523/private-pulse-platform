@@ -3,26 +3,38 @@ const path = require('path');
 
 const targetFile = path.join(__dirname, 'node_modules', 'mediasoup', 'npm-scripts.mjs');
 
-if (fs.existsSync(targetFile)) {
-  let content = fs.readFileSync(targetFile, 'utf8');
+if (!fs.existsSync(targetFile)) {
+  console.log('[Fix] npm-scripts.mjs not found, skipping patch');
+  process.exit(0);
+}
 
-  // Fix 1: Handle syntax compatibility for json import in Node 20.0
-  if (content.includes("with { type: 'json' }")) {
-    content = content.replaceAll("with { type: 'json' }", "assert { type: 'json' }");
-  }
+let content = fs.readFileSync(targetFile, 'utf8');
+let patched = false;
 
-  // Fix 2: Modify the host validation check in downloadPrebuiltWorker() to skip execSync test
-  // and directly extract/copy binary into worker/out/Release/mediasoup-worker
+// Fix 1: Handle syntax compatibility for json import in Node 20.x
+if (content.includes("with { type: 'json' }")) {
+  content = content.replaceAll("with { type: 'json' }", "assert { type: 'json' }");
+  patched = true;
+  console.log('[Fix] Patched import assertion syntax for Node 20 compatibility');
+}
+
+// Fix 2: Make the host validation check accept ANY non-zero exit code (not just 41).
+// On Render's container the binary exits with status 1 instead of 41, causing mediasoup
+// to DELETE the valid binary and attempt a source build that fails.
+// We change: `if (error.status === 41)` to `if (error.status)`
+// This means any non-zero exit = binary can execute = valid.
+if (content.includes('if (error.status === 41)')) {
   content = content.replace(
-    /if \(!executeCmd\(\{ cmd: prebuildWorkerPath, args: \["--version"\] \}\)\)/,
-    'if (false)'
+    'if (error.status === 41)',
+    'if (error.status)'
   );
+  patched = true;
+  console.log('[Fix] Patched binary validation to accept any non-zero exit code');
+}
 
-  content = content.replace(
-    /if \(error\.status === 41\)/,
-    'if (true)'
-  );
-
+if (patched) {
   fs.writeFileSync(targetFile, content, 'utf8');
-  console.log('[Fix] Successfully patched mediasoup/npm-scripts.mjs for container deployment');
+  console.log('[Fix] Successfully wrote patched npm-scripts.mjs');
+} else {
+  console.log('[Fix] No patches needed (already patched or patterns not found)');
 }
