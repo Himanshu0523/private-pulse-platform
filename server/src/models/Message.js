@@ -1,0 +1,136 @@
+const mongoose = require("mongoose");
+
+const messageSchema = new mongoose.Schema(
+  {
+    conversation: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Conversation",
+      required: true,
+    },
+    sender: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    type: {
+      type: String,
+      enum: ["text", "image", "video", "file", "audio", "voice", "system"],
+      default: "text",
+    },
+    text: { type: String, default: "" },
+    fileUrl: { type: String, default: null }, 
+    fileMeta: {
+      originalName: String,
+      size: Number,
+      mimeType: String,
+      duration: Number, 
+    },
+    
+    replyTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Message",
+      default: null,
+    },
+
+    // Threading Fields
+    isThreadReply: {
+      type: Boolean,
+      default: false,
+    },
+    threadRoot: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Message",
+      default: null,
+    },
+    parentMessage: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Message",
+      default: null,
+    },
+    replyCount: {
+      type: Number,
+      default: 0,
+    },
+    lastReplyAt: {
+      type: Date,
+      default: Date.now,
+    },
+
+    // Editing & Deletion Status
+    editedAt: { type: Date, default: null },
+    // Statuses
+    status: {
+      type: String,
+      enum: ["sent", "delivered", "read"],
+      default: "sent",
+    },
+    // who has read this message (for group chats)
+    readBy: [
+      {
+        user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        readAt: { type: Date, default: Date.now },
+      },
+    ],
+    // reactions (optional)
+    reactions: [
+      {
+        user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        emoji: String,
+      },
+    ],
+    // mentions
+    mentions: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+    isPinned: { type: Boolean, default: false },
+    deletedFor: [
+      {
+        user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        deletedAt: { type: Date, default: Date.now },
+      },
+    ],
+
+    preview: {
+  status: {
+    type: String,
+    enum: ['PENDING', 'PROCESSING', 'READY', 'FAILED'],
+  },
+  url: String,
+  title: String,
+  description: String,
+  image: String,
+  favicon: String,
+  siteName: String,
+  provider: String,
+  metadata: mongoose.Schema.Types.Mixed,
+  generatedAt: Date,
+},
+
+    // Encryption Fields 
+    isEncrypted: { type: Boolean, default: false },
+    ciphertext: { type: String },       // base64 encoded
+    encryptedKey: { type: String },     // base64 encoded
+    iv: { type: String },              // base64 encoded
+    keyIv: { type: String },           // base64 encoded (IV for key wrapping)
+    algorithm: { type: String, enum: ["AES-GCM"] },
+    keyVersion: { type: Number },
+    senderPublicKeyJwk: { type: Object }, // JWK for decryption
+    workspace: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Workspace',
+      default: null,
+    },
+  },
+  { timestamps: true },
+);
+
+messageSchema.index({ conversation: 1, createdAt: -1});
+// fetch all replies of a thread , ordered chronologically
+messageSchema.index({ threadRoot: 1 , createdAt: 1});
+// quickly find root messages (isThreadReply = false) with active thread, sorted by most recent reply.
+messageSchema.index({ conversation: 1, isThreadReply: 1, lastReplyAt: -1});
+
+module.exports = mongoose.model("Message", messageSchema);

@@ -1,0 +1,130 @@
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+
+const userSchema = new mongoose.Schema(
+  {
+    email: {
+      type: String,
+      required: [true, "Email is required"],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      index: true,
+    },
+
+    password: {
+      type: String,
+      required: [true, "Password is required"],
+      minlength: [8, "Password must be at least 8 characters"],
+      select: false,
+    },
+
+    displayName: {
+      type: String,
+      required: [true, "Display name is required"],
+      trim: true,
+      maxlength: 50,
+    },
+
+    avatar: {
+      type: String,
+      default: null,
+    },
+
+    bio: {
+      type: String,
+      default: "",
+      maxlength: 200,
+    },
+
+    status: {
+      type: String,
+      enum: ["online", "offline", "away", "busy"],
+      default: "offline",
+    },
+
+    lastSeen: {
+      type: Date,
+      default: Date.now,
+    },
+
+    refreshTokens: [
+      {
+        token: { type: String, required: true }, // hashed
+        expiresAt: { type: Date, required: true },
+        createdAt: { type: Date, default: Date.now },
+      }
+    ],
+
+    devices: [
+      {
+        deviceId: { type: String, required: true },
+        publicKey: {
+          kty: String,
+          crv: String,
+          x: String,
+          y: String,
+        },
+        keyVersion: { type: Number, default: 1 },
+        pushSubscription: {
+          endpoint: String,
+          keys: {
+            p256dh: String,
+            auth: String,
+          },
+        },
+      },
+    ],
+
+    settings: {
+      notifications: {
+        email: {
+          type: Boolean,
+          default: true,
+        },
+        push: {
+          type: Boolean,
+          default: true,  
+        },
+        privacy: {
+          profileVisibility: {
+            type: String,
+            enum: ["public", "friends", "private"],
+            default: "public",
+          },
+        },
+        theme: {
+          type: String,
+          default: "light",
+        },
+      },
+    },
+    dnd: {
+  enabled: { type: Boolean, default: false },
+  start: { type: String, default: '21:00' }, // 24h format
+  end: { type: String, default: '07:00' },
+},
+digest: {
+  enabled: { type: Boolean, default: false },
+  time: { type: String, default: '08:00' }, // when to send daily summary
+},
+keywords: [{ type: String, trim: true, lowercase: true }], // alert triggers
+mutedConversations: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Conversation' }],
+mutedRooms: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Room' }],
+  },
+  { timestamps: true },
+);
+
+// Hash password before saving
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
+
+  this.password = await bcrypt.hash(this.password, 12);
+});
+
+// Compare entered password with hashed password
+userSchema.methods.comparePassword = async function (userPassword) {
+  return bcrypt.compare(userPassword, this.password);
+};
+
+module.exports = mongoose.model("User", userSchema);

@@ -1,0 +1,196 @@
+require("dotenv").config();
+const http = require("http");
+const { Server } = require("socket.io");
+const express = require("express");
+const mongoose = require("mongoose");
+const { startMessageQueueWorker } = require("./jobs/messageQueue.job");
+
+const app = require("./app");
+const connectDB = require("./config/db");
+const { initRedis, getRedisClient } = require("./config/redis");
+const jwtUtils = require("./utils/jwt");
+const User = require("./models/User");
+
+const setupChatSocket  = require("./socket/chat.socket");
+const registerThreadHandlers = require("./socket/thread.socket");
+const mediasoupHandlers = require("./socket/mediasoup.handlers");
+const mediasoupManager = require("./mediasoup/manager");
+const whiteboardHandlers = require("./socket/whiteboard.handlers");
+const setupPresenceSocket = require("./socket/presence.socket");
+const callSocket = require("./socket/call.socket");
+const workspaceSocket = require("./socket/workspace.socket");
+
+const { registerTranscriptHandlers } = require("./socket/transcript.socket");
+
+const server = http.createServer(app);
+
+const io = new Server(server, {
+  cors: {
+    origin: [
+      process.env.CLIENT_URL || "http://localhost:5173",
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      "http://localhost:5174",
+      "http://127.0.0.1:5174"
+    ],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    credentials: true,
+  },
+});
+
+const { setIO } = require("./socket");
+setIO(io);
+
+// Start Link Preview Worker
+require("./worker/linkPreview.worker");
+
+app.set("io", io);
+
+// Database & Redis 
+connectDB();
+initRedis();
+
+// Integrate Redis Adapter for Socket.IO horizontal scaling
+const { createAdapter } = require("@socket.io/redis-adapter");
+const { getPubClient, getSubClient } = require("./config/redis");
+io.adapter(createAdapter(getPubClient(), getSubClient()));
+
+// Socket Authentication 
+io.use(async (socket, next) => {
+  try {
+    const token =
+      socket.handshake.auth.token ||
+      socket.handshake.headers.authorization?.split(" ")[1];
+
+    if (!token) {
+      return next(new Error("Authentication failed"));
+    }
+
+    const decoded = jwtUtils.verifyAccessToken(token);
+    const user = await User.findById(decoded.id).select("-password");
+
+    if (!user) {
+      return next(new Error("User not found"));
+    }
+
+    socket.user = user;
+    socket.userId = user._id.toString();
+    next();
+  } catch (err) {
+    next(new Error("Invalid token"));
+  }
+});
+
+io.on("connection", (socket) => {
+  const userId = socket.userId;
+
+  // 1. Join personal room
+  socket.join(`user:${userId}`);
+
+  // 2. Presence (online, heartbeat, typing, etc.)
+  setupPresenceSocket(socket, io);
+
+  // 3. MediaSoup SFU (Handles ALL video/audio calls now)
+  mediasoupHandlers(socket, io);
+
+  // 4. Chat & messages
+  setupChatSocket(io, socket);
+
+  startMessageQueueWorker(io);
+
+  // 4.5 Thread messages
+  registerThreadHandlers(io, socket);
+
+  // 5. Whiteboard
+  whiteboardHandlers(socket, io);
+
+  // 6. Call history (start/accept/reject/end)
+  callSocket(socket, io);
+
+  // 6.5 WebRTC Mesh Room Signaling
+  require("./socket/room.socket")(socket, io);
+
+  // 6.6 AI Live Transcription & Action Items Extraction
+  registerTranscriptHandlers(io, socket);
+
+  // 6.7 Workspace scoping
+  workspaceSocket(socket, io);
+
+  // 7. Manual room join
+  socket.on("join-user-room", () => {
+    socket.join(`user:${socket.userId}`);
+  });
+});
+
+// Start Server
+const PORT = process.env.PORT || 5000;
+
+async function startServer() {
+  try {
+    await mediasoupManager.init();
+    console.log("mediasoup worker initialized");
+
+    server.listen(PORT, () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    process.exit(1);
+  }
+}
+
+startServer();
+
+// Graceful Shutdown Handler
+const gracefulShutdown = async (signal) => {
+  console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+
+  // 1. Stop accepting new HTTP requests
+  server.close(async () => {
+    console.log("HTTP server closed.");
+
+    try {
+      // 2. Close MediaSoup worker
+      if (mediasoupManager.worker) {
+        await mediasoupManager.worker.close();
+        console.log("MediaSoup worker closed.");
+      }
+
+      // 3. Close Database connections
+      await mongoose.connection.close(false);
+      console.log("MongoDB connection closed.");
+
+      // 4. Close Redis clients cleanly
+      const pubClient = getPubClient();
+      const subClient = getSubClient();
+      if (pubClient) await pubClient.quit();
+      if (subClient) await subClient.quit();
+      console.log("Redis connections closed.");
+
+      console.log("Graceful shutdown complete.");
+      process.exit(0);
+    } catch (err) {
+      console.error("Error during graceful shutdown:", err);
+      process.exit(1);
+    }
+  });
+
+  // Force close server after 10 seconds if connections hang
+  setTimeout(() => {
+    console.error("Could not close connections in time, forcefully shutting down");
+    process.exit(1);
+  }, 10000);
+};
+
+process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+
+// Unhandled Rejections & Exceptions 
+process.on("unhandledRejection", (err) => {
+  console.error("Unhandled Rejection:", err);
+});
+
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught Exception:", err);
+  process.exit(1);
+});

@@ -1,0 +1,60 @@
+const { getGridFSBucket } = require('../utils/gridfs');
+const mongoose = require('mongoose');
+const dns = require("dns");
+
+// Force reliable DNS for Atlas SRV lookups
+dns.setServers(["8.8.8.8", "1.1.1.1"]); 
+
+const connectDB = async (retries = 5, delay = 2000) => {
+    const uri = process.env.MONGO_URI; 
+    if (!uri) {
+        throw new Error("MONGO_URI is not defined in the environment variables!");
+    }
+
+    // Initialize GridFS Bucket after connection is open (re-runs on reconnect)
+    mongoose.connection.on('open', () => {
+        try {
+            getGridFSBucket();
+            console.log("GridFS Bucket initialized successfully");
+        } catch (error) {
+            console.error(`Failed to initialize GridFS Bucket: ${error.message}`);
+        }
+    });
+
+    for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+            console.log(`Connecting to MongoDB... (Attempt ${attempt}/${retries})`);
+            await mongoose.connect(uri);
+            console.log("MongoDB Connected Successfully");
+            
+            // Sync indexes (only in development by default)
+            if (process.env.NODE_ENV === 'development') {
+                // Import models to sync indexes
+                const models = [
+                    require('../models/User'),
+                    require('../models/Conversation'),
+                    require('../models/Message'),
+                    require('../models/Notification'),
+                    require('../models/Friend'),
+                    require('../models/Call'),
+                    require('../models/File'),
+                    require('../models/AuditLog'),
+                ];
+                await Promise.all(models.map(model => model.syncIndexes()));
+                console.log("Indexes synced (development mode)");
+            }
+            return; // Success, exit retry loop
+        } catch (error) {
+            console.error(`DB connection attempt ${attempt} failed: ${error.message}`);
+            if (attempt === retries) {
+                console.error("Max database connection retries reached. Exiting...");
+                process.exit(1);
+            }
+            const nextDelay = delay * Math.pow(2, attempt - 1);
+            console.log(`Waiting ${nextDelay}ms before next retry...`);
+            await new Promise(resolve => setTimeout(resolve, nextDelay));
+        }
+    }
+};
+
+module.exports = connectDB;
