@@ -6,17 +6,17 @@ const targetFile = path.join(__dirname, 'node_modules', 'mediasoup', 'npm-script
 if (fs.existsSync(targetFile)) {
   let content = fs.readFileSync(targetFile, 'utf8');
 
-  // Fix 1: Handle syntax compatibility for json import
+  // Fix 1: Handle syntax compatibility for json import in Node 20.0
   if (content.includes("with { type: 'json' }")) {
     content = content.replace("with { type: 'json' }", "assert { type: 'json' }");
   }
 
-  // Fix 2: Disable prebuilt binary validation check that fails on Render's container runtime
+  // Fix 2: Force downloadPrebuiltWorker() to resolve(true) unconditionally when binary is fetched
   content = content.replace(
-    'if (!executeCmd({ cmd: prebuildWorkerPath, args: ["--version"] }))',
-    'if (false)'
+    "logInfo(\n\t\t\t\t\t'downloadPrebuiltWorker() | checking fetched mediasoup-worker prebuilt binary in current host'\n\t\t\t\t);",
+    "logInfo('downloadPrebuiltWorker() | skipping validation check and using prebuilt binary'); resolve(true); return;"
   );
 
   fs.writeFileSync(targetFile, content, 'utf8');
-  console.log('[Fix] Patched mediasoup/npm-scripts.mjs for Render prebuilt binary execution');
+  console.log('[Fix] Patched mediasoup/npm-scripts.mjs to force use downloaded prebuilt binary');
 }
