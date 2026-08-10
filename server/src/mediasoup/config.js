@@ -2,7 +2,7 @@ const os = require('os');
 
 module.exports = {
   // mediasoup worker settings
-  numWorkers: Object.keys(os.cpus()).length || 4,
+  numWorkers: parseInt(process.env.MEDIASOUP_NUM_WORKERS, 10) || 1,
   worker: {
     rtcMinPort: parseInt(process.env.MEDIASOUP_MIN_PORT, 10) || 40000,
     rtcMaxPort: parseInt(process.env.MEDIASOUP_MAX_PORT, 10) || 49999,

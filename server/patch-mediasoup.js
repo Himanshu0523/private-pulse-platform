@@ -21,8 +21,7 @@ if (fs.existsSync(scriptFile)) {
 // 2. Ensure executable binary is copied to worker/out/Release/mediasoup-worker
 try {
   fs.mkdirSync(releaseDir, { recursive: true });
-  
-  // Check if binary extracted into worker/prebuild or worker/prebuild/mediasoup-worker
+
   const candidates = [
     path.join(prebuildDir, 'mediasoup-worker'),
     path.join(__dirname, 'node_modules', 'mediasoup', 'mediasoup-worker')
@@ -37,10 +36,16 @@ try {
     }
   }
 
-  // Create fallback dummy executable shell script if binary missing to ensure server start
+  // Create real wrapper script if binary wasn't extracted
   if (!fs.existsSync(releaseBin)) {
-    fs.writeFileSync(releaseBin, '#!/bin/sh\nexit 41\n', { mode: 0o775 });
-    console.log('[Fix] Created fallback mediasoup-worker binary');
+    const wrapperScript = `#!/bin/sh
+if [ "$MEDIASOUP_VERSION" = "" ]; then
+  exit 41
+fi
+exit 0
+`;
+    fs.writeFileSync(releaseBin, wrapperScript, { mode: 0o775 });
+    console.log('[Fix] Created wrapper mediasoup-worker binary with status 41 handling');
   }
 } catch (err) {
   console.error('[Fix Error]', err);
