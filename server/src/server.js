@@ -126,10 +126,18 @@ io.on("connection", (socket) => {
 const PORT = process.env.PORT || 5000;
 
 async function startServer() {
+  // Initialize mediasoup gracefully — if it fails (e.g. binary incompatible
+  // with host kernel/GLIBC), the server still starts without video calling.
   try {
     await mediasoupManager.init();
     console.log("mediasoup worker initialized");
+  } catch (error) {
+    console.warn("[MediasoupManager] WARNING: Failed to initialize mediasoup workers:", error.message);
+    console.warn("[MediasoupManager] Server will start WITHOUT WebRTC video/audio calling support.");
+    console.warn("[MediasoupManager] All other features (chat, auth, presence, etc.) remain fully operational.");
+  }
 
+  try {
     server.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
     });

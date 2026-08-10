@@ -45,3 +45,6 @@ Thumbs.db
 # Uploads (if storing locally)
 uploads/
 temp/
+
+# Mediasoup worker binaries (platform-specific, downloaded during build)
+worker/
