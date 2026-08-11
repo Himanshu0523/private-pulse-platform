@@ -1,10 +1,13 @@
 # Pulse-Platform ⚡ — High-Throughput Real-Time Collaboration & Media System Architecture
 
-[![Architecture Showcase](https://img.shields.io/badge/System-Architecture_Showcase-3B82F6?style=for-the-badge&logo=diagrams.net&logoColor=white)](#system-architecture-overview)
+[![Frontend Deployment](https://img.shields.io/badge/Frontend_App-Vercel_Live-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://private-pulse-platform.vercel.app)
+[![Backend Deployment](https://img.shields.io/badge/Backend_API-Render_Live-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://private-pulse-platform-backend.onrender.com)
 [![WebRTC SFU](https://img.shields.io/badge/WebRTC-Mediasoup_Engine-FF6B6B?style=for-the-badge&logo=webrtc&logoColor=white)](https://mediasoup.org)
 [![Real-Time Engine](https://img.shields.io/badge/Realtime-WebSockets_Gateway-010101?style=for-the-badge&logo=socket.io&logoColor=white)](https://socket.io)
-[![Infrastructure](https://img.shields.io/badge/Infrastructure-Distributed_Caching-47A248?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io)
-[![Repository Status](https://img.shields.io/badge/Security-Private_Source_Showcase-059669?style=for-the-badge&logo=github&logoColor=white)](#security--privacy-considerations)
+
+> 🌐 **Live Deployments:**
+> - **Frontend Application (Vercel):** [https://private-pulse-platform.vercel.app](https://private-pulse-platform.vercel.app)
+> - **Backend API Service (Render):** [https://private-pulse-platform-backend.onrender.com](https://private-pulse-platform-backend.onrender.com)
 
 > 🔒 **Security Notice:** *The source code for the frontend and backend services is maintained in private, production repositories to satisfy security standards, proprietary protections, and environment compliance. This repository serves as a high-level system design showcase and architectural blueprint for technical evaluation.*
 
@@ -12,7 +15,7 @@
 
 ## 1. Project Title & Executive Summary
 
-**Pulse-Platform** is an enterprise-grade, high-throughput real-time collaboration ecosystem designed to solve sub-100ms video/audio latency and state synchronization bottlenecks in distributed applications.
+**Pulse-Platform** is an enterprise-grade, high-throughput real-time collaboration ecosystem designed to solve low-latency video/audio streaming and state synchronization bottlenecks in distributed applications.
 
 By decoupling real-time WebSockets signaling from high-bandwidth WebRTC RTP media streams, Pulse-Platform eliminates the high CPU and uplink bandwidth overhead typical of traditional Peer-to-Peer mesh video architectures. It offers an end-to-end framework capable of supporting real-time E2EE messaging, multi-party SFU video conferences, collaborative canvas whiteboarding, and distributed workspace presence.
 
@@ -26,7 +29,7 @@ The system utilizes an decoupled, event-driven microservices architecture:
 2. **API Gateway & Middleware Layer**: Express-based gateway handling context isolation (`AsyncLocalStorage`), CORS preflight filtering, rate limiting, request tracing (`x-request-id`), and JWT access token verification.
 3. **Real-Time Gateway & WebRTC SFU**:
    - **Socket.IO Real-Time Gateway**: Manages state broadcast channels, presence heartbeats, and room scoping.
-   - **Mediasoup SFU Worker**: A native C++ Selective Forwarding Unit that handles DTLS/SRTP media transport negotiation and routes incoming video/audio tracks directly to connected peers without CPU-intensive re-encoding.
+   - **Mediasoup SFU Engine**: Powered by **Mediasoup**, using its high-performance C++ media worker to handle DTLS/SRTP media transport negotiation and route incoming video/audio tracks directly to connected peers without CPU-intensive re-encoding.
 4. **Persistence & Distributed Cache Layer**: MongoDB Atlas for durable document storage paired with an Upstash Redis cluster for cross-node Socket.IO event broadcasting and presence session caching.
 
 ---
@@ -50,7 +53,7 @@ flowchart TD
     subgraph ServiceLayer ["Backend Microservices & Media Engine"]
         AuthService["Authentication & Session Service"]
         ChatService["Real-Time Event & Chat Service"]
-        MediaSFU["Mediasoup Native C++ SFU Worker"]
+        MediaSFU["Mediasoup SFU (C++ Media Worker)"]
     end
 
     subgraph DataLayer ["Database & Distributed Cache Layer"]
@@ -76,7 +79,7 @@ flowchart TD
 ## 4. Key Technical & Design Highlights
 
 ### ⚡ Real-Time Communication & WebRTC SFU Architecture
-- **SFU vs. Mesh Topology**: Traditional Peer-to-Peer WebRTC requires $N \times (N-1)$ connections, requiring client devices to encode and transmit multiple video streams simultaneously. Pulse-Platform utilizes **Mediasoup SFU** where each client uploads **1 video and 1 audio track** to the SFU server, which then routes tracks selectively to consumers with negligible CPU impact.
+- **SFU vs. Mesh Topology**: Traditional Peer-to-Peer WebRTC requires $N \times (N-1)$ connections, requiring client devices to encode and transmit multiple video streams simultaneously. Pulse-Platform utilizes **Mediasoup**, leveraging its C++ media worker so each client uploads **1 video and 1 audio track** to the SFU server, which then routes tracks selectively to consumers with negligible CPU impact.
 - **Socket.IO Horizontal Scaling**: Gateway nodes utilize `@socket.io/redis-adapter` over Redis Pub/Sub channels. When a user sends a message on Node A, the payload is published to Redis and delivered instantly to room participants connected to Node B or Node C.
 
 ### 🚀 Caching & Performance Optimization with Redis
@@ -102,9 +105,9 @@ flowchart TD
 ## 6. Technology Stack Table
 
 | Layer | Technologies Used | Key Responsibilities |
-|---|---|---|
+(|---|---|---|)
 | **Client UI** | React 18, Vite, Tailwind CSS v4, Lucide Icons | Responsive UI rendering, state management, audio/video track capture |
-| **Media Stream Engine** | Mediasoup Client, WebRTC, SRTP/DTLS | High-performance sub-100ms real-time audio & video forwarding |
+| **Media Stream Engine** | Mediasoup Client, WebRTC, SRTP/DTLS | High-performance, low-latency real-time audio & video forwarding |
 | **Real-Time Gateway** | Socket.IO, WebSockets, Node.js | Bidirectional event transport, chat messaging, presence synchronization |
 | **API Gateway** | Express.js, AsyncLocalStorage, CORS, Helmet | Route dispatching, token authorization, request context isolation |
 | **Primary Database** | MongoDB Atlas (Mongoose ORM) | Durable document storage for user credentials, rooms, and chat logs |
