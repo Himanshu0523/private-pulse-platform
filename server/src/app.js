@@ -34,6 +34,34 @@ const { metricsMiddleware, metricsHandler } = require('./utils/metrics');
 
 const app = express();
 
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'https://private-pulse-platform.vercel.app',
+  process.env.CLIENT_URL,
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests without Origin header (e.g., curl, Postman, mobile apps)
+      if (!origin) return callback(null, true);
+      const isAllowed =
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/private-pulse-platform(-.*)?\.vercel\.app$/.test(origin);
+      if (isAllowed) {
+        callback(null, true);
+      } else {
+        console.error(`CORS blocked for origin: ${origin}`);
+        callback(new Error(`CORS blocked for origin: ${origin}`));
+      }
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
+
 app.use(requestIdMiddleware);
 
 app.use((req, res, next) => {
@@ -48,20 +76,7 @@ app.use((req, res, next) => {
 app.use(loggingMiddleware);
 app.use(metricsMiddleware);
 
-app.use(
-    cors({
-        origin: [
-            process.env.CLIENT_URL || "http://localhost:5173",
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:5174",
-            "http://127.0.0.1:5174"
-        ],
-        credentials: true,
-        methods: ["GET", "POST", "PUT", "PATCH" ,"DELETE" , "OPTIONS"],
-        allowedHeaders: ["Content-Type", "Authorization"]
-    })
-);
+
 
 app.use(helmet());
 app.use(compression());
