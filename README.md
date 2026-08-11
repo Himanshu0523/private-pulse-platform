@@ -1,94 +1,126 @@
-# Private Pulse Platform ⚡
+# Pulse-Platform ⚡ — High-Throughput Real-Time Collaboration & Media System Architecture
 
-[![Vercel Deployment](https://img.shields.io/badge/Vercel-Frontend-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://private-pulse-platform.vercel.app)
-[![Render Deployment](https://img.shields.io/badge/Render-Backend_API-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://private-pulse-platform-backend.onrender.com)
-[![WebRTC MediaSoup](https://img.shields.io/badge/WebRTC-MediaSoup_SFU-FF6B6B?style=for-the-badge&logo=webrtc&logoColor=white)](https://mediasoup.org)
-[![Socket.IO](https://img.shields.io/badge/Socket.IO-Realtime-010101?style=for-the-badge&logo=socket.io&logoColor=white)](https://socket.io)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas_Database-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
+[![Architecture Showcase](https://img.shields.io/badge/System-Architecture_Showcase-3B82F6?style=for-the-badge&logo=diagrams.net&logoColor=white)](#system-architecture-overview)
+[![WebRTC SFU](https://img.shields.io/badge/WebRTC-Mediasoup_Engine-FF6B6B?style=for-the-badge&logo=webrtc&logoColor=white)](https://mediasoup.org)
+[![Real-Time Engine](https://img.shields.io/badge/Realtime-WebSockets_Gateway-010101?style=for-the-badge&logo=socket.io&logoColor=white)](https://socket.io)
+[![Infrastructure](https://img.shields.io/badge/Infrastructure-Distributed_Caching-47A248?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io)
+[![Repository Status](https://img.shields.io/badge/Security-Private_Source_Showcase-059669?style=for-the-badge&logo=github&logoColor=white)](#security--privacy-considerations)
 
-**Private Pulse Platform** is a high-performance, real-time collaboration ecosystem featuring E2EE messaging, WebRTC Selective Forwarding Unit (SFU) audio/video conferencing, real-time whiteboarding, and horizontal micro-scaling capabilities.
-
-> 🔗 **Live Web Demo:** [https://private-pulse-platform.vercel.app](https://private-pulse-platform.vercel.app)  
-> 📡 **API Service Base:** `https://private-pulse-platform-backend.onrender.com`
+> 🔒 **Security Notice:** *The source code for the frontend and backend services is maintained in private, production repositories to satisfy security standards, proprietary protections, and environment compliance. This repository serves as a high-level system design showcase and architectural blueprint for technical evaluation.*
 
 ---
 
-## 🏛️ Executive Architecture Summary
+## 1. Project Title & Executive Summary
 
-Private Pulse Platform is architected for **sub-100ms real-time communications** and seamless cross-node horizontal scaling:
+**Pulse-Platform** is an enterprise-grade, high-throughput real-time collaboration ecosystem designed to solve sub-100ms video/audio latency and state synchronization bottlenecks in distributed applications.
+
+By decoupling real-time WebSockets signaling from high-bandwidth WebRTC RTP media streams, Pulse-Platform eliminates the high CPU and uplink bandwidth overhead typical of traditional Peer-to-Peer mesh video architectures. It offers an end-to-end framework capable of supporting real-time E2EE messaging, multi-party SFU video conferences, collaborative canvas whiteboarding, and distributed workspace presence.
+
+---
+
+## 2. System Architecture Overview
+
+The system utilizes an decoupled, event-driven microservices architecture:
+
+1. **Client Tier**: A responsive SPA built with React 18 and Vite, consuming low-latency media streams via `mediasoup-client` and real-time state events via `socket.io-client`.
+2. **API Gateway & Middleware Layer**: Express-based gateway handling context isolation (`AsyncLocalStorage`), CORS preflight filtering, rate limiting, request tracing (`x-request-id`), and JWT access token verification.
+3. **Real-Time Gateway & WebRTC SFU**:
+   - **Socket.IO Real-Time Gateway**: Manages state broadcast channels, presence heartbeats, and room scoping.
+   - **Mediasoup SFU Worker**: A native C++ Selective Forwarding Unit that handles DTLS/SRTP media transport negotiation and routes incoming video/audio tracks directly to connected peers without CPU-intensive re-encoding.
+4. **Persistence & Distributed Cache Layer**: MongoDB Atlas for durable document storage paired with an Upstash Redis cluster for cross-node Socket.IO event broadcasting and presence session caching.
+
+---
+
+## 3. System Architecture Diagram
 
 ```mermaid
 flowchart TD
-    subgraph Client ["Client Tier (Vercel Edge)"]
-        UI["React 18 + Vite SPA"]
-        SocketEngine["Socket.IO Client"]
-        MediaDevice["MediaSoup RTP Device"]
+    subgraph ClientLayer ["Client / Front-End Layer"]
+        ClientUI["React 18 + SPA Client"]
+        SocketEngine["WebSocket / Socket.IO Engine"]
+        RTPDevice["WebRTC Mediasoup Device"]
     end
 
-    subgraph Gateway ["Gateway & API Tier (Render)"]
-        ExpressApp["Express.js REST Engine"]
-        SocketGateway["Socket.IO Server Gateway"]
-        MediaSoupSFU["MediaSoup Worker (C++ Native SFU)"]
+    subgraph GatewayLayer ["API Gateway & Load Balancer"]
+        CORSFilter["CORS & Request Context Isolation"]
+        APIGateway["Express API Gateway"]
+        AuthMiddleware["JWT Token & Access Validator"]
     end
 
-    subgraph Data ["Data & Memory Tier"]
-        MongoDB[("MongoDB Atlas Primary Store")]
-        Redis[("Redis Cluster (Pub/Sub & Caching)")]
+    subgraph ServiceLayer ["Backend Microservices & Media Engine"]
+        AuthService["Authentication & Session Service"]
+        ChatService["Real-Time Event & Chat Service"]
+        MediaSFU["Mediasoup Native C++ SFU Worker"]
     end
 
-    UI -->|"HTTPS REST"| ExpressApp
-    SocketEngine <==>"WSS Real-time Events"<==> SocketGateway
-    MediaDevice <==>"WebRTC Media Streams (RTP)"<==> MediaSoupSFU
+    subgraph DataLayer ["Database & Distributed Cache Layer"]
+        MongoDB[("Primary Database (MongoDB Atlas)")]
+        RedisCache[("Distributed Cache & PubSub (Redis)")]
+    end
 
-    ExpressApp --> MongoDB
-    ExpressApp --> Redis
-    SocketGateway <==>"@socket.io/redis-adapter"<==> Redis
+    ClientUI -->|"HTTPS REST Calls"| CORSFilter
+    CORSFilter --> APIGateway --> AuthMiddleware
+    AuthMiddleware --> AuthService & ChatService
+
+    SocketEngine <==>"WSS Event Stream"<==> ChatService
+    RTPDevice <==>"WebRTC SRTP Streams"<==> MediaSFU
+
+    AuthService --> MongoDB
+    ChatService --> MongoDB
+    ChatService <==>"@socket.io/redis-adapter"<==> RedisCache
+    AuthService <==>"Session & Presence Cache"<==> RedisCache
 ```
 
 ---
 
-## 🚀 Key Technical Highlights & Engineering Decisions
+## 4. Key Technical & Design Highlights
 
-### 1. WebRTC SFU vs. Peer-to-Peer Mesh (MediaSoup Engine)
-- **Problem:** Mesh WebRTC requires $N \times (N-1)$ streams, causing CPU and uplink bandwidth saturation in group calls with 4+ participants.
-- **Solution:** Integrated a native C++ **MediaSoup SFU worker**. Each client transmits exactly 1 audio and 1 video stream; the SFU selectively routes streams to peers without re-encoding, preserving sub-100ms latency.
+### ⚡ Real-Time Communication & WebRTC SFU Architecture
+- **SFU vs. Mesh Topology**: Traditional Peer-to-Peer WebRTC requires $N \times (N-1)$ connections, requiring client devices to encode and transmit multiple video streams simultaneously. Pulse-Platform utilizes **Mediasoup SFU** where each client uploads **1 video and 1 audio track** to the SFU server, which then routes tracks selectively to consumers with negligible CPU impact.
+- **Socket.IO Horizontal Scaling**: Gateway nodes utilize `@socket.io/redis-adapter` over Redis Pub/Sub channels. When a user sends a message on Node A, the payload is published to Redis and delivered instantly to room participants connected to Node B or Node C.
 
-### 2. Multi-Node Socket.IO Horizontal Scaling
-- Decoupled Socket.IO gateway memory states using `@socket.io/redis-adapter`.
-- Real-time broadcasts (`user:{id}`, `room:{id}`) propagate globally across Redis Pub/Sub channels to ensure zero message loss across distributed backend instances.
+### 🚀 Caching & Performance Optimization with Redis
+- **Presence Heartbeats**: User online/away/offline states are stored in Redis (`HSET user:presence:<id>`) with short TTLs, preventing expensive database reads when displaying member lists in high-concurrency rooms.
+- **Anti-Flicker UX (200ms Rule)**: The frontend component design incorporates a 200ms delay timer rule to prevent distracting UI spinners from flashing during sub-200ms API responses.
 
-### 3. Production UX & Anti-Flicker Design Tokens
-- Built custom visual loading design systems featuring **conic gradient rings**, **200ms anti-flicker delay timers** (preventing brief layout flashes for fast API calls), and full **ARIA screen reader compliance**.
-
----
-
-## 🧰 Technology Stack Matrix
-
-| Layer | Technologies & Tools |
-|---|---|
-| **Client Frontend** | React 18, Vite, Tailwind CSS v4, Custom Theme Tokens, Lucide Icons |
-| **Real-Time Communication** | Socket.IO Client/Server, MediaSoup WebRTC SFU, WebRtcTransport |
-| **API & Gateway** | Node.js, Express.js, AsyncLocalStorage, CORS Isolation, Helmet |
-| **Database & Caching** | MongoDB Atlas (Mongoose ORM), Upstash Redis (Pub/Sub & Presence Cache) |
-| **Hosting & CI/CD** | Vercel Global Edge (Client), Render Cloud (Backend Engine) |
+### 🗄️ Data Consistency & Database Indexing
+- **Message Pagination**: Optimized MongoDB compound indices (`{ conversationId: 1, createdAt: -1 }`) ensure $O(\log N)$ cursor pagination across millions of stored messages.
+- **State Decoupling**: Ephemeral state (typing indicators, presence, WebRTC transport IDs) is decoupled from persistent MongoDB collections and managed in memory.
 
 ---
 
-## 📚 Technical Documentation Suite
+## 5. Security & Privacy Considerations
 
-Deep-dive architecture specifications and engineering models are available in the [`docs/`](./docs) folder:
+- **Token-Based Authentication**: Short-lived JWT access tokens accompanied by HTTP-only refresh cookies for secure session management.
+- **Context Isolation & Request Tracing**: Every request is wrapped in an `AsyncLocalStorage` request context tagged with a unique `x-request-id` header for request lifecycle auditing.
+- **Strict CORS Policies**: Preflight `OPTIONS` requests are handled at the root of the middleware pipeline to isolate trusted origins (`https://private-pulse-platform.vercel.app`).
+- **Environment & Input Isolation**: Strict schema validation using Joi/Zod models and parameterized database queries to prevent injection vulnerabilities.
+- **Repository Security Disclaimer**: *All source code is maintained in secure private production repositories to comply with security standards and proprietary protections.*
 
-- 📐 [**`docs/ARCHITECTURE.md`**](./docs/ARCHITECTURE.md) — Comprehensive technical blueprint, layer breakdowns, and WebRTC topology sequence diagrams.
-- 📡 [**`docs/API_SPECIFICATION.md`**](./docs/API_SPECIFICATION.md) — REST API endpoint matrices, envelope formats, and Socket.IO real-time event specifications.
+---
+
+## 6. Technology Stack Table
+
+| Layer | Technologies Used | Key Responsibilities |
+|---|---|---|
+| **Client UI** | React 18, Vite, Tailwind CSS v4, Lucide Icons | Responsive UI rendering, state management, audio/video track capture |
+| **Media Stream Engine** | Mediasoup Client, WebRTC, SRTP/DTLS | High-performance sub-100ms real-time audio & video forwarding |
+| **Real-Time Gateway** | Socket.IO, WebSockets, Node.js | Bidirectional event transport, chat messaging, presence synchronization |
+| **API Gateway** | Express.js, AsyncLocalStorage, CORS, Helmet | Route dispatching, token authorization, request context isolation |
+| **Primary Database** | MongoDB Atlas (Mongoose ORM) | Durable document storage for user credentials, rooms, and chat logs |
+| **Caching & Pub/Sub** | Upstash Redis | Socket.IO cross-node adapter, presence heartbeat cache, session mapping |
+| **DevOps & Cloud** | Vercel Edge (Frontend), Render (Backend Engine) | Continuous deployment, automated builds, environment isolation |
+
+---
+
+## 📚 Architectural Documentation Suite
+
+Detailed architectural sub-specifications can be explored in the [`docs/`](./docs) directory:
+
+- 📐 [**`docs/ARCHITECTURE.md`**](./docs/ARCHITECTURE.md) — Comprehensive technical blueprint, layer breakdowns, and WebRTC sequence diagrams.
+- 📡 [**`docs/API_SPECIFICATION.md`**](./docs/API_SPECIFICATION.md) — REST API endpoint matrices, envelope formats, and Socket.IO event contracts.
 - 🗄️ [**`docs/DATABASE_DESIGN.md`**](./docs/DATABASE_DESIGN.md) — Entity-Relationship Diagrams (ERD), MongoDB indexing strategies, and Redis caching topologies.
 
 ---
 
-## 🛡️ Security & CORS Standards
-
-- **Cross-Origin Resource Sharing (CORS)**: Strict origin matching (`https://private-pulse-platform.vercel.app` & Vercel preview environments) positioned at the top of the Express middleware stack for preflight isolation.
-- **Token Security**: JWT Access & Refresh Token rotation model paired with encrypted payload transmission over TLS.
-
----
-
-*Engineered with precision for high-concurrency real-time communications.*
+*Architected and maintained by Himanshu (`https://github.com/Himanshu0523`).*
