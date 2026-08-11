@@ -41,9 +41,9 @@ flowchart TD
 
     ReactApp -->|"REST HTTPS"| CORS
     CORS --> ExpressRouter --> AuthGuard --> MongoDB
-    SocketEngine <==>"WSS Handshake + Events"<==> SocketGateway
-    MediaDevice <==>"WebRTC Transport (RTP/RTCP)"<==> MediaSoupSFU
-    SocketGateway <==>"Redis Adapter Pub/Sub Sync"<==> RedisCache
+    SocketEngine <-->|"WSS Handshake + Events"| SocketGateway
+    MediaDevice <-->|"WebRTC Transport (RTP/RTCP)"| MediaSoupSFU
+    SocketGateway <-->|"Redis Adapter Pub/Sub Sync"| RedisCache
 ```
 
 ---

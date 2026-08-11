@@ -62,13 +62,13 @@ flowchart TD
     CORSFilter --> APIGateway --> AuthMiddleware
     AuthMiddleware --> AuthService & ChatService
 
-    SocketEngine <==>"WSS Event Stream"<==> ChatService
-    RTPDevice <==>"WebRTC SRTP Streams"<==> MediaSFU
+    SocketEngine <-->|"WSS Event Stream"| ChatService
+    RTPDevice <-->|"WebRTC SRTP Streams"| MediaSFU
 
     AuthService --> MongoDB
     ChatService --> MongoDB
-    ChatService <==>"@socket.io/redis-adapter"<==> RedisCache
-    AuthService <==>"Session & Presence Cache"<==> RedisCache
+    ChatService <-->|"@socket.io/redis-adapter"| RedisCache
+    AuthService <-->|"Session & Presence Cache"| RedisCache
 ```
 
 ---
