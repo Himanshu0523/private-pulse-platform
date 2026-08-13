@@ -12,7 +12,8 @@ exports.getConversations = async (req, res) => {
       'participants.user': userId,
     })
       .populate('participants.user', 'displayName email avatar status')
-      .sort({ updatedAt: -1 });
+      .sort({ updatedAt: -1 })
+      .lean();
 
     res.status(200).json(conversations);
   } catch (err) {

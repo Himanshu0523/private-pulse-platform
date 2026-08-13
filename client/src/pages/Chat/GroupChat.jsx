@@ -153,7 +153,8 @@ import {
   PaperClipIcon,
   FaceSmileIcon,
   UserGroupIcon,
-  EllipsisHorizontalIcon
+  EllipsisHorizontalIcon,
+  ArrowLeftIcon
 } from '@heroicons/react/24/outline';
 import Spinner from '@/components/ui/Spinner';
 import { getConversationById } from '@/features/chat/api/conversations';
@@ -212,8 +213,15 @@ export default function GroupChatPage() {
     <div className="flex flex-col h-full bg-background relative">
       
       {/* Header - Matches Image Layout */}
-      <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-surface shrink-0">
-        <div className="flex items-center gap-4">
+      <div className="px-4 md:px-6 py-4 border-b border-border flex items-center justify-between bg-surface shrink-0">
+        <div className="flex items-center gap-3 md:gap-4">
+          <button 
+            onClick={() => navigate('/chat')} 
+            className="md:hidden p-2 rounded-full hover:bg-surface2 text-muted transition-colors -ml-1"
+            title="Back to Chats"
+          >
+            <ArrowLeftIcon className="h-5 w-5" />
+          </button>
           <div className="relative">
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-white font-bold flex items-center justify-center shadow-sm">
               {conversation?.groupName ? conversation.groupName[0].toUpperCase() : 'G'}

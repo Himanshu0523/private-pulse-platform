@@ -73,6 +73,9 @@ app.use((req, res, next) => {
     requestContext.run({ req }, next);
 });
 
+const perfTimingMiddleware = require('./middleware/perfTiming');
+
+app.use(perfTimingMiddleware);
 app.use(loggingMiddleware);
 app.use(metricsMiddleware);
 

@@ -1,307 +1,3 @@
-// import { useState, useEffect, useRef, memo } from "react";
-// import { useParams, useNavigate } from "react-router-dom";
-// import { useMessages } from "@/features/chat/hooks/useMessages";
-// import { useTyping } from "@/features/chat/hooks/useTyping";
-// import { useAuth } from "@/hooks/useAuth";
-// import {
-//   PaperAirplaneIcon,
-//   PaperClipIcon,
-//   ArrowLeftIcon,
-//   PhoneIcon,
-//   VideoCameraIcon,
-//   ChatBubbleLeftRightIcon,
-//   TrashIcon,
-//   ClockIcon,
-// } from "@heroicons/react/24/outline";
-// import { useCall } from "@/features/calls/hooks/useCall";
-// import Spinner from "@/components/ui/Spinner";
-// import { getConversationById, deleteConversation } from "@/features/chat/api/conversations";
-// import { useEncryptionContext } from "@/context/EncryptionContext";
-// import { useDecryptedMessage } from "@/features/chat/hooks/useDecryptedMessage";
-// import { useChatStore } from "@/features/chat/store/chatStore";
-// import ThreadPanel from "@/features/chat/components/ThreadPanel";
-// import ReplyCounterBadge from "@/features/chat/components/ReplyCounterBadge";
-
-// import ScheduleMessageModal from "@/features/chat/components/ScheduleMessageModal";
-// import ScheduledMessagesDrawer from "@/features/chat/components/ScheduledMessagesDrawer";
-// import ScheduledBadge from "@/features/chat/components/ScheduledBadge";
-// import { useScheduledMessages } from "@/features/chat/hooks/useScheduledMessages";
-// import PreviewCard from "@/features/chat/components/URLPreview/PreviewCard";
-// import apiClient from "@/services/axios";
-
-// const DecryptedText = memo(({ msg, otherParticipantId }) => {
-//   const decrypted = useDecryptedMessage(msg, otherParticipantId);
-
-//   // For non-encrypted messages, useDecryptedMessage returns msg.text directly
-//   // Only show the "Decrypting..." spinner for encrypted messages that haven't resolved yet
-//   const displayText = msg.isEncrypted
-//     ? (decrypted ?? "🔒 Decrypting...")
-//     : (decrypted ?? msg.text ?? "");
-
-//   return (
-//     <>
-//       <p className="break-words whitespace-pre-wrap">{displayText}</p>
-//       {msg.isEncrypted && decrypted && <PreviewCard message={msg} decryptedText={decrypted} />}
-//     </>
-//   );
-// });
-// DecryptedText.displayName = "DecryptedText";
-
-// export default function DirectChatPage() {
-//   const { conversationId } = useParams();
-//   const { messages, loading, send, deleteMsg } = useMessages(conversationId);
-//   const emitTyping = useTyping(conversationId);
-//   const [text, setText] = useState("");
-//   const [file, setFile] = useState(null);
-//   const { startCall } = useCall();
-//   const { user } = useAuth();
-//   const currentUserId = user?.id || user?._id;
-//   const messagesEndRef = useRef(null);
-//   const navigate = useNavigate();
-//   const [conversation, setConversation] = useState(null);
-//   const { encryptFor, ready: encryptionReady } = useEncryptionContext();
-
-//   // Thread state
-//   const openThreadId = useChatStore((s) => s.openThreadId);
-//   const setOpenThreadId = useChatStore((s) => s.setOpenThreadId);
-//   const closeThread = useChatStore((s) => s.closeThread);
-
-//   // Scheduled messages state
-//   const [showScheduleModal, setShowScheduleModal] = useState(false);
-//   const [showScheduledDrawer, setShowScheduledDrawer] = useState(false);
-//   const [editingScheduledMessage, setEditingScheduledMessage] = useState(null);
-//   const { pendingCount, refresh: refreshScheduled } = useScheduledMessages();
-//   const [recipientKeyError, setRecipientKeyError] = useState(false);
-
-//   const recipientUser = conversation?.participants?.find(
-//     (p) => String(p.user?._id || p.user) !== String(currentUserId)
-//   )?.user;
-//   const recipientId = recipientUser?._id || recipientUser?.id;
-//   const chatTitle = recipientUser?.displayName || "Direct Chat";
-
-//   // Check if recipient has initialized E2EE keys
-//   useEffect(() => {
-//     let active = true;
-//     if (conversation?.isEncrypted && recipientId) {
-//       apiClient.get(`/keys/public/${recipientId}`)
-//         .then(({ data }) => {
-//           if (active) {
-//             setRecipientKeyError(!data?.publicKey);
-//           }
-//         })
-//         .catch((err) => {
-//           if (active && err.response?.status === 404) {
-//             setRecipientKeyError(true);
-//           }
-//         });
-//     } else {
-//       Promise.resolve().then(() => {
-//         if (active) {
-//           setRecipientKeyError(false);
-//         }
-//       });
-//     }
-//     return () => {
-//       active = false;
-//     };
-//   }, [conversation?.isEncrypted, recipientId]);
-
-//   // Fetch conversation
-//   useEffect(() => {
-//     if (conversationId) {
-//       getConversationById(conversationId)
-//         .then(setConversation)
-//         .catch((err) => console.error("Failed to fetch conversation info:", err));
-//       refreshScheduled();
-//     }
-//   }, [conversationId]);
-
-//   useEffect(() => {
-//     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-//   }, [messages]);
-
-//   const handleSubmit = async (e) => {
-//     e.preventDefault();
-//     if (!text.trim() && !file) return;
-
-//     if (file) {
-//       const formData = new FormData();
-//       formData.append("conversationId", conversationId);
-//       formData.append("text", text);
-//       formData.append("file", file);
-//       formData.append(
-//         "type",
-//         file.type.startsWith("image/")
-//           ? "image"
-//           : file.type.startsWith("video/")
-//             ? "video"
-//             : "file"
-//       );
-//       send(formData);
-//     } else {
-//       if (conversation?.isEncrypted) {
-//         if (!encryptionReady) return;
-//         const recipient = conversation.participants?.find(
-//           (p) => String(p.user?._id || p.user) !== String(currentUserId)
-//         );
-//         const recipientId = recipient?.user?._id || recipient?.user;
-//         if (!recipientId) return;
-//         try {
-//           let sidecarPreview = null;
-//           const urlMatch = text.trim().match(/(https?:\/\/[^\s]+)/i);
-//           if (urlMatch) {
-//             try {
-//               const res = await apiClient.get(`/messages/fetch-preview?url=${encodeURIComponent(urlMatch[0])}`);
-//               if (res.data?.preview) sidecarPreview = res.data.preview;
-//             } catch (pErr) {
-//               console.warn("Sidecar preview fetch failed:", pErr.message);
-//             }
-//           }
-
-//           const encryptedPayload = await encryptFor(recipientId, text.trim());
-//           send({
-//             conversationId,
-//             isEncrypted: true,
-//             text: text.trim(),
-//             preview: sidecarPreview,
-//             ...encryptedPayload,
-//             replyTo: null,
-//           });
-//         } catch (err) {
-//           console.warn("Encryption failed:", err.message);
-//           alert(err.message || "Failed to encrypt message. Recipient may not have initialized E2EE keys.");
-//           return;
-//         }
-//       } else {
-//         send({ text: text.trim(), replyTo: null });
-//       }
-//     }
-
-//     setText("");
-//     setFile(null);
-//   };
-
-//   const handleScheduleClose = (success) => {
-//     setShowScheduleModal(false);
-//     setEditingScheduledMessage(null);
-//     if (success) {
-//       setText("");
-//       setFile(null);
-//       refreshScheduled();
-//     }
-//   };
-
-//   const openScheduleModal = () => {
-//     if (!text.trim() && !file && !editingScheduledMessage) {
-//       alert("Please type a message or attach a file first.");
-//       return;
-//     }
-//     setShowScheduleModal(true);
-//   };
-
-//   if (loading && messages.length === 0) return <Spinner />;
-
-//   const handleDeleteConversation = async () => {
-//     if (window.confirm("Are you sure you want to delete this chat conversation? All messages will be permanently deleted.")) {
-//       try {
-//         await deleteConversation(conversationId);
-//         navigate("/chat");
-//       } catch (err) {
-//         console.error("Failed to delete conversation:", err);
-//         alert(err.response?.data?.message || "Failed to delete chat.");
-//       }
-//     }
-//   };
-
-//   return (
-//     <div className="flex h-full relative">
-//       {/* Main Chat Area */}
-//       <div className={`flex flex-col flex-1 min-w-0 bg-gray-50 dark:bg-gray-900 ${openThreadId ? 'hidden lg:flex' : 'flex'}`}>
-//         {/* Header */}
-//         <div className="flex items-center gap-3 p-3.5 border-b bg-white/90 dark:bg-gray-800/90 backdrop-blur-md border-gray-200/80 dark:border-gray-700/80 shadow-xs z-10">
-//           <button
-//             onClick={() => navigate("/chat")}
-//             className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/80 transition-colors"
-//           >
-//             <ArrowLeftIcon className="h-5 w-5 text-gray-500 dark:text-gray-400" />
-//           </button>
-
-//           {/* Recipient Avatar & Title */}
-//           <div className="flex items-center gap-2.5 flex-1 min-w-0">
-//             <div className="relative">
-//               <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold flex items-center justify-center text-sm shadow-xs">
-//                 {recipientUser?.avatar ? (
-//                   <img src={recipientUser.avatar} alt="" className="w-full h-full rounded-full object-cover" />
-//                 ) : (
-//                   (chatTitle[0] || 'C').toUpperCase()
-//                 )}
-//               </div>
-//               <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-gray-800"></span>
-//             </div>
-//             <div className="min-w-0 flex-1">
-//               <h2 className="font-semibold text-sm text-gray-950 dark:text-gray-50 truncate flex items-center gap-2">
-//                 <span>{chatTitle}</span>
-//                 {conversation?.isEncrypted && (
-//                   <span className="text-[10px] bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
-//                     🔒 E2EE
-//                   </span>
-//                 )}
-//               </h2>
-//               <p className="text-[11px] text-gray-500 dark:text-gray-400 capitalize truncate">
-//                 {recipientUser?.status || 'Active now'}
-//               </p>
-//             </div>
-//           </div>
-
-//           {/* Action Buttons */}
-//           <div className="flex items-center gap-1.5">
-//             <ScheduledBadge count={pendingCount} onClick={() => setShowScheduledDrawer(true)} />
-
-//             <button
-//               onClick={() => startCall({ conversationId, type: "audio" })}
-//               className="p-2 rounded-full hover:bg-indigo-50 dark:hover:bg-gray-700/70 text-gray-600 dark:text-gray-300 transition-colors"
-//               title="Start Audio Call"
-//             >
-//               <PhoneIcon className="h-4.5 w-4.5" />
-//             </button>
-//             <button
-//               onClick={() => startCall({ conversationId, type: "video" })}
-//               className="p-2 rounded-full hover:bg-indigo-50 dark:hover:bg-gray-700/70 text-gray-600 dark:text-gray-300 transition-colors"
-//               title="Start Video Call"
-//             >
-//               <VideoCameraIcon className="h-4.5 w-4.5" />
-//             </button>
-//             <button
-//               onClick={handleDeleteConversation}
-//               className="p-2 rounded-full hover:bg-red-50 dark:hover:bg-red-950/60 text-red-500 transition-colors"
-//               title="Delete Chat Conversation"
-//             >
-//               <TrashIcon className="h-4.5 w-4.5" />
-//             </button>
-//           </div>
-//         </div>
-
-//         {/* Messages */}
-//         <div className="flex-1 overflow-y-auto p-4 space-y-3">
-//           {messages.length === 0 && !loading && (
-//             <div className="text-center py-8">
-//               <p className="text-gray-400">No messages yet. Say hello! 👋</p>
-//               {conversation?.isEncrypted && (
-//                 <p className="text-xs text-gray-500 mt-2">🔒 Messages are end-to-end encrypted. No one outside of this chat can read them.</p>
-//               )}
-//             </div>
-//           )}
-//           {messages.map((msg) => {
-//             const senderId = String(msg.sender?._id || msg.sender);
-//             const myId = String(currentUserId);
-//             const isMine = senderId === myId;
-//             const isThreadReply = msg.isThreadReply;
-//             const showThreadButton = !isThreadReply;
-//             const isCurrentActiveThread = openThreadId === msg._id;
-
-//             return (
-//               <div
-//                 key={msg._id}
 //                 className={`flex items-end gap-2 ${isMine ? "justify-end" : "justify-start"}`}
 //               >
 //                 {/* Recipient Avatar on Left Side */}
@@ -575,7 +271,8 @@ import {
   FaceSmileIcon,
   ArrowDownTrayIcon,
   PlusIcon,
-  EllipsisHorizontalIcon
+  EllipsisHorizontalIcon,
+  ArrowLeftIcon
 } from "@heroicons/react/24/outline";
 import { useCall } from "@/features/calls/hooks/useCall";
 import Spinner from "@/components/ui/Spinner";
@@ -609,7 +306,6 @@ DecryptedText.displayName = "DecryptedText";
 export default function DirectChatPage() {
   const { conversationId } = useParams();
   const { messages, loading, send, deleteMsg } = useMessages(conversationId);
-  // CORRECTLY DESTRUCTURE isTyping from the hook
   const { isTyping, emitTyping } = useTyping(conversationId);
   const [text, setText] = useState("");
   const [file, setFile] = useState(null);
@@ -720,8 +416,15 @@ export default function DirectChatPage() {
   return (
     <div className="flex flex-col h-full bg-background relative">
       {/* Header - Matches Image Layout Exactly */}
-      <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-surface shrink-0">
-        <div className="flex items-center gap-4">
+      <div className="px-4 md:px-6 py-4 border-b border-border flex items-center justify-between bg-surface shrink-0">
+        <div className="flex items-center gap-3 md:gap-4">
+          <button 
+            onClick={() => navigate('/chat')} 
+            className="md:hidden p-2 rounded-full hover:bg-surface2 text-muted transition-colors -ml-1"
+            title="Back to Chats"
+          >
+            <ArrowLeftIcon className="h-5 w-5" />
+          </button>
           <div className="relative">
             <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold flex items-center justify-center shadow-sm">
               {recipientUser?.avatar ? (
@@ -743,6 +446,7 @@ export default function DirectChatPage() {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-3">
+          <ScheduledBadge onClick={() => setShowScheduledDrawer(true)} />
           <button className="p-2 rounded-full hover:bg-surface2 text-muted transition-colors">
             <ArrowDownTrayIcon className="h-5 w-5" />
           </button>
@@ -863,14 +567,19 @@ export default function DirectChatPage() {
           />
 
           <div className="flex items-center gap-2 text-muted">
+            <button
+              type="button"
+              onClick={openScheduleModal}
+              title="Schedule message"
+              className="hover:text-primary transition-colors p-1"
+            >
+              <ClockIcon className="h-5 w-5" />
+            </button>
             <button type="button" className="hover:text-text transition-colors">
               <FaceSmileIcon className="h-5 w-5" />
             </button>
             <button type="button" className="hover:text-text transition-colors font-semibold text-xs">
               GIF
-            </button>
-            <button type="button" className="hover:text-text transition-colors">
-              <FaceSmileIcon className="h-5 w-5" />
             </button>
           </div>
 

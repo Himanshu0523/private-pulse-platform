@@ -144,7 +144,8 @@ exports.getMessages = async (req, res) => {
       .skip(skip)
       .limit(Number(limit))
       .populate('sender', 'displayName email avatar')
-      .populate('replyTo');
+      .populate('replyTo')
+      .lean();
 
     // BUG FIX: The total count must use the exact same query, otherwise pagination breaks!
     const total = await Message.countDocuments(query);

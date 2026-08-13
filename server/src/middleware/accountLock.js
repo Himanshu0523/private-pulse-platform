@@ -9,11 +9,17 @@ const getLockKey = (email) => `login:lock:${email.toLowerCase()}`;
 
 // Check if account is locked
 const isAccountLocked = async (email) => {
-  const lockKey = getLockKey(email);
-  const locked = await redis.exists(lockKey);
-  if (locked) {
-    const ttl = await redis.ttl(lockKey);
-    return { locked: true, remainingSeconds: ttl };
+  try {
+    const lockKey = getLockKey(email);
+    // Timeout promise (e.g. 300ms fallback)
+    const timeout = new Promise(resolve => setTimeout(() => resolve(0), 300));
+    const locked = await Promise.race([redis.exists(lockKey), timeout]);
+    if (locked) {
+      const ttl = await redis.ttl(lockKey);
+      return { locked: true, remainingSeconds: ttl };
+    }
+  } catch (err) {
+    console.error('Redis accountLock error:', err.message);
   }
   return { locked: false };
 };
