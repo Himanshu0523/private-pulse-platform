@@ -339,9 +339,17 @@ export default function DirectChatPage() {
   useEffect(() => {
     let active = true;
     if (conversation?.isEncrypted && recipientId) {
-      apiClient.get(`/keys/public/${recipientId}`)
-        .then(({ data }) => { if (active) setRecipientKeyError(!data?.publicKey); })
-        .catch((err) => { if (active && err.response?.status === 404) setRecipientKeyError(true); });
+      apiClient.get(`/keys/public/${recipientId}`, {
+        validateStatus: (status) => (status >= 200 && status < 300) || status === 404,
+      })
+        .then((res) => {
+          if (active) {
+            setRecipientKeyError(res.status === 404 || !res.data?.publicKey);
+          }
+        })
+        .catch(() => {
+          if (active) setRecipientKeyError(true);
+        });
     } else {
       Promise.resolve().then(() => { if (active) setRecipientKeyError(false); });
     }

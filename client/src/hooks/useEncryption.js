@@ -20,15 +20,14 @@ const publicKeyCache = new Map();
 async function fetchPublicKey(userId) {
   if (publicKeyCache.has(userId)) return publicKeyCache.get(userId);
   try {
-    const { data } = await apiClient.get(`/keys/public/${userId}`);
-    if (!data?.publicKey) return null;
-    const key = await importPublicKey(data.publicKey);
+    const res = await apiClient.get(`/keys/public/${userId}`, {
+      validateStatus: (status) => (status >= 200 && status < 300) || status === 404,
+    });
+    if (res.status === 404 || !res.data?.publicKey) return null;
+    const key = await importPublicKey(res.data.publicKey);
     publicKeyCache.set(userId, key);
     return key;
   } catch (err) {
-    if (err.response?.status === 404) {
-      return null;
-    }
     throw err;
   }
 }
