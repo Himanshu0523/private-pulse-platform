@@ -28,6 +28,14 @@ const conversationSchema = new mongoose.Schema({
     ref: 'Workspace',
     default: null, // can be null for legacy data
   },
+  // Disappearing messages configuration (duration in seconds: 0 = off, 86400 = 24h, 604800 = 7d, 7776000 = 90d)
+  disappearingMessagesDuration: { type: Number, default: 0 },
+  // User specific settings (favorites, custom lists)
+  favoritedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  userLists: [{
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    listName: { type: String, trim: true }
+  }],
 }, { timestamps: true });
 
 

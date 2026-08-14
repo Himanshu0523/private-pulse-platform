@@ -159,6 +159,7 @@ import {
 import Spinner from '@/components/ui/Spinner';
 import { getConversationById } from '@/features/chat/api/conversations';
 import { useDecryptedMessage } from '@/features/chat/hooks/useDecryptedMessage';
+import { resolveFileUrl } from '@/utils/resolveFileUrl';
 
 const DecryptedText = memo(({ msg }) => {
   const decrypted = useDecryptedMessage(msg);
@@ -286,11 +287,11 @@ export default function GroupChatPage() {
                 ) : msg.type === 'text' || !msg.type ? (
                   <DecryptedText msg={msg} />
                 ) : msg.type === 'image' ? (
-                  <img src={msg.fileUrl} alt="shared" className="max-w-full rounded shadow-sm" />
+                  <img src={resolveFileUrl(msg.fileUrl)} alt="shared" className="max-w-full rounded shadow-sm" />
                 ) : msg.type === 'video' ? (
-                  <video src={msg.fileUrl} controls className="max-w-full rounded shadow-sm" />
+                  <video src={resolveFileUrl(msg.fileUrl)} controls className="max-w-full rounded shadow-sm" />
                 ) : msg.type === 'file' ? (
-                  <a href={msg.fileUrl} download className="text-primary hover:underline flex items-center gap-1">
+                  <a href={resolveFileUrl(msg.fileUrl)} download className="text-primary hover:underline flex items-center gap-1">
                     📂 {msg.fileMeta?.originalName || 'Download File'}
                   </a>
                 ) : (

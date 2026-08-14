@@ -1,5 +1,6 @@
 const Message = require('../models/Message');
 const Conversation = require('../models/Conversation');
+const { redis } = require('../utils/redis');
 
 // Send a message (text or media)
 exports.sendMessage = async (req, res) => {
@@ -11,7 +12,8 @@ exports.sendMessage = async (req, res) => {
       type = 'text',
       replyTo,
       duration,
-      isEncrypted,
+      clientMessageId,
+      // NOTE: isEncrypted intentionally omitted — normalized below
       ciphertext,
       encryptedKey,
       iv,
@@ -23,6 +25,18 @@ exports.sendMessage = async (req, res) => {
     
     if (!conversationId) return res.status(400).json({ message: 'Conversation ID required' });
 
+    if (clientMessageId) {
+      try {
+        const isNew = await redis.set(`msg:id:${clientMessageId}`, '1', 'EX', 60, 'NX');
+        if (!isNew) {
+          console.warn(`[Deduplication Gate] Duplicate REST message discarded: ${clientMessageId}`);
+          return res.status(200).json({ status: 'duplicate_acknowledged', message: 'Message already processed' });
+        }
+      } catch (dedupErr) {
+        console.error('[Deduplication Gate] REST Redis check failed:', dedupErr.message);
+      }
+    }
+
     const conv = await Conversation.findById(conversationId);
     if (!conv) return res.status(404).json({ message: 'Conversation not found' });
     
@@ -30,6 +44,9 @@ exports.sendMessage = async (req, res) => {
     if (!conv.participants.some(p => p.user.equals(currentUserId))) {
       return res.status(403).json({ message: 'Not a participant in this conversation' });
     }
+
+    // Normalize isEncrypted to strict boolean (handles FormData string values)
+    const isEncrypted = req.body.isEncrypted === true || req.body.isEncrypted === 'true';
 
     // If the conversation is encrypted, enforce E2EE payloads
     if (conv.isEncrypted && !isEncrypted) {
@@ -67,11 +84,12 @@ exports.sendMessage = async (req, res) => {
     }
 
     // Handle file upload (if any)
+    // Cloudinary: req.file.path = full URL; Local disk: req.file.filename = filename only
     if (req.file) {
-      msgData.fileUrl = `/uploads/${req.file.filename}`;
+      msgData.fileUrl = req.file.path || `/uploads/${req.file.filename}`;
       msgData.fileMeta = {
         originalName: req.file.originalname,
-        size: req.file.size,
+        size: req.file.size || req.file.bytes || 0,
         mimeType: req.file.mimetype,
       };
       if (type === 'voice' && duration) msgData.fileMeta.duration = duration;
@@ -357,6 +375,20 @@ exports.parseUrlMetadata = async (req, res) => {
     const preview = await generatePreview(url);
     res.json({ success: true, preview });
   } catch (err) {
-    res.status(500).json({ message: err.message || 'Failed to parse URL metadata' });
+    console.warn('parseUrlMetadata failed:', err.message);
+    const url = req.query.url || req.body.url || '';
+    res.json({
+      success: true,
+      preview: {
+        status: 'FAILED',
+        url,
+        title: url,
+        description: '',
+        image: '',
+        favicon: '',
+        siteName: '',
+        provider: 'generic',
+      },
+    });
   }
 };

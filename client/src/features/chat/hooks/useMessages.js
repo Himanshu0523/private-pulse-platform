@@ -152,12 +152,16 @@ export function useMessages(conversationId) {
   // Send message with optimistic UI
   const send = useCallback(async (payload) => {
     const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const clientMessageId = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `msg_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const isFormDataType = payload instanceof FormData;
 
     // Build optimistic message using auth store user ID (not socket.userId which is undefined on client)
     const textContent = isFormDataType ? payload.get('text') : payload.text;
     const tempMsg = {
       _id: tempId,
+      clientMessageId,
       text: textContent || '',
       type: 'text',
       sender: { _id: currentUserId || 'me' },
@@ -184,6 +188,7 @@ export function useMessages(conversationId) {
           conversationId,
           replyTo: payload.replyTo || null,
           tempId,
+          clientMessageId,
           ...payload,
         });
         // Don't update status here — wait for messageSent event from server
@@ -191,9 +196,11 @@ export function useMessages(conversationId) {
         // HTTP fallback (required for file uploads)
         if (isFormDataType) {
           payload.append('conversationId', conversationId);
+          payload.append('clientMessageId', clientMessageId);
         }
         const msg = await sendMessage(isFormDataType ? payload : {
           conversationId,
+          clientMessageId,
           ...payload,
         });
         setMessages(prev => prev.map(m => m._id === tempId ? { ...msg, status: 'sent' } : m));

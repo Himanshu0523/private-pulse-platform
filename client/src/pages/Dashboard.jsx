@@ -16,7 +16,7 @@ export default function DashboardPage() {
   const onlineFriends = friends?.filter((f) => f.status === 'online') || [];
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-10">
+    <div className="space-y-8 max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 pb-10 w-full">
       {/* Welcome header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/40 pb-5">
         <div>

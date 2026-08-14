@@ -115,5 +115,5 @@ export function useEncryption() {
     [privateKey]
   );
 
-  return { ready, error, initialize, encryptFor, decrypt };
+  return { ready, error, initialize, encryptFor, decrypt, privateKey };
 }

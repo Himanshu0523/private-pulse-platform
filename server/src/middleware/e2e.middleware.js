@@ -5,8 +5,8 @@ const MAX_CIPHERTEXT_SIZE = 1024 * 1024; // 1 MB
  */
 function validateEncryptedPayload(req, res, next) {
   try {
-    const { isEncrypted } = req.body;
-    if (!isEncrypted) return next();
+    const isEnc = req.body.isEncrypted === true || req.body.isEncrypted === 'true';
+    if (!isEnc) return next();
 
     const { ciphertext, encryptedKey, iv, keyIv, algorithm } = req.body;
     if (!ciphertext || !encryptedKey || !iv || !keyIv) {
@@ -29,7 +29,8 @@ function validateEncryptedPayload(req, res, next) {
  * Throws on invalid payload.
  */
 function validateEncryptedPayloadObject(data) {
-  if (!data.isEncrypted) return;
+  const isEnc = data.isEncrypted === true || data.isEncrypted === 'true';
+  if (!isEnc) return;
 
   if (!data.ciphertext || !data.encryptedKey || !data.iv || !data.keyIv) {
     throw new Error('Missing encrypted message fields (ciphertext, encryptedKey, iv, keyIv)');

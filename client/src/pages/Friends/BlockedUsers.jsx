@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getBlockedUsers, unblockUser } from '@/features/friends/api/friends'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { Spinner } from '@/components/ui/Spinner'
 import { useToast } from '@/context/ToastContext'
 
 export default function BlockedUsersPage() {
@@ -26,11 +27,11 @@ export default function BlockedUsersPage() {
     },
   })
 
-  if (isLoading) return <div className="p-4">Loading...</div>
+  if (isLoading) return <Spinner center />
 
   return (
-    <div className="py-6">
-      <h1 className="text-2xl font-bold mb-6">Blocked Users</h1>
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto w-full min-h-full">
+      <h1 className="text-2xl font-bold mb-6 text-text">Blocked Users</h1>
       
       {/* Improved empty state handling */}
       {(!blockedUsers || blockedUsers.length === 0) && (

@@ -22,6 +22,8 @@ const Spinner = ({
   delay = 0,
   className = '',
   label = 'Loading, please wait...',
+  inline = false,
+  center = true,
 }) => {
   const [isVisible, setIsVisible] = useState(delay === 0);
 
@@ -292,11 +294,18 @@ const Spinner = ({
     return null;
   };
 
+  const isInline = inline || className.includes('inline');
+  const containerClasses = isInline
+    ? `inline-flex items-center justify-center ${className}`
+    : center
+    ? `flex flex-col items-center justify-center w-full h-full min-h-[160px] p-6 text-center ${className}`
+    : `inline-flex items-center justify-center ${className}`;
+
   return (
     <div
       role="status"
       aria-label={label}
-      className={`inline-flex items-center justify-center ${className}`}
+      className={containerClasses}
     >
       {renderContent()}
       <span className="sr-only">{label}</span>
@@ -304,4 +313,5 @@ const Spinner = ({
   );
 };
 
+export { Spinner };
 export default Spinner;

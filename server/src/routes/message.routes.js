@@ -6,17 +6,19 @@ const { validateEncryptedPayload } = require('../middleware/e2e.middleware');
 
 router.use(auth);
 
+// Named routes MUST come before /:convId to avoid being caught by the wildcard
 router.post('/', chatUpload.single('file'), validateEncryptedPayload, ctrl.sendMessage);
-router.get('/:convId', ctrl.getMessages);
 router.put('/read', ctrl.markAsRead);
-router.delete('/:msgId', ctrl.deleteMessage);
-
-router.put('/:msgId/edit', ctrl.editMessage); // Edit a text message
-router.put('/:msgId/pin', ctrl.togglePinMessage); // Pin or unpin a message
-router.post('/:msgId/forward', ctrl.forwardMessage); // Forward a message to another chat
-router.post('/:msgId/retry-preview', ctrl.retryPreview);
 router.post('/parse-url-metadata', ctrl.parseUrlMetadata);
 router.get('/fetch-preview', ctrl.parseUrlMetadata);
 router.post('/fetch-preview', ctrl.parseUrlMetadata);
 
-module.exports = router;
+// Parameterized routes
+router.get('/:convId', ctrl.getMessages);
+router.delete('/:msgId', ctrl.deleteMessage);
+router.put('/:msgId/edit', ctrl.editMessage); // Edit a text message
+router.put('/:msgId/pin', ctrl.togglePinMessage); // Pin or unpin a message
+router.post('/:msgId/forward', ctrl.forwardMessage); // Forward a message to another chat
+router.post('/:msgId/retry-preview', ctrl.retryPreview);
+
+module.exports = router;

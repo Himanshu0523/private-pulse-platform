@@ -1,12 +1,17 @@
 import React from 'react';
 import { useWorkspace } from './WorkspaceContext';
 import { NavLink } from 'react-router-dom';
+import { Spinner } from '@/components/ui/Spinner';
 
 const WorkspaceSidebar = () => {
   const { workspace, workspaces, switchWorkspace, loading } = useWorkspace();
 
   if (loading) {
-    return <div className="w-64 bg-gray-900 text-white p-4 flex flex-col h-full animate-pulse">Loading...</div>;
+    return (
+      <div className="w-64 bg-gray-900 text-white p-4 flex flex-col justify-center items-center h-full">
+        <Spinner center />
+      </div>
+    );
   }
 
   if (!workspace) {

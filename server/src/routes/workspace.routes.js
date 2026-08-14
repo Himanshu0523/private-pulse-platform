@@ -6,6 +6,7 @@ const requireRole = require('../middleware/permission.middleware');
 const workspaceService = require('../services/workspace.service');
 const inviteService = require('../services/invite.service');
 const WorkspaceMember = require('../models/WorkspaceMember');
+const { blindSearch } = require('../controllers/search.controller');
 
 // All routes require authentication
 router.use(authMiddleware);
@@ -140,5 +141,11 @@ router.post('/invites/accept', async (req, res, next) => {
     next(err);
   }
 });
+
+// --- Blind Index Search ---
+// POST /api/workspaces/:workspaceId/search
+// Zero-knowledge: server only receives a 256-bit blind hash token, never raw text.
+// Membership check is performed inside blindSearch controller.
+router.post('/:workspaceId/search', blindSearch);
 
 module.exports = router;

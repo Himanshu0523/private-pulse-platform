@@ -1,5 +1,10 @@
 import apiClient from '@/services/axios';
 
+export const createGroup = async ({ groupName, participantIds }) => {
+  const { data } = await apiClient.post('/groups', { groupName, participantIds });
+  return data;
+};
+
 export const getGroupDetails = async (conversationId) => {
   const { data } = await apiClient.get(`/groups/${conversationId}/members`);
   return data.members || data;

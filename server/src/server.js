@@ -4,6 +4,7 @@ const { Server } = require("socket.io");
 const express = require("express");
 const mongoose = require("mongoose");
 const { startMessageQueueWorker } = require("./jobs/messageQueue.job");
+const { startMessageBufferWorker } = require("./jobs/messageBuffer.job");
 
 const app = require("./app");
 const connectDB = require("./config/db");
@@ -34,6 +35,12 @@ const allowedOrigins = [
 ].filter(Boolean);
 
 const io = new Server(server, {
+  connectionStateRecovery: {
+    // 3-minute in-memory buffer of room events for state recovery
+    maxDisconnectionDuration: 3 * 60 * 1000,
+    // Fast-Path: skip middlewares upon instant session recovery handshake
+    skipMiddlewares: true,
+  },
   cors: {
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
@@ -68,7 +75,7 @@ const { createAdapter } = require("@socket.io/redis-adapter");
 const { getPubClient, getSubClient } = require("./config/redis");
 io.adapter(createAdapter(getPubClient(), getSubClient()));
 
-// Socket Authentication 
+// Fast-Path Socket Authentication 
 io.use(async (socket, next) => {
   try {
     const token =
@@ -80,14 +87,19 @@ io.use(async (socket, next) => {
     }
 
     const decoded = jwtUtils.verifyAccessToken(token);
-    const user = await User.findById(decoded.id).select("-password");
+    // Fast-Path: Assign socket.userId immediately from JWT payload
+    socket.userId = decoded.id.toString();
 
-    if (!user) {
-      return next(new Error("User not found"));
+    // Async DB user populate with non-blocking fallback
+    try {
+      const user = await User.findById(decoded.id).select("-password");
+      if (user) {
+        socket.user = user;
+      }
+    } catch (dbErr) {
+      console.warn("[Socket Auth] Fast-path DB query fallback:", dbErr.message);
     }
 
-    socket.user = user;
-    socket.userId = user._id.toString();
     next();
   } catch (err) {
     next(new Error("Invalid token"));
@@ -153,6 +165,7 @@ async function startServer() {
   try {
     server.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
+      startMessageBufferWorker(3000);
     });
   } catch (error) {
     console.error("Failed to start server:", error);
@@ -163,8 +176,18 @@ async function startServer() {
 startServer();
 
 // Graceful Shutdown Handler
+const { stopMessageBufferWorker } = require("./jobs/messageBuffer.job");
+const { flushMessageBuffer } = require("./services/messageBuffer.service");
+
 const gracefulShutdown = async (signal) => {
   console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+  stopMessageBufferWorker();
+  try {
+    const flushed = await flushMessageBuffer();
+    if (flushed > 0) console.log(`[Shutdown] Flushed ${flushed} buffered message(s) to MongoDB`);
+  } catch (e) {
+    console.error("[Shutdown] Error flushing buffer:", e);
+  }
 
   // 1. Stop accepting new HTTP requests
   server.close(async () => {

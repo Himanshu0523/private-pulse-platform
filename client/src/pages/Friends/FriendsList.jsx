@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/context/ToastContext";
 
+import { Spinner } from "@/components/ui/Spinner";
+
 export default function FriendsListPage() {
   const { data: friends, isLoading } = useFriends();
   const queryClient = useQueryClient();
@@ -23,7 +25,7 @@ export default function FriendsListPage() {
       showToast(error.response?.data?.message || "Remove failed", "error"),
   });
 
-  if (isLoading) return <div>Loading...</div>;
+  if (isLoading) return <Spinner center />;
 
   return (
     <div>

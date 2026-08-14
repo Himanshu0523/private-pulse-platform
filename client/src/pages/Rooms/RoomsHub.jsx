@@ -223,7 +223,7 @@ export default function RoomsHub() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-6 space-y-8">
+    <div className="h-full w-full flex-1 min-h-0 bg-[#0b141a] overflow-hidden text-[#e9edef]">
       {/* Header Banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 p-8 text-white shadow-xl">
         <div className="relative z-10 max-w-2xl space-y-3">

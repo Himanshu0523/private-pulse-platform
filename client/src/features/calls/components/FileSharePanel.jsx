@@ -2,6 +2,7 @@ import { X, FileIcon, Download } from 'lucide-react'
 import { useCallStore } from '../store/callStore'
 import { useSocket } from '@/hooks/useSocket'
 import FileUpload from '@/features/files/components/FileUpload'
+import EVENTS from '@/constants/socketEvents'
 
 export default function FileSharePanel({ onClose }) {
   const activeCall = useCallStore((s) => s.activeCall)
@@ -52,7 +53,7 @@ export default function FileSharePanel({ onClose }) {
           conversationId={activeCall?.conversationId} 
           onSuccess={(file) => {
             addSharedFile(file)
-            socket?.emit('call:file:share', { callId: activeCall?.callId, file })
+            socket?.emit(EVENTS.CALL_FILE_SHARE, { callId: activeCall?.callId, file })
           }}
         />
       </div>

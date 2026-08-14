@@ -8,3 +8,19 @@ export {
   getStoredPublicKey,
   hasStoredKeys,
 } from './keyManager';
+
+// Blind indexing — zero-knowledge search pipeline
+export {
+  normalizeText,
+  importHmacKey,
+  computeBlindHash,
+  buildBlindIndexes,
+  hashSearchTerm,
+} from './blindIndex';
+
+// Workspace search salt management (IndexedDB)
+export {
+  getOrCreateWorkspaceHmacKey,
+  clearWorkspaceSalt,
+} from './workspaceSearchSalt';
+

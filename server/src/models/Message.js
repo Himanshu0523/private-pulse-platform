@@ -10,7 +10,20 @@ const messageSchema = new mongoose.Schema(
     sender: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      required: false,
+    },
+    senderType: {
+      type: String,
+      enum: ["USER", "AI_COPILOT", "SYSTEM"],
+      default: "USER",
+    },
+    aiCopilotMeta: {
+      promptTokens: { type: Number, default: 0 },
+      completionTokens: { type: Number, default: 0 },
+      maskedPiiCount: { type: Number, default: 0 },
+      modelUsed: { type: String, default: "" },
+      requestId: { type: String, default: "" },
+      isAiGenerated: { type: Boolean, default: false },
     },
     type: {
       type: String,
@@ -123,6 +136,15 @@ const messageSchema = new mongoose.Schema(
       ref: 'Workspace',
       default: null,
     },
+
+    // Blind Search Index — HMAC-SHA-256 hashes of normalized message tokens.
+    // Generated entirely client-side; the server never sees raw text.
+    // Each element is a 64-char hex string (256-bit hash output).
+    blindIndexes: {
+      type: [String],
+      default: [],
+      index: false, // handled via compound index below
+    },
   },
   { timestamps: true },
 );
@@ -132,5 +154,7 @@ messageSchema.index({ conversation: 1, createdAt: -1});
 messageSchema.index({ threadRoot: 1 , createdAt: 1});
 // quickly find root messages (isThreadReply = false) with active thread, sorted by most recent reply.
 messageSchema.index({ conversation: 1, isThreadReply: 1, lastReplyAt: -1});
+// Multi-tenant blind search: fast O(log N) lookup by workspace + blind hash token
+messageSchema.index({ workspace: 1, blindIndexes: 1 });
 
 module.exports = mongoose.model("Message", messageSchema);

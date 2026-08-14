@@ -99,6 +99,21 @@ exports.updateAdminRole = async (req, res) => {
 exports.getGroupMembers = async (req, res) => {
   try {
     const conv = await Conversation.findById(req.params.conversationId).populate('participants.user', 'displayName avatar');
-    res.json(conv.participants);
+    if (!conv) {
+      return res.status(404).json({ message: 'Group conversation not found' });
+    }
+    const members = conv.participants
+      .filter(p => p.user)
+      .map(p => {
+        const u = p.user;
+        const isAdmin = conv.groupAdmins && conv.groupAdmins.some(adminId => adminId.toString() === u._id.toString());
+        return {
+          userId: u._id,
+          displayName: u.displayName,
+          avatar: u.avatar || null,
+          role: isAdmin ? 'admin' : 'member'
+        };
+      });
+    res.json(members);
   } catch (err) { res.status(500).json({ message: err.message }); }
 };

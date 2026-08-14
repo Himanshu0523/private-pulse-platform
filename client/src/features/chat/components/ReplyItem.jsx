@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { useAuthStore } from '@/store/authStore';
+import { resolveFileUrl } from '@/utils/resolveFileUrl';
 
 export default function ReplyItem({ reply }) {
   const user = useAuthStore((s) => s.user);
@@ -31,7 +32,7 @@ export default function ReplyItem({ reply }) {
         <p className="text-sm whitespace-pre-wrap break-words">{reply.text}</p>
         {reply.fileUrl && (
           <div className="mt-1 text-xs underline">
-            <a href={reply.fileUrl} target="_blank" rel="noopener noreferrer">
+            <a href={resolveFileUrl(reply.fileUrl)} target="_blank" rel="noopener noreferrer">
               📎 {reply.fileMeta?.originalName || 'Attachment'}
             </a>
           </div>

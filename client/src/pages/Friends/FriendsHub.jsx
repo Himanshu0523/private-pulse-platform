@@ -465,7 +465,7 @@ export default function FriendsHubPage() {
   const { data: requests = [] } = useFriendRequestsQuery()
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background font-sans text-text">
+    <div className="relative min-h-full w-full overflow-hidden text-text p-4 sm:p-6 lg:p-8">
 
       {/* Animated background blobs */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
@@ -473,7 +473,7 @@ export default function FriendsHubPage() {
         <div className="absolute -bottom-[100px] -right-[100px] h-[500px] w-[500px] rounded-full bg-blue-500/10 blur-[120px]" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-5xl px-6 py-10">
+      <div className="relative z-10 mx-auto max-w-5xl">
 
         {/* Header */}
         <div className="mb-10">

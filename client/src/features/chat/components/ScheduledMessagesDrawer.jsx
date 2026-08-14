@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { getScheduledMessages } from '../api/scheduledMessagesApi';
 import ScheduledMessageItem from './ScheduledMessageItem';
+import { Spinner } from '@/components/ui/Spinner';
 
 export default function ScheduledMessagesDrawer({ isOpen, onClose, onEdit }) {
   const [messages, setMessages] = useState([]);
@@ -32,9 +33,7 @@ export default function ScheduledMessagesDrawer({ isOpen, onClose, onEdit }) {
         </button>
       </div>
       <div className="flex-1 overflow-y-auto">
-        {loading && (
-          <div className="p-4 text-center text-gray-500">Loading...</div>
-        )}
+        {loading && <Spinner center />}
         {!loading && messages.length === 0 && (
           <div className="p-4 text-center text-gray-400">No scheduled messages</div>
         )}

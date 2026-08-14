@@ -44,17 +44,39 @@ export const useCallStore = create((set) => ({
   setLocalStream: (stream) => set({ localStream: stream }),
 
   addRemoteStream: (producerId, stream, isScreen = false, socketId = null, userId = null, user = null, consumerId = null) =>
-    set((state) => ({
-      remoteStreams: {
-        ...state.remoteStreams,
-        [producerId]: { stream, isScreen, socketId, userId, user, consumerId },
-      },
-    })),
+    set((state) => {
+      const newStreams = { ...state.remoteStreams }
+      
+      if (isScreen) {
+        newStreams[producerId] = { stream, isScreen, socketId, userId, user, consumerId }
+      } else {
+        // Group camera/mic streams by socketId (or userId)
+        const key = socketId || userId || producerId
+        if (newStreams[key] && !newStreams[key].isScreen) {
+          const existingStream = newStreams[key].stream
+          stream.getTracks().forEach((track) => {
+            if (!existingStream.getTracks().some((t) => t.id === track.id)) {
+              existingStream.addTrack(track)
+            }
+          })
+          newStreams[key] = { ...newStreams[key], stream: existingStream }
+        } else {
+          newStreams[key] = { stream, isScreen: false, socketId, userId, user, consumerId }
+        }
+      }
+
+      return { remoteStreams: newStreams }
+    }),
 
   removeRemoteStream: (producerId) =>
     set((state) => {
       const streams = { ...state.remoteStreams }
       delete streams[producerId]
+      for (const [key, data] of Object.entries(streams)) {
+        if (data.consumerId === producerId || key === producerId) {
+          delete streams[key]
+        }
+      }
       return { remoteStreams: streams }
     }),
 

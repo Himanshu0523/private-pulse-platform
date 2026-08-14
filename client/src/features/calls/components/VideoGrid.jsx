@@ -14,6 +14,9 @@ const RemoteParticipant = ({ data, isMainScreen = false }) => {
       if (videoRef.current.srcObject !== data.stream) {
         videoRef.current.srcObject = data.stream
       }
+      videoRef.current.play().catch((err) => {
+        console.warn('Autoplay prevented or video play error:', err)
+      })
     }
   }, [data?.stream])
 

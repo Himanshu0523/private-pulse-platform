@@ -1,7 +1,10 @@
+const mongoose = require('mongoose');
 const Message = require('../models/Message');
 const Conversation = require('../models/Conversation');
 const User = require('../models/User');
 const notificationService = require('../services/notification.service');
+const messageBufferService = require('../services/messageBuffer.service');
+const { redis } = require('../utils/redis');
 const { validateEncryptedPayloadObject } = require('../middleware/e2e.middleware');
 const { extractUrls } = require('../utils/urlExtractor');
 const { linkPreviewQueue } = require('../queues/linkPreview.queue');
@@ -58,6 +61,7 @@ const setupChatSocket = async (io, socket) => {
     replyTo,
     preview,
     tempId,        // Client-generated temp ID for optimistic UI reconciliation
+    clientMessageId, // Client-generated UUIDv4 for deduplication gate
     // E2EE fields
     isEncrypted,
     ciphertext,
@@ -69,6 +73,20 @@ const setupChatSocket = async (io, socket) => {
     senderPublicKeyJwk 
   }) => {
     try {
+      const dedupId = clientMessageId || tempId;
+      if (dedupId) {
+        try {
+          const isNew = await redis.set(`msg:id:${dedupId}`, '1', 'EX', 60, 'NX');
+          if (!isNew) {
+            console.warn(`[Deduplication Gate] Duplicate socket message discarded: ${dedupId}`);
+            socket.emit('messageSent', { tempId: tempId || null, clientMessageId: dedupId, status: 'duplicate_acknowledged' });
+            return;
+          }
+        } catch (dedupErr) {
+          console.error('[Deduplication Gate] Redis check failed:', dedupErr.message);
+        }
+      }
+
       const messageText = msgText || content || '';
 
       const conversation = await Conversation.findById(conversationId);
@@ -77,14 +95,16 @@ const setupChatSocket = async (io, socket) => {
         return;
       }
 
+      const isEnc = isEncrypted === true || isEncrypted === 'true';
+
       // If the conversation requires encryption, the client MUST send encrypted data
-      if (conversation.isEncrypted && !isEncrypted) {
+      if (conversation.isEncrypted && !isEnc) {
         socket.emit('chat:error', { message: 'This conversation requires end-to-end encryption.' });
         return;
       }
 
       // Validate encrypted payload if present
-      if (isEncrypted) {
+      if (isEnc) {
         validateEncryptedPayloadObject({ 
           isEncrypted, 
           ciphertext, 
@@ -96,12 +116,23 @@ const setupChatSocket = async (io, socket) => {
         });
       }
 
+      const messageId = new mongoose.Types.ObjectId();
+      const senderUser = await User.findById(userId).select('displayName email avatar').lean();
+
       const messageData = {
+        _id: messageId,
         conversation: conversationId,
-        sender: userId,
+        sender: senderUser ? {
+          _id: userId.toString(),
+          displayName: senderUser.displayName || '',
+          email: senderUser.email || '',
+          avatar: senderUser.avatar || '',
+        } : { _id: userId.toString(), displayName: '', email: '', avatar: '' },
         type: 'text',
         replyTo: replyTo || null,
         isEncrypted: !!isEncrypted,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
 
       if (isEncrypted) {
@@ -120,8 +151,7 @@ const setupChatSocket = async (io, socket) => {
         if (preview) messageData.preview = preview;
       }
 
-      const message = await Message.create(messageData);
-      await message.populate('sender', 'displayName email avatar');
+      const message = await messageBufferService.pushMessageToBuffer(messageData);
 
       // *** URL PREVIEW DETECTION ***
       if (!isEncrypted && messageText) {

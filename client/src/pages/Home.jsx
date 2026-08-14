@@ -394,7 +394,7 @@ export default function HomePage() {
 
       <PulseDivider />
 
-      <section className="bg-surface2/50 dark:bg-surface2/30 border-t border-border/50 py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8">
+      <section className={`p-15 sm:p-10 lg:p-16`}>
         <div className="mx-auto max-w-3xl">
           <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-center text-slate-900 dark:text-slate-100">
             Frequently asked questions

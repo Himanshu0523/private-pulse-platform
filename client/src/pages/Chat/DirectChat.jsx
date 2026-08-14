@@ -277,6 +277,7 @@ import {
 import { useCall } from "@/features/calls/hooks/useCall";
 import Spinner from "@/components/ui/Spinner";
 import { getConversationById, deleteConversation } from "@/features/chat/api/conversations";
+import ChatMoreMenu from "@/features/chat/components/ChatMoreMenu";
 import { useEncryptionContext } from "@/context/EncryptionContext";
 import { useDecryptedMessage } from "@/features/chat/hooks/useDecryptedMessage";
 import { useChatStore } from "@/features/chat/store/chatStore";
@@ -288,6 +289,8 @@ import ScheduledBadge from "@/features/chat/components/ScheduledBadge";
 import { useScheduledMessages } from "@/features/chat/hooks/useScheduledMessages";
 import PreviewCard from "@/features/chat/components/URLPreview/PreviewCard";
 import apiClient from "@/services/axios";
+import { resolveFileUrl } from "@/utils/resolveFileUrl";
+import { Sparkles, ShieldCheck } from "lucide-react";
 
 const DecryptedText = memo(({ msg, otherParticipantId }) => {
   const decrypted = useDecryptedMessage(msg, otherParticipantId);
@@ -416,7 +419,7 @@ export default function DirectChatPage() {
   return (
     <div className="flex flex-col h-full bg-background relative">
       {/* Header - Matches Image Layout Exactly */}
-      <div className="px-4 md:px-6 py-4 border-b border-border flex items-center justify-between bg-surface shrink-0">
+      <div className="px-4 md:px-6 py-4 border-b border-border flex items-center justify-between bg-surface shrink-0 z-20 shadow-sm">
         <div className="flex items-center gap-3 md:gap-4">
           <button 
             onClick={() => navigate('/chat')} 
@@ -445,17 +448,15 @@ export default function DirectChatPage() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 md:gap-3">
           <ScheduledBadge onClick={() => setShowScheduledDrawer(true)} />
-          <button className="p-2 rounded-full hover:bg-surface2 text-muted transition-colors">
-            <ArrowDownTrayIcon className="h-5 w-5" />
-          </button>
-          <button className="p-2 rounded-full hover:bg-surface2 text-muted transition-colors">
-            <PlusIcon className="h-5 w-5" />
-          </button>
-          <button className="p-2 rounded-full hover:bg-surface2 text-muted transition-colors">
-            <EllipsisHorizontalIcon className="h-5 w-5" />
-          </button>
+          <ChatMoreMenu 
+            conversation={conversation}
+            recipientUser={recipientUser}
+            currentUserId={currentUserId}
+            onUpdateConversation={(updated) => setConversation(updated)}
+            onClearMessages={() => window.location.reload()}
+          />
         </div>
       </div>
 
@@ -472,13 +473,29 @@ export default function DirectChatPage() {
         {messages.map((msg) => {
           const senderId = String(msg.sender?._id || msg.sender);
           const myId = String(currentUserId);
-          const isMine = senderId === myId;
+          const isAi = msg.senderType === 'AI_COPILOT' || msg.aiCopilotMeta?.isAiGenerated;
+          const isSystem = msg.senderType === 'SYSTEM';
+          const isMine = !isAi && !isSystem && senderId === myId;
+
+          if (isSystem) {
+            return (
+              <div key={msg._id} className="flex w-full my-2 justify-center">
+                <div className="bg-[#182229] border border-white/10 text-[#8696a0] text-xs px-3 py-1 rounded-full shadow-sm">
+                  {msg.text || msg.content}
+                </div>
+              </div>
+            );
+          }
 
           return (
             <div key={msg._id} className={`flex items-end gap-2 ${isMine ? "justify-end" : "justify-start"}`}>
               {!isMine && (
-                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold flex items-center justify-center text-[10px] shrink-0 mb-1 shadow-sm">
-                  {recipientUser?.avatar ? (
+                <div className={`w-7 h-7 rounded-full text-white font-bold flex items-center justify-center text-[10px] shrink-0 mb-1 shadow-sm ${
+                  isAi ? "bg-gradient-to-tr from-purple-600 to-indigo-600" : "bg-gradient-to-tr from-indigo-500 to-purple-600"
+                }`}>
+                  {isAi ? (
+                    <Sparkles className="w-3.5 h-3.5 text-purple-200 animate-pulse" />
+                  ) : recipientUser?.avatar ? (
                     <img src={recipientUser.avatar} alt="" className="w-full h-full rounded-full object-cover" />
                   ) : (
                     (chatTitle[0] || 'C').toUpperCase()
@@ -489,9 +506,32 @@ export default function DirectChatPage() {
               <div className={`max-w-[75%] relative group transition-all duration-200
                 ${isMine 
                   ? "bg-primary text-white rounded-2xl rounded-tr-xs px-4 py-2.5 shadow-sm"
-                  : "bg-surface border border-border text-text rounded-2xl rounded-tl-xs px-4 py-2.5 shadow-sm"
+                  : isAi
+                    ? "bg-gradient-to-br from-[#1e1b4b] via-[#2e1065] to-[#1e1b4b] text-[#f3e8ff] border border-purple-500/30 rounded-2xl rounded-tl-xs px-4 py-2.5 shadow-lg"
+                    : "bg-surface border border-border text-text rounded-2xl rounded-tl-xs px-4 py-2.5 shadow-sm"
                 }`}
               >
+                {/* AI Copilot Badge */}
+                {isAi && (
+                  <div className="flex items-center justify-between gap-2 border-b border-purple-500/20 pb-1.5 mb-1.5">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-purple-300">
+                      <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                      <span>AI Copilot</span>
+                      {msg.aiCopilotMeta?.modelUsed && (
+                        <span className="text-[10px] text-purple-400/70 font-mono font-normal">
+                          ({msg.aiCopilotMeta.modelUsed})
+                        </span>
+                      )}
+                    </div>
+                    {msg.aiCopilotMeta?.maskedPiiCount > 0 && (
+                      <div className="flex items-center gap-1 text-[10px] text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-500/30">
+                        <ShieldCheck className="w-3 h-3" />
+                        <span>{msg.aiCopilotMeta.maskedPiiCount} PII Masked</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Message Options */}
                 {!msg.isDeleted && (
                   <div className={`absolute top-2 ${isMine ? "-left-10 flex-row-reverse" : "-right-10"} opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center gap-1`}>
@@ -510,18 +550,18 @@ export default function DirectChatPage() {
                 ) : msg.type === "text" || !msg.type ? (
                   <DecryptedText msg={msg} otherParticipantId={recipientId} />
                 ) : msg.type === "image" ? (
-                  <img src={msg.fileUrl} alt="shared" className="max-w-full rounded shadow-sm" />
+                  <img src={resolveFileUrl(msg.fileUrl)} alt="shared" className="max-w-full rounded shadow-sm" />
                 ) : msg.type === "video" ? (
-                  <video src={msg.fileUrl} controls className="max-w-full rounded shadow-sm" />
+                  <video src={resolveFileUrl(msg.fileUrl)} controls className="max-w-full rounded shadow-sm" />
                 ) : msg.type === "file" ? (
-                  <a href={msg.fileUrl} download className="text-primary hover:underline flex items-center gap-1">
+                  <a href={resolveFileUrl(msg.fileUrl)} download className="text-primary hover:underline flex items-center gap-1">
                     📂 {msg.fileMeta?.originalName || "Download File"}
                   </a>
                 ) : (
                   <DecryptedText msg={msg} otherParticipantId={recipientId} />
                 )}
 
-                {/* Your existing PreviewCard will correctly render the large grey video/link box */}
+                {/* Preview Card */}
                 {!msg.isDeleted && <PreviewCard message={msg} />}
 
                 <div className="flex justify-between items-center gap-3 text-[10px] mt-2 pt-1 border-t border-white/10 opacity-70">
@@ -542,7 +582,7 @@ export default function DirectChatPage() {
       </div>
 
       {/* Input Form - Matches Image Layout Exactly */}
-      <form onSubmit={handleSubmit} className="px-6 py-4 border-t border-border bg-surface shrink-0">
+      <form onSubmit={handleSubmit} className="px-4 md:px-6 py-4 border-t border-border bg-surface shrink-0 z-20">
         <div className="flex items-center gap-3 bg-background rounded-full px-4 py-2.5 border border-border">
           <label className="cursor-pointer text-muted hover:text-text transition-colors">
             <input type="file" className="hidden" onChange={(e) => setFile(e.target.files[0])} />

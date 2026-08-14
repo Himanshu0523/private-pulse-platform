@@ -159,7 +159,7 @@ export default function CallsHub() {
   };
 
   return (
-    <div className="relative flex h-full gap-6 overflow-hidden">
+    <div className="relative flex h-full w-full gap-6 overflow-hidden p-4 sm:p-6 lg:p-8">
 
       {/* ── Left: Friends dial pad ── */}
       <div className="flex w-full flex-col gap-4 lg:w-[55%]">
