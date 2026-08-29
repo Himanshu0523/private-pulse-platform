@@ -89,6 +89,7 @@ app.use(cookieParser());
 app.use(morgan("dev"));
 
 app.use('/', healthRoutes);
+app.use('/api', healthRoutes);
 app.get('/metrics', metricsHandler);
 
 app.use("/api/auth", authRoutes);

@@ -71,3 +71,12 @@
     transform: translateX(100%);
   }
 }
+
+@keyframes backgroundScroll {
+  0% { background-position: 0 0; }
+  100% { background-position: 60px 60px; }
+}
+
+.animate-bg-scroll {
+  animation: backgroundScroll 25s linear infinite;
+}
