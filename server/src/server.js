@@ -61,19 +61,28 @@ const io = new Server(server, {
 const { setIO } = require("./socket");
 setIO(io);
 
-// Start Link Preview Worker
-require("./worker/linkPreview.worker");
+// Start Link Preview Worker (Requires Redis)
+if (process.env.DISABLE_REDIS !== "true") {
+  require("./worker/linkPreview.worker");
+} else {
+  console.warn("⚠️ Redis is disabled: Link Preview Worker skipped.");
+}
 
 app.set("io", io);
 
 // Database & Redis 
 connectDB();
-initRedis();
 
-// Integrate Redis Adapter for Socket.IO horizontal scaling
-const { createAdapter } = require("@socket.io/redis-adapter");
-const { getPubClient, getSubClient } = require("./config/redis");
-io.adapter(createAdapter(getPubClient(), getSubClient()));
+if (process.env.DISABLE_REDIS !== "true") {
+  initRedis();
+  
+  // Integrate Redis Adapter for Socket.IO horizontal scaling
+  const { createAdapter } = require("@socket.io/redis-adapter");
+  const { getPubClient, getSubClient } = require("./config/redis");
+  io.adapter(createAdapter(getPubClient(), getSubClient()));
+} else {
+  console.warn("⚠️ Redis is disabled: Socket.IO running in single-node mode.");
+}
 
 // Fast-Path Socket Authentication 
 io.use(async (socket, next) => {
