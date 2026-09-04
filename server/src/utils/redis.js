@@ -6,16 +6,22 @@ const redisUrl = process.env.REDIS_URL || `redis://${process.env.REDIS_PASSWORD 
 let redis;
 
 if (process.env.DISABLE_REDIS === 'true') {
-  // Dummy mock to prevent app crashes when it tries to use caching
-  redis = {
-    get: async () => null,
-    set: async () => null,
-    setex: async () => null,
-    del: async () => null,
-    on: () => {},
-    quit: async () => {},
-    eval: async () => null,
-  };
+  const dummyFn = async () => null;
+  redis = new Proxy({}, {
+    get: function(target, prop) {
+      if (prop === 'pipeline' || prop === 'multi') {
+        return () => new Proxy({}, {
+          get: (t, p) => (p === 'exec' ? async () => [] : () => t)
+        });
+      }
+      if (prop === 'scan') return async () => ['0', []];
+      if (prop === 'hgetall') return async () => ({});
+      if (prop === 'lrange') return async () => [];
+      if (prop === 'lpop') return async () => [];
+      if (prop === 'on' || prop === 'defineCommand') return () => {};
+      return dummyFn;
+    }
+  });
 } else {
   redis = new Redis(redisUrl, {
     maxRetriesPerRequest: null,
