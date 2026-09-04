@@ -10,13 +10,16 @@ import {
   SparklesIcon,
   XMarkIcon,
   CheckIcon,
-  CommandLineIcon
+  CommandLineIcon,
+  FolderIcon
 } from '@heroicons/react/24/outline';
+import { useNavigate } from 'react-router-dom';
 import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
 import { updateConversationSettings, clearChatHistory, deleteConversation, exportChatHistory } from '@/features/chat/api/conversations';
 import ChatSummaryModal from './ChatSummaryModal';
 
 export default function ChatMoreMenu({ conversation, recipientUser, currentUserId, onUpdateConversation, onClearMessages }) {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
   const [showDisappearingModal, setShowDisappearingModal] = useState(false);
@@ -123,6 +126,14 @@ export default function ChatMoreMenu({ conversation, recipientUser, currentUserI
           >
             <UserIcon className="w-4 h-4 text-muted" />
             <span>Contact Info</span>
+          </button>
+
+          <button
+            onClick={() => { navigate(`/chat/${conversation._id}/files`); setIsOpen(false); }}
+            className="w-full px-4 py-2.5 flex items-center gap-3 text-left hover:bg-surface2 dark:hover:bg-gray-700/60 text-text"
+          >
+            <FolderIcon className="w-4 h-4 text-muted" />
+            <span>View Shared Files</span>
           </button>
 
           <button

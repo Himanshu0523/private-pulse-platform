@@ -29,9 +29,19 @@ export const deleteFile = async (fileId) => {
   return data
 }
 
-// Helper URLs for preview & download
+// Helper URLs & API calls for preview & download
+export const fetchFilePreviewUrl = async (fileId) => {
+  const { data } = await apiClient.get(`/files/${fileId}/preview-url`)
+  return data.previewUrl
+}
+
+export const fetchFileDownloadUrl = async (fileId) => {
+  const { data } = await apiClient.get(`/files/${fileId}/download-url`)
+  return data.downloadUrl
+}
+
 export const getFilePreviewUrl = (fileId) =>
-  `${apiClient.defaults.baseURL}/files/${fileId}/preview`
+  `${apiClient.defaults.baseURL || '/api'}/files/${fileId}/preview-url`
 
 export const getFileDownloadUrl = (fileId) =>
-  `${apiClient.defaults.baseURL}/files/${fileId}/download`
+  `${apiClient.defaults.baseURL || '/api'}/files/${fileId}/download-url`

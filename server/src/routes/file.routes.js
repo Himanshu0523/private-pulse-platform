@@ -3,7 +3,12 @@ const router = express.Router();
 const authMiddleware = require('../middleware/auth.middleware');
 const fileController = require('../controllers/file.controller');
 
+const chatUpload = require('../middleware/chatUpload.middleware');
+
 router.use(authMiddleware);
+
+// Direct upload
+router.post('/upload', chatUpload.single('file'), fileController.uploadFile);
 
 // New upload flow: get URL, then confirm after upload
 router.post('/upload-url', fileController.getUploadUrl);

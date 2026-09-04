@@ -1,16 +1,21 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useSendMessage } from '@/features/chat/hooks/useSendMessage';
 import { useTyping } from '@/features/chat/hooks/useTyping';
 import { useEncryptionContext } from '@/context/EncryptionContext';
 import { useAuthStore } from '@/store/authStore';
+import { uploadFile } from '@/features/files/api/files';
 import SmartCompose from './SmartCompose';
 import VoiceRecorder from './VoiceRecorder';
 import CreatePollModal from './CreatePollModal';
-import { BarChart3, SendHorizontal, Lock } from 'lucide-react';
+import { BarChart3, SendHorizontal, Paperclip, X, FileText, Loader2 } from 'lucide-react';
 
 export default function SendMessageForm({ conversationId, conversation }) {
   const [content, setContent] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [isUploading, setIsUploading] = useState(false);
   const [showPollModal, setShowPollModal] = useState(false);
+  const fileInputRef = useRef(null);
+
   const sendMessage = useSendMessage(conversationId);
   const handleTyping = useTyping(conversationId);
   const { encryptFor, ready: encryptionReady } = useEncryptionContext();
@@ -19,7 +24,7 @@ export default function SendMessageForm({ conversationId, conversation }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!content.trim()) return;
+    if (!content.trim() && !selectedFile) return;
 
     const isEncrypted = conversation?.isEncrypted;
 
@@ -54,67 +59,136 @@ export default function SendMessageForm({ conversationId, conversation }) {
         return;
       }
     } else {
-      sendMessage(content);
+      if (selectedFile) {
+        setIsUploading(true);
+        try {
+          const res = await uploadFile({ file: selectedFile, conversationId });
+          const fileData = res.data?.file || res.data;
+          const fileUrl = res.data?.url || fileData?.r2Key;
+
+          sendMessage({
+            text: content.trim(),
+            type: selectedFile.type?.startsWith('image/') ? 'image' : selectedFile.type?.startsWith('video/') ? 'video' : 'file',
+            fileUrl,
+            fileMeta: {
+              originalName: selectedFile.name,
+              size: selectedFile.size,
+              mimeType: selectedFile.type,
+            },
+          });
+        } catch (err) {
+          console.error('File upload failed:', err);
+        } finally {
+          setIsUploading(false);
+          setSelectedFile(null);
+        }
+      } else {
+        sendMessage(content);
+      }
     }
 
     setContent('');
+    setSelectedFile(null);
   };
 
   return (
     <>
       <form
         onSubmit={handleSubmit}
-        className="p-3 bg-surface/80 dark:bg-surface/90 backdrop-blur-md border-t border-border/80 flex items-center gap-2 transition-all duration-200"
+        className="p-3 bg-surface/80 dark:bg-surface/90 backdrop-blur-md border-t border-border/80 flex flex-col gap-2 transition-all duration-200"
       >
-        <div className="relative flex-1 flex items-center">
-          <input
-            type="text"
-            value={content}
-            onChange={(e) => {
-              setContent(e.target.value);
-              handleTyping();
-            }}
-            placeholder={conversation?.isEncrypted ? '🔒 End-to-end encrypted message...' : 'Type a message...'}
-            className="w-full bg-surface2/60 dark:bg-surface2/70 border border-border/80 rounded-2xl px-4 py-2.5 text-sm text-text placeholder:text-muted/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 shadow-inner"
-          />
-
-          {/* AI Smart Compose Button floating inside/beside input */}
-          <div className="absolute right-2 flex items-center gap-1">
-            <SmartCompose
-              message={content}
-              onInsert={(text) => setContent(text)}
-            />
-          </div>
-        </div>
-
-        {/* Action Buttons Toolbar */}
-        <div className="flex items-center gap-1">
-          {/* Voice Recorder Button */}
-          {!conversation?.isEncrypted && (
-            <VoiceRecorder conversationId={conversationId} />
-          )}
-
-          {/* Poll Button */}
-          {!conversation?.isEncrypted && (
+        {/* Selected File Chip */}
+        {selectedFile && (
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-primary/10 border border-primary/30 rounded-xl text-xs text-primary font-medium w-fit max-w-full">
+            <div className="flex items-center gap-1.5 truncate">
+              <FileText className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{selectedFile.name}</span>
+              <span className="opacity-75 font-mono">({(selectedFile.size / 1024).toFixed(1)} KB)</span>
+            </div>
             <button
               type="button"
-              onClick={() => setShowPollModal(true)}
-              title="Create a Poll or Survey"
-              className="p-2.5 rounded-xl text-muted hover:text-indigo-400 hover:bg-indigo-500/15 border border-transparent hover:border-indigo-500/30 transition-all duration-200 active:scale-95 group relative"
+              onClick={() => setSelectedFile(null)}
+              className="p-0.5 hover:bg-primary/20 rounded-full transition-colors shrink-0"
             >
-              <BarChart3 className="w-4 h-4 transition-transform group-hover:scale-110" />
+              <X className="w-3.5 h-3.5" />
             </button>
-          )}
+          </div>
+        )}
 
-          {/* Send Button */}
+        <div className="flex items-center gap-2">
+          {/* File Attachment Button */}
           <button
-            type="submit"
-            disabled={!content.trim()}
-            className="p-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-medium transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 flex items-center justify-center shrink-0"
-            title="Send Message"
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Attach a file"
+            className="p-2.5 rounded-xl text-muted hover:text-primary hover:bg-primary/10 transition-all duration-200 shrink-0"
           >
-            <SendHorizontal className="w-4 h-4" />
+            <Paperclip className="w-4 h-4" />
           </button>
+
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={(e) => {
+              if (e.target.files?.[0]) setSelectedFile(e.target.files[0]);
+            }}
+            className="hidden"
+          />
+
+          <div className="relative flex-1 flex items-center">
+            <input
+              type="text"
+              value={content}
+              onChange={(e) => {
+                setContent(e.target.value);
+                handleTyping();
+              }}
+              placeholder={conversation?.isEncrypted ? '🔒 End-to-end encrypted message...' : 'Type a message...'}
+              className="w-full bg-surface2/60 dark:bg-surface2/70 border border-border/80 rounded-2xl px-4 py-2.5 text-sm text-text placeholder:text-muted/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 shadow-inner"
+            />
+
+            {/* AI Smart Compose Button */}
+            <div className="absolute right-2 flex items-center gap-1">
+              <SmartCompose
+                message={content}
+                onInsert={(text) => setContent(text)}
+              />
+            </div>
+          </div>
+
+          {/* Action Buttons Toolbar */}
+          <div className="flex items-center gap-1">
+            {/* Voice Recorder Button */}
+            {!conversation?.isEncrypted && (
+              <VoiceRecorder conversationId={conversationId} />
+            )}
+
+            {/* Poll Button */}
+            {!conversation?.isEncrypted && (
+              <button
+                type="button"
+                onClick={() => setShowPollModal(true)}
+                title="Create a Poll or Survey"
+                className="p-2.5 rounded-xl text-muted hover:text-indigo-400 hover:bg-indigo-500/15 border border-transparent hover:border-indigo-500/30 transition-all duration-200 active:scale-95 group relative"
+              >
+                <BarChart3 className="w-4 h-4 transition-transform group-hover:scale-110" />
+              </button>
+            )}
+
+            {/* Send Button */}
+            <button
+              type="submit"
+              disabled={(!content.trim() && !selectedFile) || isUploading}
+              className="p-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-medium transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 flex items-center justify-center shrink-0"
+              title="Send Message"
+            >
+              {isUploading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <SendHorizontal className="w-4 h-4" />
+              )}
+            </button>
+          </div>
         </div>
       </form>
 

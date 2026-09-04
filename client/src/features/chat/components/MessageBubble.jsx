@@ -2,7 +2,7 @@
 import { useState, useRef } from 'react';
 import { useAuthStore } from '@/store/authStore';
 import { useDecryptedMessage } from '@/features/chat/hooks/useDecryptedMessage';
-import { Check, CheckCheck, Sparkles, Bot, ShieldCheck, Play, Pause, Mic } from 'lucide-react';
+import { Check, CheckCheck, Sparkles, Bot, ShieldCheck, Play, Pause, Mic, FileText, Download, ExternalLink, Image as ImageIcon, Film } from 'lucide-react';
 import PollCard from './PollCard';
 
 export default function MessageBubble({ message }) {
@@ -102,7 +102,7 @@ export default function MessageBubble({ message }) {
             )}
           </div>
         )}
-        {/* Message Content: Voice vs Poll vs Text */}
+        {/* Message Content: Voice vs Poll vs File Attachment vs Text */}
         {message.type === 'voice' && message.fileUrl ? (
           <VoiceMessagePlayer url={message.fileUrl} duration={message.fileMeta?.duration} isOwn={isOwn} />
         ) : message.type === 'poll' || message.poll || message.pollId ? (
@@ -112,9 +112,18 @@ export default function MessageBubble({ message }) {
             initialPoll={typeof message.poll === 'object' ? message.poll : null}
           />
         ) : (
-          /* Main Message Text */
-          <div className="text-[15px] font-normal leading-relaxed break-words whitespace-pre-wrap mb-1">
-            {displayText}
+          <div>
+            {/* File / Media Attachment Card */}
+            {message.fileUrl && (
+              <FileAttachmentCard fileUrl={message.fileUrl} fileMeta={message.fileMeta} isOwn={isOwn} />
+            )}
+
+            {/* Main Message Text */}
+            {displayText && (
+              <div className="text-[15px] font-normal leading-relaxed break-words whitespace-pre-wrap mb-1">
+                {displayText}
+              </div>
+            )}
           </div>
         )}
 
@@ -249,6 +258,71 @@ function VoiceMessagePlayer({ url, duration, isOwn }) {
           <span className="text-[10px] font-mono">{fmt(duration)}</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * FileAttachmentCard — renders images, videos, and generic file attachments nicely.
+ */
+function FileAttachmentCard({ fileUrl, fileMeta = {}, isOwn }) {
+  const mimeType = fileMeta.mimeType || '';
+  const originalName = fileMeta.originalName || fileUrl.split('/').pop() || 'Attachment';
+  const sizeKb = fileMeta.size ? (fileMeta.size / 1024).toFixed(1) + ' KB' : null;
+
+  const isImage = mimeType.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(fileUrl);
+  const isVideo = mimeType.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(fileUrl);
+
+  if (isImage) {
+    return (
+      <div className="my-1.5 overflow-hidden rounded-xl border border-black/10 dark:border-white/10 max-w-sm">
+        <a href={fileUrl} target="_blank" rel="noreferrer" className="block relative group">
+          <img
+            src={fileUrl}
+            alt={originalName}
+            className="max-h-64 w-full object-cover rounded-xl transition-transform duration-200 group-hover:scale-[1.02]"
+          />
+          <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white">
+            <ExternalLink className="w-5 h-5" />
+          </div>
+        </a>
+      </div>
+    );
+  }
+
+  if (isVideo) {
+    return (
+      <div className="my-1.5 overflow-hidden rounded-xl border border-black/10 dark:border-white/10 max-w-sm">
+        <video src={fileUrl} controls className="max-h-64 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  return (
+    <div className={`my-1.5 p-3 rounded-xl border flex items-center justify-between gap-3 ${
+      isOwn
+        ? 'bg-black/10 border-black/10 text-slate-900'
+        : 'bg-white/10 border-white/10 text-white'
+    }`}>
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="p-2 rounded-lg bg-current/10 shrink-0">
+          <FileText className="w-5 h-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold truncate leading-snug">{originalName}</p>
+          {sizeKb && <p className="text-[10px] opacity-70 mt-0.5 font-mono">{sizeKb}</p>}
+        </div>
+      </div>
+      <a
+        href={fileUrl}
+        target="_blank"
+        rel="noreferrer"
+        download={originalName}
+        className="p-1.5 rounded-lg bg-current/15 hover:bg-current/25 transition-colors shrink-0"
+        title="Download file"
+      >
+        <Download className="w-4 h-4" />
+      </a>
     </div>
   );
 }

@@ -3,6 +3,54 @@ const File = require('../models/File');
 const Conversation = require('../models/Conversation');
 const mongoose = require('mongoose');
 
+// POST /api/files/upload (Direct multipart upload)
+exports.uploadFile = async (req, res) => {
+  try {
+    const { conversationId, description } = req.body;
+    const userId = req.user._id;
+
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'No file provided.' });
+    }
+
+    if (!conversationId) {
+      return res.status(400).json({ success: false, message: 'Conversation ID required.' });
+    }
+
+    const conversation = await Conversation.findById(conversationId);
+    if (!conversation || !conversation.participants.some(p => p.user.equals(userId))) {
+      return res.status(403).json({ success: false, message: 'Not authorized.' });
+    }
+
+    const fileDoc = await File.create({
+      originalName: req.file.originalname,
+      mimetype: req.file.mimetype,
+      size: req.file.size || req.file.bytes || 0,
+      r2Key: req.file.path || req.file.filename || `uploads/${Date.now()}-${req.file.originalname}`,
+      uploader: userId,
+      conversation: conversationId,
+      description: description || '',
+      status: 'ready',
+    });
+
+    await fileDoc.populate('uploader', 'displayName email avatar');
+
+    // Notify conversation members via Socket.IO
+    if (req.io) {
+      req.io.to(conversationId.toString()).emit('new-file', { file: fileDoc });
+    }
+
+    res.status(201).json({
+      success: true,
+      file: fileDoc,
+      url: req.file.path || `/uploads/${req.file.filename}`,
+    });
+  } catch (error) {
+    console.error('Direct upload error:', error);
+    res.status(500).json({ success: false, message: 'Internal Server Error.' });
+  }
+};
+
 // POST /api/files/upload-url
 exports.getUploadUrl = async (req, res) => {
   try {
