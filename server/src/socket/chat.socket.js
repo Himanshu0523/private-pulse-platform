@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Message = require('../models/Message');
 const Conversation = require('../models/Conversation');
 const User = require('../models/User');
+const Poll = require('../models/Poll');
 const notificationService = require('../services/notification.service');
 const messageBufferService = require('../services/messageBuffer.service');
 const { redis } = require('../utils/redis');
@@ -58,6 +59,11 @@ const setupChatSocket = async (io, socket) => {
     conversationId, 
     content, 
     text: msgText, 
+    type,
+    poll,
+    pollId,
+    fileUrl,
+    fileMeta,
     replyTo,
     preview,
     tempId,        // Client-generated temp ID for optimistic UI reconciliation
@@ -128,7 +134,10 @@ const setupChatSocket = async (io, socket) => {
           email: senderUser.email || '',
           avatar: senderUser.avatar || '',
         } : { _id: userId.toString(), displayName: '', email: '', avatar: '' },
-        type: 'text',
+        type: type || 'text',
+        poll: poll || pollId || null,
+        fileUrl: fileUrl || null,
+        fileMeta: fileMeta || null,
         replyTo: replyTo || null,
         isEncrypted: !!isEncrypted,
         createdAt: new Date().toISOString(),
@@ -340,6 +349,54 @@ const setupChatSocket = async (io, socket) => {
       }
     } catch (err) {
       console.error('Error during disconnect process:', err);
+    }
+  });
+  // ── POLL: REAL-TIME VOTE 
+  socket.on('poll:vote', async ({ pollId, optionIds }) => {
+    try {
+      const poll = await Poll.findById(pollId);
+      if (!poll || poll.isClosed) return;
+      if (poll.endsAt && new Date() > poll.endsAt) { poll.isClosed = true; await poll.save(); return; }
+
+      // Verify user is a conversation participant
+      const conv = await Conversation.findById(poll.conversation).lean();
+      if (!conv || !conv.participants.some(p => p.user.toString() === userId)) return;
+
+      // Clear this user's previous votes
+      poll.options.forEach(opt => {
+        opt.votes = opt.votes.filter(v => v.toString() !== userId);
+      });
+
+      // Cast new vote(s)
+      const ids = Array.isArray(optionIds) ? optionIds : [optionIds];
+      const toVote = poll.allowMultiple ? ids : [ids[0]];
+      toVote.forEach(optId => {
+        const opt = poll.options.id(optId);
+        if (opt) opt.votes.push(userId);
+      });
+      await poll.save();
+
+      const updated = await Poll.findById(pollId)
+        .populate('creator', 'displayName username avatarUrl')
+        .lean({ virtuals: true });
+
+      // Broadcast live update to the full conversation room
+      io.to(poll.conversation.toString()).emit('poll:updated', updated);
+    } catch (err) {
+      console.error('poll:vote socket error:', err);
+    }
+  });
+
+  socket.on('poll:close', async ({ pollId }) => {
+    try {
+      const poll = await Poll.findById(pollId);
+      if (!poll) return;
+      if (poll.creator.toString() !== userId) return;
+      poll.isClosed = true;
+      await poll.save();
+      io.to(poll.conversation.toString()).emit('poll:updated', { ...poll.toJSON(), isClosed: true });
+    } catch (err) {
+      console.error('poll:close socket error:', err);
     }
   });
 };

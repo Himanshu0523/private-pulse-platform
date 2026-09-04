@@ -9,10 +9,12 @@ import {
   ShieldCheckIcon,
   SparklesIcon,
   XMarkIcon,
-  CheckIcon
+  CheckIcon,
+  CommandLineIcon
 } from '@heroicons/react/24/outline';
 import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
 import { updateConversationSettings, clearChatHistory, deleteConversation, exportChatHistory } from '@/features/chat/api/conversations';
+import ChatSummaryModal from './ChatSummaryModal';
 
 export default function ChatMoreMenu({ conversation, recipientUser, currentUserId, onUpdateConversation, onClearMessages }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -20,6 +22,9 @@ export default function ChatMoreMenu({ conversation, recipientUser, currentUserI
   const [showDisappearingModal, setShowDisappearingModal] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [showSummaryModal, setShowSummaryModal] = useState(false);
+  const [showWebhookModal, setShowWebhookModal] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   // Derived directly from props — no setState-in-effect needed
   const isFavorite = useMemo(
@@ -121,6 +126,14 @@ export default function ChatMoreMenu({ conversation, recipientUser, currentUserI
           </button>
 
           <button
+            onClick={() => { setShowSummaryModal(true); setIsOpen(false); }}
+            className="w-full px-4 py-2.5 flex items-center gap-3 text-left hover:bg-indigo-500/10 text-indigo-500 font-medium"
+          >
+            <SparklesIcon className="w-4 h-4 text-indigo-500" />
+            <span>AI Summarize Chat</span>
+          </button>
+
+          <button
             onClick={handleToggleFavorite}
             className="w-full px-4 py-2.5 flex items-center gap-3 text-left hover:bg-surface2 dark:hover:bg-gray-700/60 text-text"
           >
@@ -151,6 +164,14 @@ export default function ChatMoreMenu({ conversation, recipientUser, currentUserI
           >
             <ArrowDownTrayIcon className="w-4 h-4 text-muted" />
             <span>Export Chat</span>
+          </button>
+
+          <button
+            onClick={() => { setShowWebhookModal(true); setIsOpen(false); }}
+            className="w-full px-4 py-2.5 flex items-center gap-3 text-left hover:bg-surface2 dark:hover:bg-gray-700/60 text-text"
+          >
+            <CommandLineIcon className="w-4 h-4 text-muted" />
+            <span>GitHub / Jira Webhooks</span>
           </button>
 
           <hr className="my-1 border-border" />
@@ -316,6 +337,80 @@ export default function ChatMoreMenu({ conversation, recipientUser, currentUserI
               >
                 Clear Messages
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Chat Summary Modal */}
+      {showSummaryModal && (
+        <ChatSummaryModal
+          conversationId={conversation._id}
+          onClose={() => setShowSummaryModal(false)}
+        />
+      )}
+
+      {/* GitHub / Jira Webhook Modal */}
+      {showWebhookModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-surface dark:bg-gray-900 border border-border w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+            <button
+              onClick={() => setShowWebhookModal(false)}
+              className="absolute top-4 right-4 p-1 rounded-full hover:bg-surface2 text-muted"
+            >
+              <XMarkIcon className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 mb-2 text-indigo-500">
+              <CommandLineIcon className="w-5 h-5" />
+              <h3 className="font-semibold text-text">Channel Webhook URLs</h3>
+            </div>
+            <p className="text-xs text-muted mb-4">
+              Paste these webhook URLs into your GitHub repo or Jira project settings to mirror commits, PRs, and tickets directly into this conversation in real time.
+            </p>
+
+            <div className="space-y-4">
+              {/* GitHub */}
+              <div>
+                <label className="block text-xs font-semibold text-text mb-1 flex items-center gap-1.5">
+                  🐙 GitHub Webhook URL
+                </label>
+                <div className="flex items-center gap-2 bg-background border border-border rounded-xl p-2 font-mono text-xs text-muted overflow-x-auto">
+                  <span className="truncate flex-1">
+                    {window.location.origin.replace('5173', '5000')}/api/webhooks/github/{conversation._id}
+                  </span>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin.replace('5173', '5000')}/api/webhooks/github/${conversation._id}`);
+                      setCopied('github');
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-indigo-500 text-white text-xs font-sans font-medium shrink-0 hover:bg-indigo-600 transition-colors"
+                  >
+                    {copied === 'github' ? 'Copied!' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Jira */}
+              <div>
+                <label className="block text-xs font-semibold text-text mb-1 flex items-center gap-1.5">
+                  🔷 Jira Webhook URL
+                </label>
+                <div className="flex items-center gap-2 bg-background border border-border rounded-xl p-2 font-mono text-xs text-muted overflow-x-auto">
+                  <span className="truncate flex-1">
+                    {window.location.origin.replace('5173', '5000')}/api/webhooks/jira/{conversation._id}
+                  </span>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin.replace('5173', '5000')}/api/webhooks/jira/${conversation._id}`);
+                      setCopied('jira');
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-indigo-500 text-white text-xs font-sans font-medium shrink-0 hover:bg-indigo-600 transition-colors"
+                  >
+                    {copied === 'jira' ? 'Copied!' : 'Copy'}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

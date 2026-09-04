@@ -30,7 +30,6 @@ const authMiddleware = async (req, res, next) => {
 
         req.user = user;
 
-        console.log("AUTH middleware");
         next();
     } catch (err) {
         return res.status(401).json({

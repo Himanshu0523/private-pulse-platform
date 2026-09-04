@@ -20,16 +20,36 @@ exports.summarizeChat = async (req, res) => {
 
 exports.smartSearch = async (req, res) => {
   try {
-    const { query } = req.body;
+    const { query, conversationId, friendId, dateRange, limit } = req.body;
     if (!query) {
       return res.status(400).json({ message: 'Query is required.' });
     }
 
-    const searchResult = await aiService.smartSearch(req.user._id, query);
+    const searchResult = await aiService.smartSearch(req.user._id, query, {
+      conversationId,
+      friendId,
+      dateRange,
+      limit
+    });
     
     res.status(200).json({ result: searchResult });
   } catch (error) {
     console.error('Smart Search Error:', error);
     res.status(500).json({ message: 'Error performing smart search.' });
+  }
+};
+
+exports.smartCompose = async (req, res) => {
+  try {
+    const { message } = req.body;
+    if (!message || !message.trim()) {
+      return res.status(400).json({ message: 'Message text is required.' });
+    }
+
+    const result = await aiService.smartCompose(message);
+    res.status(200).json(result);
+  } catch (error) {
+    console.error('Smart Compose Error:', error);
+    res.status(500).json({ message: 'Error analyzing message.' });
   }
 };

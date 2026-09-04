@@ -1,7 +1,9 @@
 // components/MessageBubble.tsx
+import { useState, useRef } from 'react';
 import { useAuthStore } from '@/store/authStore';
 import { useDecryptedMessage } from '@/features/chat/hooks/useDecryptedMessage';
-import { Check, CheckCheck, Sparkles, Bot, ShieldCheck } from 'lucide-react';
+import { Check, CheckCheck, Sparkles, Bot, ShieldCheck, Play, Pause, Mic } from 'lucide-react';
+import PollCard from './PollCard';
 
 export default function MessageBubble({ message }) {
   const user = useAuthStore((s) => s.user);
@@ -40,9 +42,11 @@ export default function MessageBubble({ message }) {
 
   if (isSystem) {
     return (
-      <div className="flex w-full my-2 justify-center">
-        <div className="bg-[#182229] border border-white/5 text-[#8696a0] text-xs px-3 py-1 rounded-full shadow-sm">
-          {displayText}
+      <div className="flex w-full my-3 justify-center px-4">
+        <div className="bg-surface2/80 dark:bg-surface2/90 border border-border/80 text-text text-xs rounded-2xl p-3.5 shadow-md max-w-md w-full backdrop-blur-md">
+          <div className="whitespace-pre-wrap leading-relaxed font-sans font-normal">
+            {displayText}
+          </div>
         </div>
       </div>
     );
@@ -98,10 +102,21 @@ export default function MessageBubble({ message }) {
             )}
           </div>
         )}
-        {/* Main Message Text */}
-        <div className="text-[15px] font-normal leading-relaxed break-words whitespace-pre-wrap mb-1">
-          {displayText}
-        </div>
+        {/* Message Content: Voice vs Poll vs Text */}
+        {message.type === 'voice' && message.fileUrl ? (
+          <VoiceMessagePlayer url={message.fileUrl} duration={message.fileMeta?.duration} isOwn={isOwn} />
+        ) : message.type === 'poll' || message.poll || message.pollId ? (
+          <PollCard
+            pollId={message.poll?._id || message.poll || message.pollId}
+            conversationId={message.conversation}
+            initialPoll={typeof message.poll === 'object' ? message.poll : null}
+          />
+        ) : (
+          /* Main Message Text */
+          <div className="text-[15px] font-normal leading-relaxed break-words whitespace-pre-wrap mb-1">
+            {displayText}
+          </div>
+        )}
 
         {/* Rich Link Preview Card (Only renders if a URL is detected) */}
         {detectedUrl && (
@@ -167,3 +182,73 @@ export default function MessageBubble({ message }) {
     </div>
   );
 }
+
+/**
+ * VoiceMessagePlayer — inline audio player for voice messages in the bubble.
+ */
+function VoiceMessagePlayer({ url, duration, isOwn }) {
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const audioRef = useRef(null);
+
+  const fmt = (s) => {
+    const n = Math.round(s || 0);
+    return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+  };
+
+  const toggle = () => {
+    if (!audioRef.current) return;
+    if (playing) {
+      audioRef.current.pause();
+      setPlaying(false);
+    } else {
+      audioRef.current.play();
+      setPlaying(true);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-2.5 min-w-[180px] mb-1 py-0.5">
+      <audio
+        ref={audioRef}
+        src={url}
+        onTimeUpdate={(e) => {
+          const el = e.currentTarget;
+          setProgress(el.duration ? (el.currentTime / el.duration) * 100 : 0);
+        }}
+        onEnded={() => { setPlaying(false); setProgress(0); }}
+        className="hidden"
+      />
+
+      {/* Play/Pause button */}
+      <button
+        type="button"
+        onClick={toggle}
+        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all ${
+          isOwn
+            ? 'bg-[#111b21]/20 hover:bg-[#111b21]/30'
+            : 'bg-indigo-500/20 hover:bg-indigo-500/30'
+        }`}
+      >
+        {playing
+          ? <Pause className="w-3.5 h-3.5 fill-current" />
+          : <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+        }
+      </button>
+
+      {/* Waveform-style progress bar */}
+      <div className="flex-1 flex flex-col gap-1">
+        <div className="relative h-1.5 rounded-full bg-current/20 overflow-hidden">
+          <div
+            className="absolute inset-y-0 left-0 rounded-full bg-current/60 transition-all duration-300"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        <div className="flex items-center gap-1 opacity-70">
+          <Mic className="w-2.5 h-2.5" />
+          <span className="text-[10px] font-mono">{fmt(duration)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

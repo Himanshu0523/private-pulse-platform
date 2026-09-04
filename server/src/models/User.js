@@ -43,6 +43,12 @@ const userSchema = new mongoose.Schema(
       default: "offline",
     },
 
+    customStatus: {
+      type: String,
+      default: "",
+      maxlength: 100,
+    },
+
     lastSeen: {
       type: Date,
       default: Date.now,
@@ -119,7 +125,8 @@ mutedRooms: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Room' }],
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
 
-  this.password = await bcrypt.hash(this.password, 12);
+  const saltRounds = parseInt(process.env.BCRYPT_SALT_ROUNDS, 10) || 10;
+  this.password = await bcrypt.hash(this.password, saltRounds);
 });
 
 // Compare entered password with hashed password

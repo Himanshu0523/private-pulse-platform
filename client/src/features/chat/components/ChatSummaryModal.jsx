@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, Sparkles, Loader2 } from 'lucide-react';
-import apiClient from '@/api/client';
+import apiClient from '@/services/axios';
 
 export default function ChatSummaryModal({ conversationId, onClose }) {
   const [summary, setSummary] = useState(null);

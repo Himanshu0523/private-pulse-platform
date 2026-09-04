@@ -50,7 +50,8 @@ const scheduledMessageSchema = new mongoose.Schema(
       required: [true, 'Scheduled time is required'],
       validate: {
         validator: function (value) {
-          return value > new Date(); // must be in the future
+          if (!this.isNew) return true;
+          return value > new Date(); // must be in the future on creation
         },
         message: 'Scheduled time must be in the future',
       },

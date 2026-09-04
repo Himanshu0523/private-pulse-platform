@@ -9,4 +9,7 @@ router.post('/summarize/:conversationId', authMiddleware, aiController.summarize
 // Smart search across user's recent conversations
 router.post('/search', authMiddleware, aiController.smartSearch);
 
+// Smart Compose: Analyze tone + rewrite message
+router.post('/compose', authMiddleware, aiController.smartCompose);
+
 module.exports = router;

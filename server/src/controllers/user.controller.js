@@ -298,25 +298,31 @@ exports.updateSettings = async (req, res) => {
 
 exports.updateStatus = async (req, res) => {
   try {
-    const { status } = req.body;
-    if (!status || !['online', 'offline', 'away', 'busy'].includes(status)) {
-      return res.status(400).json({ success: false, message: 'Valid status is required (online, offline, away, busy).' });
+    const { status, customStatus } = req.body;
+    const updates = {};
+    if (status && ['online', 'offline', 'away', 'busy'].includes(status)) {
+      updates.status = status;
+    }
+    if (customStatus !== undefined) {
+      updates.customStatus = String(customStatus).trim();
     }
 
     const user = await User.findByIdAndUpdate(
       req.user._id,
-      { status },
+      updates,
       { new: true }
     ).select('-password');
 
     return res.status(200).json({
       success: true,
-      message: 'Status updated.',
+      message: 'Status updated successfully.',
       status: user.status,
+      customStatus: user.customStatus,
+      user,
     });
   } catch (error) {
     console.error('Update Status Error:', error);
-    await logAction(req.user._id, 'UPDATE_STATUS', req, { status: req.body?.status }, false);
+    await logAction(req.user._id, 'UPDATE_STATUS', req, { updates: req.body }, false);
     return res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };

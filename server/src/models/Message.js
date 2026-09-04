@@ -27,8 +27,13 @@ const messageSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["text", "image", "video", "file", "audio", "voice", "system"],
+      enum: ["text", "image", "video", "file", "audio", "voice", "poll", "system"],
       default: "text",
+    },
+    poll: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Poll",
+      default: null,
     },
     text: { type: String, default: "" },
     fileUrl: { type: String, default: null }, 

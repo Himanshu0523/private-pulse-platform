@@ -288,6 +288,7 @@ import ScheduledMessagesDrawer from "@/features/chat/components/ScheduledMessage
 import ScheduledBadge from "@/features/chat/components/ScheduledBadge";
 import { useScheduledMessages } from "@/features/chat/hooks/useScheduledMessages";
 import PreviewCard from "@/features/chat/components/URLPreview/PreviewCard";
+import SendMessageForm from "@/features/chat/components/SendMessageForm";
 import apiClient from "@/services/axios";
 import { resolveFileUrl } from "@/utils/resolveFileUrl";
 import { Sparkles, ShieldCheck } from "lucide-react";
@@ -589,57 +590,8 @@ export default function DirectChatPage() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Form - Matches Image Layout Exactly */}
-      <form onSubmit={handleSubmit} className="px-4 md:px-6 py-4 border-t border-border bg-surface shrink-0 z-20">
-        <div className="flex items-center gap-3 bg-background rounded-full px-4 py-2.5 border border-border">
-          <label className="cursor-pointer text-muted hover:text-text transition-colors">
-            <input type="file" className="hidden" onChange={(e) => setFile(e.target.files[0])} />
-            <PaperClipIcon className="h-5 w-5" />
-          </label>
-          
-          {file && (
-            <span className="text-xs bg-primary/10 text-primary border border-primary/20 px-2.5 py-1 rounded-full font-medium truncate max-w-[120px]">
-              📎 {file.name}
-            </span>
-          )}
-
-          <input
-            type="text"
-            placeholder="Type a message..."
-            value={text}
-            onChange={(e) => { 
-              setText(e.target.value); 
-              emitTyping(); // Emit typing event to real socket/hook
-            }}
-            className="flex-1 bg-transparent text-text placeholder-muted focus:outline-none text-sm py-1"
-          />
-
-          <div className="flex items-center gap-2 text-muted">
-            <button
-              type="button"
-              onClick={openScheduleModal}
-              title="Schedule message"
-              className="hover:text-primary transition-colors p-1"
-            >
-              <ClockIcon className="h-5 w-5" />
-            </button>
-            <button type="button" className="hover:text-text transition-colors">
-              <FaceSmileIcon className="h-5 w-5" />
-            </button>
-            <button type="button" className="hover:text-text transition-colors font-semibold text-xs">
-              GIF
-            </button>
-          </div>
-
-          <button
-            type="submit"
-            disabled={(!text.trim() && !file)}
-            className="w-9 h-9 flex items-center justify-center rounded-full bg-primary text-white shadow-sm hover:bg-primaryHover disabled:opacity-40 disabled:hover:bg-primary transition-all active:scale-95 ml-1"
-          >
-            <PaperAirplaneIcon className="h-4.5 w-4.5" />
-          </button>
-        </div>
-      </form>
+      {/* Input Form - Feature-Rich AI & Interactive Composer */}
+      <SendMessageForm conversationId={conversationId} conversation={conversation} />
 
       {/* Existing Modals and Drawers remain untouched */}
       {openThreadId && (

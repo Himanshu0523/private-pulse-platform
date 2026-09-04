@@ -152,7 +152,9 @@ exports.login = async (req, res) => {
 
     res.cookie ('refreshToken', refreshToken, cookieOptions);
 
-    await logAction (user._id, 'LOGIN', req, {}, true);
+    logAction(user._id, 'LOGIN', req, {}, true).catch((err) =>
+      console.error('[AuditLog Error]:', err.message)
+    );
 
     return res.status (200).json ({
       success: true,

@@ -23,6 +23,8 @@ const keyRoutes = require('./routes/key.routes');
 const threadRoutes = require('./routes/thread.routes');
 const workspaceRoutes = require('./routes/workspace.routes');
 const knowledgeRoutes = require('./routes/knowledge.routes');
+const pollRoutes = require('./routes/poll.routes');
+const webhookRoutes = require('./routes/webhook.routes');
 
 const authMiddleware = require("./middleware/auth.middleware");
 const auditMiddleware = require("./middleware/audit.middleware");
@@ -93,6 +95,7 @@ app.use('/api', healthRoutes);
 app.get('/metrics', metricsHandler);
 
 app.use("/api/auth", authRoutes);
+app.use('/api/webhooks', webhookRoutes);
 
 app.use('/api', authMiddleware, auditMiddleware);
 
@@ -114,6 +117,7 @@ app.use('/api/knowledge', knowledgeRoutes);
 app.use('/api/messages/:messageId/thread', threadRoutes);
 app.use('/api/messages', require('./routes/scheduledMessage.routes'));
 app.use("/api/messages", messageRoutes);
+app.use('/api/polls', pollRoutes);
 
 app.use('/uploads', express.static('uploads'));
 
