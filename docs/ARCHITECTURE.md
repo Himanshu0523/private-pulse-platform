@@ -1,15 +1,17 @@
 # Private Pulse Platform — Deep Dive System Architecture
 
-This document provides a technical analysis of the system architecture, design decisions, and engineering trade-offs made in the building of **Private Pulse Platform**.
+This document provides an in-depth technical analysis of the system architecture, design decisions, security engineering, and performance trade-offs in **Private Pulse Platform**.
 
 ---
 
 ## 1. System Overview & Core Objectives
 
-Private Pulse Platform is designed as an ultra-low latency, scalable real-time collaboration ecosystem. The primary design goals are:
-- **Sub-100ms Media Latency**: Utilizing Selective Forwarding Units (SFU) via MediaSoup instead of Mesh topologies for group video.
-- **Horizontal Gateway Scalability**: Socket.IO instances backed by Redis Pub/Sub adapters.
-- **Resilient Security**: End-to-end encryption principles for sensitive data, JWT rotation, and context-isolated request pipelines.
+Private Pulse Platform is designed as an ultra-low latency, enterprise-grade real-time collaboration ecosystem. The primary design goals are:
+- **Sub-100ms Media Latency**: Utilizing Selective Forwarding Units (SFU) via Mediasoup instead of Mesh topologies for multi-party voice/video calls.
+- **Horizontal Gateway Scalability**: Socket.IO instances backed by Redis Pub/Sub adapters (`@socket.io/redis-adapter`).
+- **Pinecone Vector Semantic Search**: Combining vector message embeddings with a 7-filter structural query builder.
+- **AI Integration**: Context-aware 3-option smart replies and conversation summaries powered by Groq Llama-3 models.
+- **Resilient Security & Compliance**: End-to-end encryption, AES-256-CBC data encryption at rest, 11-step GDPR cascade deletion, ZIP data export, 2FA TOTP (Speakeasy), and context-isolated request pipelines.
 
 ---
 
@@ -20,18 +22,21 @@ flowchart TD
     subgraph Client ["Client Tier (Vercel Global Edge)"]
         ReactApp["Vite + React 18 SPA"]
         SocketEngine["Socket.IO Client Engine"]
-        MediaDevice["MediaSoup RTP Device"]
+        MediaDevice["Mediasoup RTP Device"]
     end
 
     subgraph API Gateway ["API Gateway Tier (Render)"]
         CORS["CORS & Request Context Isolation"]
         ExpressRouter["Express.js REST Engine"]
-        AuthGuard["JWT & RBAC Middleware"]
+        AuthGuard["JWT, 2FA & CSRF Middleware"]
+        CryptoService["AES-256 Encryption Service"]
     end
 
-    subgraph RealTime Engine ["Real-Time & Media Tier"]
-        SocketGateway["Socket.IO Server Cluster"]
-        MediaSoupSFU["MediaSoup Worker (C++ Native SFU)"]
+    subgraph Service Tier ["Microservices & Engines"]
+        UserDeletion["GDPR Deletion Service"]
+        VectorSearch["Pinecone Vector & Search Service"]
+        SmartReplies["Groq AI Smart Reply Engine"]
+        MediaSoupSFU["Mediasoup Worker (C++ Native SFU)"]
     end
 
     subgraph Persistence ["Persistence & Data Tier"]
@@ -40,10 +45,12 @@ flowchart TD
     end
 
     ReactApp -->|"REST HTTPS"| CORS
-    CORS --> ExpressRouter --> AuthGuard --> MongoDB
-    SocketEngine <-->|"WSS Handshake + Events"| SocketGateway
+    CORS --> ExpressRouter --> AuthGuard --> CryptoService --> MongoDB
+    SocketEngine <-->|"WSS Handshake + Events"| ExpressRouter
     MediaDevice <-->|"WebRTC Transport (RTP/RTCP)"| MediaSoupSFU
-    SocketGateway <-->|"Redis Adapter Pub/Sub Sync"| RedisCache
+    ExpressRouter <-->|"Redis Adapter Pub/Sub Sync"| RedisCache
+    VectorSearch <-->|"Vector Query"| MongoDB
+    SmartReplies <-->|"Groq API"| ExpressRouter
 ```
 
 ---
@@ -53,49 +60,29 @@ flowchart TD
 ### The Challenge
 Pure Peer-to-Peer (Mesh) WebRTC requires $N \times (N-1)$ connections. In a group call with 6 participants, each client must encode and transmit 5 video streams, saturating client uplink bandwidth and CPU.
 
-### The Solution: Selective Forwarding Unit (MediaSoup)
-We implemented **MediaSoup SFU** at the server layer:
+### The Solution: Selective Forwarding Unit (Mediasoup)
+We implemented **Mediasoup SFU** at the server layer:
 - **Producers**: Each client sends exactly **1 video stream** and **1 audio stream** to the SFU worker.
 - **Consumers**: The SFU forwards incoming RTP streams to all other connected participants without re-encoding, reducing CPU overhead to near zero.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant Client as Client Device
-    participant Gateway as Express / Socket.IO
-    participant SFU as MediaSoup SFU Worker
+---
 
-    Client->>Gateway: Request WebRTC Transport Options
-    Gateway->>SFU: Create WebRtcTransport (Producer)
-    SFU-->>Gateway: Return DTLS Parameters & Transport ID
-    Gateway-->>Client: Transport Created
-    Client->>SFU: Connect Transport & Produce Audio/Video Track
-    SFU-->>Client: Return Producer ID
-    Note over Client,SFU: Real-Time WebRTC Media Flow Activated
-```
+## 4. Vector Search & AI Engineering Architecture
+
+1. **Embedding Generation (`embedding.service.js`)**: Converts chat text into normalized vector representations. Supports OpenAI `text-embedding-3-small` and lightweight local vector hashing fallback.
+2. **Pinecone Vector Search (`vector-search.service.js`)**: Performs vector indexing and cosine-similarity queries over indexed messages.
+3. **Advanced 7-Filter Engine (`advanced-search.service.js`)**: Combines vector text matching with MongoDB structured filters (sender, date ranges, attachments, media types, URLs, domain filters, and user mentions).
+4. **Groq AI Smart Replies (`smartReplies.service.js`)**: Extracts recent conversation history context and prompts Groq Llama-3 models to generate 3 concise, human-like reply suggestions.
 
 ---
 
-## 4. Real-Time Gateway & Scaling Strategy
+## 5. Compliance & Security Engineering
 
-```mermaid
-flowchart LR
-    NodeA["Socket.IO Node A"] <-->|"Pub/Sub"| Redis[("Redis Adapter")]
-    NodeB["Socket.IO Node B"] <-->|"Pub/Sub"| Redis
-    NodeC["Socket.IO Node C"] <-->|"Pub/Sub"| Redis
-
-    User1["User 1 (Node A)"] --> NodeA
-    User2["User 2 (Node C)"] --> NodeC
-```
-
-By leveraging `@socket.io/redis-adapter`:
-- State is decoupled from single Node.js processes.
-- Messages sent in `user:{userId}` or `room:{roomId}` on Node A broadcast across Redis and deliver instantly to User 2 connected to Node C.
+- **AES-256-CBC Field Encryption**: Sensitive attributes are transparently encrypted before database insertion and decrypted post-query via Mongoose hooks.
+- **11-Step GDPR Cascade Deletion**: `user-deletion.service.js` removes all personal data, files, room memberships, call records, and notifications, generating an immutable audit log entry in `ComplianceLog`.
+- **Data Portability (`dataExport.controller.js`)**: Article 20 compliant data export streaming JSON metadata and structured CSV files in a ZIP container.
+- **Two-Factor Authentication (TOTP)**: Built using `speakeasy` and `qrcode`, issuing 8-digit backup codes and enforcing password-confirmation verification.
 
 ---
 
-## 5. Security & Engineering Best Practices
-
-1. **Anti-Flicker UX & Micro-Animations**: Loading indicators utilize a **200ms anti-flicker delay rule** and Conic Gradient rendering with full ARIA screen reader compliance.
-2. **Context Isolation**: Every HTTP request is tagged with a unique `x-request-id` tracked using Node's `AsyncLocalStorage` for distributed log correlation.
-3. **CORS Hygiene**: Strict preflight handling for production domains (`https://private-pulse-platform.vercel.app`) positioned at the root of the middleware pipeline.
+*Architected and maintained by Himanshu (`https://github.com/Himanshu0523`).*
