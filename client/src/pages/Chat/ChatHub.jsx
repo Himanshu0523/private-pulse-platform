@@ -117,22 +117,22 @@ export default function ChatHub() {
   if (isError) return <div className="text-red-400 p-8 text-center bg-red-400/10 m-4 rounded-xl">Failed to load conversations.</div>;
 
   return (
-    <div className="flex h-full w-full flex-1 min-h-0 bg-[#0b141a] overflow-hidden text-[#e9edef]">
+    <div className="flex h-full w-full flex-1 min-h-0 bg-slate-50 dark:bg-[#0b141a] overflow-hidden text-slate-900 dark:text-[#e9edef]">
       
       {/* Left Sidebar */}
-      <div className={`w-full md:w-[400px] flex-shrink-0 flex flex-col border-r border-[#1f2e38] bg-[#111b21] h-full ${conversationId ? 'hidden md:flex' : 'flex'}`}>
+      <div className={`w-full md:w-[400px] flex-shrink-0 flex flex-col border-r border-slate-200 dark:border-[#1f2e38] bg-white dark:bg-[#111b21] h-full ${conversationId ? 'hidden md:flex' : 'flex'}`}>
         
         {/* 1. Header with working 3-dot dropdown menu + Blind Search trigger */}
-        <div className="flex justify-between items-center px-4 py-3 h-[60px] shrink-0 relative">
-          <h1 className="text-xl font-normal text-[#e9edef]">Chats</h1>
-          <div className="flex items-center gap-2 text-[#8696a0] relative" ref={menuRef}>
+        <div className="flex justify-between items-center px-4 py-3 h-[60px] shrink-0 relative border-b border-slate-100 dark:border-transparent">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-[#e9edef]">Chats</h1>
+          <div className="flex items-center gap-2 text-slate-500 dark:text-[#8696a0] relative" ref={menuRef}>
             {/* Ctrl+K — Blind Search shortcut button */}
             <button
               onClick={() => setIsBlindSearchOpen(true)}
               title="Global Search (Ctrl+K)"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[#8696a0] hover:bg-[#202c33] hover:text-[#e9edef] transition-colors border border-[#2a3942] hover:border-[#3b5361]"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 dark:text-[#8696a0] hover:bg-slate-100 dark:hover:bg-[#202c33] hover:text-slate-900 dark:hover:text-[#e9edef] transition-colors border border-slate-200 dark:border-[#2a3942] hover:border-slate-300 dark:hover:border-[#3b5361]"
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#00a884]" />
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-[#00a884]" />
               <span className="hidden sm:inline">Search</span>
               <kbd className="hidden sm:flex items-center gap-0.5 text-[10px] font-mono opacity-60">
                 <span>⌃</span><span>K</span>
@@ -140,8 +140,8 @@ export default function ChatHub() {
             </button>
             <button
               onClick={() => setIsMenuOpen((prev) => !prev)}
-              className={`p-2 rounded-full hover:bg-[#202c33] transition-colors ${
-                isMenuOpen ? 'text-[#e9edef] bg-[#202c33]' : 'hover:text-[#e9edef]'
+              className={`p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#202c33] transition-colors ${
+                isMenuOpen ? 'text-slate-900 dark:text-[#e9edef] bg-slate-100 dark:bg-[#202c33]' : 'hover:text-slate-900 dark:hover:text-[#e9edef]'
               }`}
               title="Menu"
             >
@@ -150,15 +150,15 @@ export default function ChatHub() {
 
             {/* Dropdown Menu */}
             {isMenuOpen && (
-              <div className="absolute right-0 top-11 w-56 bg-[#233138] rounded-xl shadow-2xl py-2 z-50 border border-[#1f2e38] animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-11 w-56 bg-white dark:bg-[#233138] rounded-xl shadow-xl py-2 z-50 border border-slate-200 dark:border-[#1f2e38] animate-in fade-in zoom-in-95 duration-100">
                 <button
                   onClick={() => {
                     setIsMenuOpen(false);
                     setIsCreateGroupOpen(true);
                   }}
-                  className="w-full px-4 py-2.5 text-left text-sm text-[#e9edef] hover:bg-[#182229] transition-colors flex items-center gap-3"
+                  className="w-full px-4 py-2.5 text-left text-sm text-slate-700 dark:text-[#e9edef] hover:bg-slate-100 dark:hover:bg-[#182229] transition-colors flex items-center gap-3"
                 >
-                  <Users className="h-4 w-4 text-[#00a884]" />
+                  <Users className="h-4 w-4 text-emerald-600 dark:text-[#00a884]" />
                   <span>New group</span>
                 </button>
 
@@ -167,9 +167,9 @@ export default function ChatHub() {
                     setIsMenuOpen(false);
                     navigate('/friends');
                   }}
-                  className="w-full px-4 py-2.5 text-left text-sm text-[#e9edef] hover:bg-[#182229] transition-colors flex items-center gap-3"
+                  className="w-full px-4 py-2.5 text-left text-sm text-slate-700 dark:text-[#e9edef] hover:bg-slate-100 dark:hover:bg-[#182229] transition-colors flex items-center gap-3"
                 >
-                  <UserPlus className="h-4 w-4 text-[#8696a0]" />
+                  <UserPlus className="h-4 w-4 text-slate-500 dark:text-[#8696a0]" />
                   <span>Find friends / Start chat</span>
                 </button>
 
@@ -178,22 +178,22 @@ export default function ChatHub() {
                     setIsMenuOpen(false);
                     setActiveFilter('unread');
                   }}
-                  className="w-full px-4 py-2.5 text-left text-sm text-[#e9edef] hover:bg-[#182229] transition-colors flex items-center gap-3"
+                  className="w-full px-4 py-2.5 text-left text-sm text-slate-700 dark:text-[#e9edef] hover:bg-slate-100 dark:hover:bg-[#182229] transition-colors flex items-center gap-3"
                 >
-                  <CheckCheck className="h-4 w-4 text-[#8696a0]" />
+                  <CheckCheck className="h-4 w-4 text-slate-500 dark:text-[#8696a0]" />
                   <span>Filter unread ({counts.unread})</span>
                 </button>
 
-                <div className="my-1 border-t border-[#1f2e38]" />
+                <div className="my-1 border-t border-slate-100 dark:border-[#1f2e38]" />
 
                 <button
                   onClick={() => {
                     setIsMenuOpen(false);
                     navigate('/settings');
                   }}
-                  className="w-full px-4 py-2.5 text-left text-sm text-[#e9edef] hover:bg-[#182229] transition-colors flex items-center gap-3"
+                  className="w-full px-4 py-2.5 text-left text-sm text-slate-700 dark:text-[#e9edef] hover:bg-slate-100 dark:hover:bg-[#182229] transition-colors flex items-center gap-3"
                 >
-                  <Settings className="h-4 w-4 text-[#8696a0]" />
+                  <Settings className="h-4 w-4 text-slate-500 dark:text-[#8696a0]" />
                   <span>Settings</span>
                 </button>
               </div>
@@ -203,14 +203,14 @@ export default function ChatHub() {
 
         {/* 2. Search */}
         <div className="px-4 pb-3 shrink-0">
-          <div className="flex items-center bg-[#202c33] rounded-full px-4 py-2.5 gap-3">
-            <Search className="h-5 w-5 text-[#8696a0]" />
+          <div className="flex items-center bg-slate-100 dark:bg-[#202c33] rounded-full px-4 py-2.5 gap-3 border border-slate-200/60 dark:border-transparent">
+            <Search className="h-5 w-5 text-slate-400 dark:text-[#8696a0]" />
             <input
               type="text"
               placeholder="Search or start a new chat"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 bg-transparent text-[#e9edef] placeholder-[#8696a0] outline-none text-sm font-light"
+              className="flex-1 bg-transparent text-slate-900 dark:text-[#e9edef] placeholder-slate-400 dark:placeholder-[#8696a0] outline-none text-sm font-normal"
             />
           </div>
         </div>
@@ -221,12 +221,12 @@ export default function ChatHub() {
             onClick={() => setActiveFilter('all')}
             className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap flex items-center gap-1.5 border transition-colors ${
               activeFilter === 'all'
-                ? 'bg-[#00a884]/20 text-[#00a884] border-[#00a884]'
-                : 'bg-transparent text-[#8696a0] border-[#2a3942] hover:bg-[#2a3942] hover:text-[#e9edef]'
+                ? 'bg-emerald-500/15 dark:bg-[#00a884]/20 text-emerald-600 dark:text-[#00a884] border-emerald-500 dark:border-[#00a884]'
+                : 'bg-transparent text-slate-600 dark:text-[#8696a0] border-slate-200 dark:border-[#2a3942] hover:bg-slate-100 dark:hover:bg-[#2a3942] hover:text-slate-900 dark:hover:text-[#e9edef]'
             }`}
           >
             All <span className={`text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full ${
-              activeFilter === 'all' ? 'bg-[#00a884] text-[#111b21]' : 'bg-[#2a3942] text-[#e9edef]'
+              activeFilter === 'all' ? 'bg-emerald-500 dark:bg-[#00a884] text-white dark:text-[#111b21]' : 'bg-slate-200 dark:bg-[#2a3942] text-slate-700 dark:text-[#e9edef]'
             }`}>{counts.all}</span>
           </button>
 
@@ -234,12 +234,12 @@ export default function ChatHub() {
             onClick={() => setActiveFilter('unread')}
             className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap flex items-center gap-1.5 border transition-colors ${
               activeFilter === 'unread'
-                ? 'bg-[#00a884]/20 text-[#00a884] border-[#00a884]'
-                : 'bg-transparent text-[#8696a0] border-[#2a3942] hover:bg-[#2a3942] hover:text-[#e9edef]'
+                ? 'bg-emerald-500/15 dark:bg-[#00a884]/20 text-emerald-600 dark:text-[#00a884] border-emerald-500 dark:border-[#00a884]'
+                : 'bg-transparent text-slate-600 dark:text-[#8696a0] border-slate-200 dark:border-[#2a3942] hover:bg-slate-100 dark:hover:bg-[#2a3942] hover:text-slate-900 dark:hover:text-[#e9edef]'
             }`}
           >
             Unread <span className={`text-xs ml-1 font-semibold ${
-              activeFilter === 'unread' ? 'text-[#00a884]' : 'text-[#8696a0]'
+              activeFilter === 'unread' ? 'text-emerald-600 dark:text-[#00a884]' : 'text-slate-500 dark:text-[#8696a0]'
             }`}>{counts.unread}</span>
           </button>
 
@@ -247,12 +247,12 @@ export default function ChatHub() {
             onClick={() => setActiveFilter('group')}
             className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap flex items-center gap-1.5 border transition-colors ${
               activeFilter === 'group'
-                ? 'bg-[#00a884]/20 text-[#00a884] border-[#00a884]'
-                : 'bg-transparent text-[#8696a0] border-[#2a3942] hover:bg-[#2a3942] hover:text-[#e9edef]'
+                ? 'bg-emerald-500/15 dark:bg-[#00a884]/20 text-emerald-600 dark:text-[#00a884] border-emerald-500 dark:border-[#00a884]'
+                : 'bg-transparent text-slate-600 dark:text-[#8696a0] border-slate-200 dark:border-[#2a3942] hover:bg-slate-100 dark:hover:bg-[#2a3942] hover:text-slate-900 dark:hover:text-[#e9edef]'
             }`}
           >
             Groups <span className={`text-xs ml-1 font-semibold ${
-              activeFilter === 'group' ? 'text-[#00a884]' : 'text-[#8696a0]'
+              activeFilter === 'group' ? 'text-emerald-600 dark:text-[#00a884]' : 'text-slate-500 dark:text-[#8696a0]'
             }`}>{counts.group}</span>
           </button>
 
@@ -260,19 +260,19 @@ export default function ChatHub() {
             onClick={() => setActiveFilter('favorites')}
             className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap flex items-center gap-1.5 border transition-colors ${
               activeFilter === 'favorites'
-                ? 'bg-[#00a884]/20 text-[#00a884] border-[#00a884]'
-                : 'bg-transparent text-[#8696a0] border-[#2a3942] hover:bg-[#2a3942] hover:text-[#e9edef]'
+                ? 'bg-emerald-500/15 dark:bg-[#00a884]/20 text-emerald-600 dark:text-[#00a884] border-emerald-500 dark:border-[#00a884]'
+                : 'bg-transparent text-slate-600 dark:text-[#8696a0] border-slate-200 dark:border-[#2a3942] hover:bg-slate-100 dark:hover:bg-[#2a3942] hover:text-slate-900 dark:hover:text-[#e9edef]'
             }`}
           >
             Favorites <span className={`text-xs ml-1 font-semibold ${
-              activeFilter === 'favorites' ? 'text-[#00a884]' : 'text-[#8696a0]'
+              activeFilter === 'favorites' ? 'text-emerald-600 dark:text-[#00a884]' : 'text-slate-500 dark:text-[#8696a0]'
             }`}>{counts.favorites}</span>
           </button>
 
           <button
             onClick={() => setIsCreateGroupOpen(true)}
             title="Create New Group"
-            className="w-8 h-8 rounded-full bg-[#2a3942] text-[#e9edef] flex items-center justify-center hover:bg-[#3b5361] transition-colors shrink-0 ml-auto"
+            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#2a3942] text-slate-700 dark:text-[#e9edef] flex items-center justify-center hover:bg-slate-200 dark:hover:bg-[#3b5361] transition-colors shrink-0 ml-auto"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -281,9 +281,9 @@ export default function ChatHub() {
         {/* 4. Flat Chat List */}
         <div className="flex-1 overflow-y-auto">
           {filteredConversations.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-[#8696a0] space-y-2">
-              <div className="bg-[#2a3942] p-4 rounded-full">
-                <Users className="h-8 w-8" />
+            <div className="flex flex-col items-center justify-center h-full text-slate-400 dark:text-[#8696a0] space-y-2">
+              <div className="bg-slate-100 dark:bg-[#2a3942] p-4 rounded-full">
+                <Users className="h-8 w-8 text-slate-500 dark:text-[#8696a0]" />
               </div>
               <p className="text-sm font-light">No chats found</p>
             </div>
@@ -298,7 +298,7 @@ export default function ChatHub() {
                 avatarContent = conv.groupAvatar ? (
                   <img src={conv.groupAvatar} alt={name} className="w-full h-full object-cover" />
                 ) : (
-                  <Hash className="h-5 w-5 text-[#e9edef] opacity-80" />
+                  <Hash className="h-5 w-5 text-slate-600 dark:text-[#e9edef] opacity-80" />
                 );
               } else {
                 const other = conv.participants?.find(
@@ -309,7 +309,7 @@ export default function ChatHub() {
                   avatarContent = other.user.avatar ? (
                     <img src={other.user.avatar} alt={name} className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-[#e9edef] text-sm font-medium">{name[0].toUpperCase()}</span>
+                    <span className="text-slate-700 dark:text-[#e9edef] text-sm font-medium">{name[0].toUpperCase()}</span>
                   );
                 }
               }
@@ -334,33 +334,33 @@ export default function ChatHub() {
                 <Link
                   key={conv._id}
                   to={isGroup ? `/chat/group/${conv._id}` : `/chat/${conv._id}`}
-                  className={`flex items-center gap-4 px-4 py-3 transition-colors cursor-pointer border-b border-[#1f2e38] ${
-                    isActive ? 'bg-[#2a3942]' : 'hover:bg-[#202c33]'
+                  className={`flex items-center gap-4 px-4 py-3 transition-colors cursor-pointer border-b border-slate-100 dark:border-[#1f2e38] ${
+                    isActive ? 'bg-slate-100 dark:bg-[#2a3942]' : 'hover:bg-slate-50 dark:hover:bg-[#202c33]'
                   }`}
                 >
                   {/* Avatar */}
-                  <div className="h-12 w-12 rounded-full bg-[#2a3942] flex items-center justify-center overflow-hidden flex-shrink-0">
+                  <div className="h-12 w-12 rounded-full bg-slate-200 dark:bg-[#2a3942] flex items-center justify-center overflow-hidden flex-shrink-0">
                     {avatarContent}
                   </div>
                   
                   {/* Name & Message Area */}
                   <div className="flex-1 min-w-0 flex flex-col">
                     <div className="flex justify-between items-center mb-0.5">
-                      <h4 className="text-[17px] truncate text-[#e9edef]">
+                      <h4 className="text-[17px] truncate text-slate-900 dark:text-[#e9edef] font-medium">
                         {name}
                       </h4>
-                      <span className="text-[#8696a0] text-[12px] flex-shrink-0 ml-2">
+                      <span className="text-slate-500 dark:text-[#8696a0] text-[12px] flex-shrink-0 ml-2">
                         {formattedTime}
                       </span>
                     </div>
                     
                     <div className="flex justify-between items-center">
-                      <p className="text-[#8696a0] text-[14px] truncate pr-2">
+                      <p className="text-slate-500 dark:text-[#8696a0] text-[14px] truncate pr-2">
                         {lastMessageText}
                       </p>
                       {/* Only shows a read receipt if the data allows it. No fake unread number. */}
                       {isRead && (
-                        <Check className="text-[#00a884] h-5 w-5 ml-auto flex-shrink-0" />
+                        <Check className="text-emerald-600 dark:text-[#00a884] h-5 w-5 ml-auto flex-shrink-0" />
                       )}
                     </div>
                   </div>
@@ -371,27 +371,27 @@ export default function ChatHub() {
         </div>
 
         {/* 5. Bottom Profile (Real currentUser data) */}
-        <div className="h-[60px] px-4 bg-[#202c33] border-t border-[#1f2e38] flex justify-between items-center shrink-0">
+        <div className="h-[60px] px-4 bg-slate-100/70 dark:bg-[#202c33] border-t border-slate-200 dark:border-[#1f2e38] flex justify-between items-center shrink-0">
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="h-10 w-10 rounded-full bg-[#2a3942] flex-shrink-0 flex items-center justify-center overflow-hidden">
+            <div className="h-10 w-10 rounded-full bg-slate-200 dark:bg-[#2a3942] flex-shrink-0 flex items-center justify-center overflow-hidden">
               {currentUser?.avatar ? (
                 <img src={currentUser.avatar} alt="Profile" className="w-full h-full object-cover" />
               ) : (
-                <User className="h-5 w-5 text-[#e9edef]" />
+                <User className="h-5 w-5 text-slate-600 dark:text-[#e9edef]" />
               )}
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-[#e9edef] text-[15px] font-normal truncate">
+              <span className="text-slate-900 dark:text-[#e9edef] text-[15px] font-normal truncate">
                 {currentUser?.displayName || 'User'}
               </span>
-              <span className="text-[#8696a0] text-[12px] truncate">
+              <span className="text-slate-500 dark:text-[#8696a0] text-[12px] truncate">
                 {currentUser?.status || 'online'}
               </span>
             </div>
           </div>
           
-          <div className="flex items-center gap-1 text-[#8696a0]">
-            <Link to="/settings" className="p-2 hover:text-[#e9edef] transition-colors">
+          <div className="flex items-center gap-1 text-slate-500 dark:text-[#8696a0]">
+            <Link to="/settings" className="p-2 hover:text-slate-900 dark:hover:text-[#e9edef] transition-colors">
               <MoreVertical className="h-5 w-5" />
             </Link>
           </div>
@@ -399,7 +399,7 @@ export default function ChatHub() {
       </div>
 
       {/* Right Chat Area */}
-      <div className={`flex-1 flex flex-col min-w-0 bg-[#0b141a] h-full border-l border-[#1f2e38] ${conversationId ? 'flex w-full' : 'hidden md:flex'}`}>
+      <div className={`flex-1 flex flex-col min-w-0 bg-slate-100/50 dark:bg-[#0b141a] h-full border-l border-slate-200 dark:border-[#1f2e38] ${conversationId ? 'flex w-full' : 'hidden md:flex'}`}>
         <Outlet />
       </div>
 

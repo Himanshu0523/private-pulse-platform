@@ -101,9 +101,9 @@ function ActionBtn({ children, onClick, disabled, variant = 'primary', style = {
     ...style,
   }
   const variants = {
-    primary: { background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: '#fff' },
+    primary: { background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff' },
     danger: { background: 'rgba(239,68,68,0.15)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)' },
-    ghost: { background: 'rgba(255,255,255,0.07)', color: '#a1a1aa', border: '1px solid rgba(255,255,255,0.1)' },
+    ghost: { background: 'var(--surface2)', color: 'var(--text-muted)', border: '1px solid var(--border)' },
     success: { background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' },
   }
   return (
@@ -115,10 +115,10 @@ function ActionBtn({ children, onClick, disabled, variant = 'primary', style = {
 
 function EmptyState({ icon, title, subtitle, action }) {
   return (
-    <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-      <div style={{ fontSize: 56, marginBottom: 16 }}>{icon}</div>
-      <h3 style={{ color: '#e4e4e7', fontSize: 20, fontWeight: 600, marginBottom: 8 }}>{title}</h3>
-      <p style={{ color: '#71717a', fontSize: 14, marginBottom: 24 }}>{subtitle}</p>
+    <div className="text-center py-14 px-5">
+      <div className="text-5xl mb-4">{icon}</div>
+      <h3 className="text-text text-xl font-semibold mb-2">{title}</h3>
+      <p className="text-muted text-sm mb-6">{subtitle}</p>
       {action}
     </div>
   )
@@ -126,16 +126,11 @@ function EmptyState({ icon, title, subtitle, action }) {
 
 function Skeleton() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div className="flex flex-col gap-3">
       {[1, 2, 3].map((i) => (
         <div
           key={i}
-          style={{
-            background: 'rgba(255,255,255,0.05)',
-            borderRadius: 16,
-            height: 80,
-            animation: 'pulse 1.5s ease-in-out infinite',
-          }}
+          className="bg-surface2 rounded-2xl h-20 animate-pulse border border-border"
         />
       ))}
     </div>
@@ -187,15 +182,15 @@ function MyFriendsSection() {
             <div style={{ minWidth: 0 }}>
               <Link
                 to={`/users/${friend._id}`}
-                style={{ color: '#e4e4e7', fontWeight: 600, fontSize: 15, textDecoration: 'none' }}
+                className="text-text font-semibold text-[15px] hover:underline"
               >
                 {friend.displayName}
               </Link>
-              <p style={{ color: '#71717a', fontSize: 12, marginTop: 2, textTransform: 'capitalize' }}>
+              <p className="text-muted text-xs mt-0.5 capitalize">
                 {friend.status || 'offline'}
               </p>
               {friend.bio && (
-                <p style={{ color: '#a1a1aa', fontSize: 12, marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }}>
+                <p className="text-muted text-xs mt-1 truncate max-w-[180px]">
                   {friend.bio}
                 </p>
               )}
@@ -240,9 +235,9 @@ function RequestsSection() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1 }}>
             <Avatar src={req.requester?.avatar} name={req.requester?.displayName} />
             <div>
-              <p style={{ color: '#e4e4e7', fontWeight: 600, fontSize: 15 }}>{req.requester?.displayName}</p>
-              <p style={{ color: '#71717a', fontSize: 12, marginTop: 2 }}>{req.requester?.email}</p>
-              <p style={{ color: '#8b5cf6', fontSize: 11, marginTop: 4 }}>Wants to connect with you</p>
+              <p className="text-text font-semibold text-[15px]">{req.requester?.displayName}</p>
+              <p className="text-muted text-xs mt-0.5">{req.requester?.email}</p>
+              <p className="text-primary text-xs mt-1 font-medium">Wants to connect with you</p>
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -302,29 +297,16 @@ function DiscoverSection() {
     <div>
       {/* Search bar */}
       <div style={{ position: 'relative', marginBottom: 28 }}>
-        <span style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', color: '#71717a', fontSize: 18 }}>🔍</span>
+        <span style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 18 }} className="text-muted">🔍</span>
         <input
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by name or email…"
-          style={{
-            width: '100%',
-            padding: '14px 16px 14px 48px',
-            background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: 12,
-            color: '#e4e4e7',
-            fontSize: 15,
-            outline: 'none',
-            boxSizing: 'border-box',
-            transition: 'border-color 0.2s',
-          }}
-          onFocus={(e) => (e.target.style.borderColor = '#8b5cf6')}
-          onBlur={(e) => (e.target.style.borderColor = 'rgba(255,255,255,0.1)')}
+          className="w-full py-3.5 pr-4 pl-12 bg-surface2 border border-border rounded-xl text-text text-sm outline-none transition-colors focus:border-primary placeholder:text-muted"
         />
       </div>
 
-      <h3 style={{ color: '#a1a1aa', fontSize: 13, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 16 }}>
+      <h3 className="text-muted text-xs font-semibold tracking-wider uppercase mb-4">
         {isSearchMode ? `Search Results` : '✨ People You May Know'}
       </h3>
 
@@ -347,20 +329,20 @@ function DiscoverSection() {
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <Link
                     to={`/users/${user._id}`}
-                    style={{ color: '#e4e4e7', fontWeight: 600, fontSize: 15, textDecoration: 'none' }}
+                    className="text-text font-semibold text-[15px] hover:underline"
                   >
                     {user.displayName}
                   </Link>
-                  <p style={{ color: '#71717a', fontSize: 12, marginTop: 2 }}>{user.email}</p>
+                  <p className="text-muted text-xs mt-0.5">{user.email}</p>
                   {user.mutualFriends > 0 && (
-                    <p style={{ color: '#8b5cf6', fontSize: 12, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <p className="text-primary text-xs mt-1 flex items-center gap-1">
                       👥 {user.mutualFriends} mutual friend{user.mutualFriends > 1 ? 's' : ''}
                     </p>
                   )}
                 </div>
               </div>
               {user.bio && (
-                <p style={{ color: '#71717a', fontSize: 13, lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                <p className="text-muted text-xs line-clamp-2 leading-relaxed">
                   {user.bio}
                 </p>
               )}
@@ -418,9 +400,9 @@ function BlockedSection() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1 }}>
             <Avatar src={user.avatar} name={user.displayName} size={44} />
             <div>
-              <p style={{ color: '#e4e4e7', fontWeight: 600, fontSize: 15 }}>{user.displayName}</p>
-              <p style={{ color: '#71717a', fontSize: 12 }}>{user.email}</p>
-              <p style={{ color: '#ef4444', fontSize: 11, marginTop: 4 }}>🚫 Blocked</p>
+              <p className="text-text font-semibold text-[15px]">{user.displayName}</p>
+              <p className="text-muted text-xs mt-0.5">{user.email}</p>
+              <p className="text-red-500 text-xs mt-1">🚫 Blocked</p>
             </div>
           </div>
           <ActionBtn
@@ -439,8 +421,8 @@ function BlockedSection() {
 // ─── Shared styles ────────────────────────────────────────────────────────────
 
 const cardStyle = {
-  background: 'rgba(255,255,255,0.04)',
-  border: '1px solid rgba(255,255,255,0.08)',
+  background: 'var(--surface)',
+  border: '1px solid var(--border)',
   borderRadius: 16,
   padding: '18px 20px',
   display: 'flex',
