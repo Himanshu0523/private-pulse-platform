@@ -1,5 +1,4 @@
 const { PassThrough } = require('stream');
-const archiver = require('archiver');
 const User = require('../models/User');
 const Message = require('../models/Message');
 const File = require('../models/File');
@@ -151,6 +150,8 @@ exports.exportData = async (req, res) => {
       `attachment; filename="pulse_data_export_${user.email.split('@')[0]}_${Date.now()}.zip"`
     );
 
+    const archiverModule = await import('archiver');
+    const archiver = archiverModule.default || archiverModule;
     const archive = archiver('zip', { zlib: { level: 9 } });
 
     archive.on('error', (err) => {
