@@ -8,7 +8,7 @@ const messageBufferService = require('../services/messageBuffer.service');
 const { redis } = require('../utils/redis');
 const { validateEncryptedPayloadObject } = require('../middleware/e2e.middleware');
 const { extractUrls } = require('../utils/urlExtractor');
-const { linkPreviewQueue } = require('../queues/linkPreview.queue');
+const { enqueueOrProcessPreview } = require('../queues/linkPreview.queue');
 
 // --- Global State ---
 const callRooms = new Map();   // conversationId -> Set(userId)
@@ -170,13 +170,13 @@ const setupChatSocket = async (io, socket) => {
           message.preview = { status: 'PENDING', url: firstUrl };
           await message.save();
           try {
-            linkPreviewQueue.add('generatePreview', {
+            await enqueueOrProcessPreview({
               messageId: message._id.toString(),
               url: firstUrl,
               conversationId: conversationId,
             });
           } catch (qErr) {
-            console.error('Failed to enqueue link preview job:', qErr.message);
+            console.error('Failed to trigger link preview:', qErr.message);
           }
         }
       }

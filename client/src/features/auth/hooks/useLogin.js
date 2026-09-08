@@ -5,7 +5,7 @@ import { useToast } from '@/context/ToastContext'
 import { useNavigate } from 'react-router-dom'
 import { useEncryptionContext } from '@/context/EncryptionContext'
 
-export function useLogin() {
+export function useLogin({ onRequires2FA, onUnverifiedEmail } = {}) {
   const setTokens = useAuthStore((s) => s.setTokens)
   const setUser = useAuthStore((s) => s.setUser)
   const { showToast } = useToast()
@@ -18,6 +18,12 @@ export function useLogin() {
       return { ...response, password: credentials.password };
     },
     onSuccess: (data) => {
+      if (data.requires2FA) {
+        if (onRequires2FA) {
+          onRequires2FA(data);
+        }
+        return;
+      }
       setTokens(data.accessToken)
       setUser(data.user)
       if (data.password) {
@@ -28,6 +34,10 @@ export function useLogin() {
     },
     onError: (error) => {
       console.log('Login error full:', error)
+      if (error.response?.data?.code === 'EMAIL_NOT_VERIFIED' && onUnverifiedEmail) {
+        onUnverifiedEmail(error.response.data);
+        return;
+      }
       const message = error.response?.data?.message || error.message || 'Login failed'
       showToast(message, 'error')
     },

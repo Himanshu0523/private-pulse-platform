@@ -175,6 +175,7 @@ async function startServer() {
     server.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
       startMessageBufferWorker(3000);
+      startCleanupUnverifiedUsersJob();
     });
   } catch (error) {
     console.error("Failed to start server:", error);
@@ -187,10 +188,12 @@ startServer();
 // Graceful Shutdown Handler
 const { stopMessageBufferWorker } = require("./jobs/messageBuffer.job");
 const { flushMessageBuffer } = require("./services/messageBuffer.service");
+const { startCleanupUnverifiedUsersJob, stopCleanupUnverifiedUsersJob } = require("./jobs/cleanupUnverifiedUsers.job");
 
 const gracefulShutdown = async (signal) => {
   console.log(`\nReceived ${signal}. Shutting down gracefully...`);
   stopMessageBufferWorker();
+  stopCleanupUnverifiedUsersJob();
   try {
     const flushed = await flushMessageBuffer();
     if (flushed > 0) console.log(`[Shutdown] Flushed ${flushed} buffered message(s) to MongoDB`);

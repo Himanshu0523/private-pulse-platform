@@ -53,3 +53,16 @@ exports.smartCompose = async (req, res) => {
     res.status(500).json({ message: 'Error analyzing message.' });
   }
 };
+
+const smartRepliesService = require('../services/smartReplies.service');
+
+exports.getSmartReplies = async (req, res) => {
+  try {
+    const { messageId } = req.params;
+    const result = await smartRepliesService.generateSmartReplies(messageId, req.user._id);
+    res.status(200).json({ success: true, ...result });
+  } catch (error) {
+    console.error('Smart Replies Error:', error);
+    res.status(500).json({ success: false, message: 'Error generating smart replies.' });
+  }
+};

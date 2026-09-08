@@ -14,6 +14,7 @@ const LoginPage = lazy(() => import('@/pages/Login'))
 const RegisterPage = lazy(() => import('@/pages/Register'))
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPassword'))
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPassword'))
+const VerifyEmailPage = lazy(() => import('@/pages/VerifyEmail'))
 const NotFoundPage = lazy(() => import('@/pages/NotFound'))
 
 const DashboardPage = lazy(() => import('@/pages/Dashboard'))
@@ -97,6 +98,8 @@ export function AppRouter() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
           </Route>
         </Route>
 

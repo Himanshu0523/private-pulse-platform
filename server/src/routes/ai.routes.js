@@ -12,4 +12,7 @@ router.post('/search', authMiddleware, aiController.smartSearch);
 // Smart Compose: Analyze tone + rewrite message
 router.post('/compose', authMiddleware, aiController.smartCompose);
 
+// Smart Replies: Generate context-aware 3 quick reply options for a message
+router.post('/messages/:messageId/smart-replies', authMiddleware, aiController.getSmartReplies);
+
 module.exports = router;

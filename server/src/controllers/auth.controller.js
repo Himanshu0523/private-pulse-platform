@@ -1,8 +1,10 @@
 const crypto = require ('crypto');
+const jwt = require ('jsonwebtoken');
 const User = require ('../models/User');
 const jwtUtils = require ('../utils/jwt');
 const accountLock = require ('../middleware/accountLock');
 const logAction = require ('../utils/logAction');
+const emailService = require ('../services/email.service');
 
 // Cookie options
 const cookieOptions = {
@@ -43,25 +45,26 @@ exports.register = async (req, res) => {
       });
     }
 
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const verificationExpires = new Date(Date.now() + 6 * 60 * 60 * 1000); // 6 hours
+
     const user = await User.create ({
       email,
       password,
       displayName,
+      isEmailVerified: false,
+      emailVerificationToken: verificationToken,
+      emailVerificationExpires: verificationExpires,
     });
 
-    const accessToken = jwtUtils.createAccessToken (user._id);
-    const refreshToken = jwtUtils.createRefreshToken (user._id);
+    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const verificationUrl = `${clientUrl}/verify-email/${verificationToken}`;
 
-    // Store the initial refresh token (hashed)
-    const hashedToken = crypto
-      .createHash ('sha256')
-      .update (refreshToken)
-      .digest ('hex');
-    const expiresAt = new Date (Date.now () + 7 * 24 * 60 * 60 * 1000);
-    user.refreshTokens = [{token: hashedToken, expiresAt}];
-    await user.save ();
-
-    res.cookie ('refreshToken', refreshToken, cookieOptions);
+    await emailService.sendVerificationEmail({
+      to: user.email,
+      displayName: user.displayName,
+      verificationUrl,
+    });
 
     // ✅ Log success
     await logAction (
@@ -71,14 +74,17 @@ exports.register = async (req, res) => {
       {email: user.email},
       true
     );
+
     return res.status (201).json ({
       success: true,
-      message: 'User registered successfully.',
-      accessToken,
+      requiresEmailVerification: true,
+      message: 'Registration successful! A verification link has been sent to your email address.',
+      devVerificationUrl: process.env.NODE_ENV !== 'production' ? verificationUrl : undefined,
       user: {
         id: user._id,
         email: user.email,
         displayName: user.displayName,
+        isEmailVerified: false,
       },
     });
   } catch (error) {
@@ -109,42 +115,79 @@ exports.login = async (req, res) => {
 
     email = email.trim ().toLowerCase ();
 
-    const lockStatus = await accountLock.isAccountLocked (email);
+    const user = await User.findOne ({email}).select ('+password');
+
+    const lockStatus = await accountLock.isAccountLocked (email, user);
     if (lockStatus.locked) {
       return res.status (429).json ({
         success: false,
-        message: `Account temporarily locked. Try again in ${lockStatus.remainingSeconds} seconds.`,
+        message: `Account temporarily locked due to too many failed attempts. Try again in ${lockStatus.remainingSeconds} seconds.`,
       });
     }
 
-    // const user = await User.findOne ({email}).select ('+password');
-
-    // if (!user) {
-    //   return res.status (401).json ({
-    //     success: false,
-    //     message: 'Invalid email or password.',
-    //   });
-    // }
-
-    // const isMatch = await user.comparePassword (password);
-
-    // if (!isMatch) {
-    //   return res.status (401).json ({
-    //     success: false,
-    //     message: 'Invalid email or password.',
-    //   });
-    // }
-
-    const user = await User.findOne ({email}).select ('+password');
     if (!user) {
-      console.error('Login Error: User not found');
-      return res.status (401).json ({message: 'Invalid email or password'});
+      await accountLock.incrementFailedAttempts (email);
+      return res.status (401).json ({
+        success: false,
+        message: 'Invalid email or password.',
+      });
     }
 
     const isMatch = await user.comparePassword (password);
     if (!isMatch) {
-      console.error('Login Error: Invalid password');
-      return res.status (401).json ({message: 'Invalid email or password'});
+      const result = await accountLock.incrementFailedAttempts (email, user);
+      if (result.locked) {
+        logAction (user._id, 'ACCOUNT_LOCKED', req, { email, attempts: result.attempts }, false).catch(() => {});
+        emailService.sendLockoutAlert({
+          to: user.email,
+          displayName: user.displayName,
+          remainingMinutes: 15,
+          ipAddress: req.ip || req.connection?.remoteAddress || 'Unknown',
+        }).catch((err) => console.error('[Lockout Alert Error]:', err.message));
+
+        return res.status (429).json ({
+          success: false,
+          message: `Account temporarily locked after ${result.attempts} failed attempts. Please try again in 15 minutes.`,
+        });
+      }
+
+      logAction (user._id, 'LOGIN_FAILED', req, { email, remainingAttempts: result.remainingAttempts }, false).catch(() => {});
+      return res.status (401).json ({
+        success: false,
+        message: `Invalid email or password. ${result.remainingAttempts} attempt(s) remaining before account lockout.`,
+      });
+    }
+
+    // Reset attempts on successful password match
+    await accountLock.resetLoginAttempts (email, user);
+
+    // If email is not verified, block sign-in with 403
+    if (user.isEmailVerified === false) {
+      logAction(user._id, 'LOGIN_BLOCKED_UNVERIFIED', req, { email: user.email }, false).catch(() => {});
+      return res.status(403).json({
+        success: false,
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'Please verify your email address before signing in. Check your inbox or request a new verification link.',
+        email: user.email,
+      });
+    }
+
+    // If 2FA is enabled, return 2FA challenge with a signed 5-minute tempToken
+    if (user.twoFactorEnabled) {
+      const tempToken = jwt.sign(
+        { userId: user._id, type: '2fa_pending' },
+        process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || 'pulse-jwt-secret-key',
+        { expiresIn: '5m' }
+      );
+
+      logAction(user._id, 'LOGIN_2FA_CHALLENGE', req, {}, true).catch(() => {});
+
+      return res.status (200).json ({
+        success: true,
+        requires2FA: true,
+        tempToken,
+        message: 'Two-factor authentication required.',
+      });
     }
 
     const accessToken = jwtUtils.createAccessToken (user._id);
@@ -164,6 +207,7 @@ exports.login = async (req, res) => {
         id: user._id,
         email: user.email,
         displayName: user.displayName,
+        twoFactorEnabled: user.twoFactorEnabled || false,
       },
     });
   } catch (error) {

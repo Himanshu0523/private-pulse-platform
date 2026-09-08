@@ -7,12 +7,57 @@ const apiClient = axios.create({
   withCredentials: true,
 });
 
-// Request interceptor – reads token from localStorage directly
-apiClient.interceptors.request.use((config) => {
+let csrfTokenPromise = null;
+
+/**
+ * Retrieves the current CSRF token from cookies or fetches from backend bootstrap route.
+ */
+export const getCsrfToken = async () => {
+  if (typeof document !== 'undefined') {
+    const match = document.cookie.match(/(?:^|;\s*)csrfToken=([^;]+)/);
+    if (match && match[1]) {
+      return decodeURIComponent(match[1]);
+    }
+  }
+
+  if (!csrfTokenPromise) {
+    csrfTokenPromise = axios
+      .get(`${API_BASE_URL}/csrf-token`, { withCredentials: true })
+      .then((res) => res.data?.csrfToken || null)
+      .catch(() => null)
+      .finally(() => {
+        csrfTokenPromise = null;
+      });
+  }
+
+  return csrfTokenPromise;
+};
+
+// Request interceptor – reads token from localStorage and attaches CSRF token on mutations
+apiClient.interceptors.request.use(async (config) => {
   const token = getToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
+  const method = (config.method || 'get').toLowerCase();
+  if (!['get', 'head', 'options'].includes(method)) {
+    // Look up cookie synchronously first
+    let csrf = null;
+    if (typeof document !== 'undefined') {
+      const match = document.cookie.match(/(?:^|;\s*)csrfToken=([^;]+)/);
+      if (match && match[1]) csrf = decodeURIComponent(match[1]);
+    }
+
+    if (!csrf) {
+      csrf = await getCsrfToken();
+    }
+
+    if (csrf) {
+      config.headers['X-CSRF-Token'] = csrf;
+    }
+  }
+
   return config;
 });
 
@@ -30,14 +75,33 @@ const processQueue = (error, token = null) => {
   failedQueue = [];
 };
 
-// Response interceptor – auto‑refresh access token with request deduplication
+// Response interceptor – auto‑refresh access token and handle CSRF invalidation
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    if (!originalRequest) return Promise.reject(error);
+
+    // Auto-retry on CSRF error once with a fresh token
+    if (
+      error.response?.status === 403 &&
+      (error.response?.data?.code?.includes('CSRF') || error.response?.data?.message?.toLowerCase().includes('csrf')) &&
+      !originalRequest._csrfRetry
+    ) {
+      originalRequest._csrfRetry = true;
+      const freshCsrf = await axios
+        .get(`${API_BASE_URL}/csrf-token`, { withCredentials: true })
+        .then((res) => res.data?.csrfToken)
+        .catch(() => null);
+
+      if (freshCsrf) {
+        originalRequest.headers['X-CSRF-Token'] = freshCsrf;
+        return apiClient(originalRequest);
+      }
+    }
 
     // Do not attempt refresh on authentication endpoints themselves
-    if (!originalRequest || originalRequest.url?.includes('/auth/refresh') || originalRequest.url?.includes('/auth/login')) {
+    if (originalRequest.url?.includes('/auth/refresh') || originalRequest.url?.includes('/auth/login')) {
       return Promise.reject(error);
     }
 

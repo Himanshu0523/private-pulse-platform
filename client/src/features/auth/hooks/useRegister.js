@@ -18,6 +18,16 @@ export function useRegister() {
       return { ...response, password: credentials.password };
     },
     onSuccess: (data) => {
+      if (data.requiresEmailVerification) {
+        showToast(data.message || 'Please check your email to verify your account.', 'info')
+        navigate('/verify-email', {
+          state: {
+            email: data.user?.email,
+            devVerificationUrl: data.devVerificationUrl,
+          },
+        })
+        return
+      }
       setTokens(data.accessToken)
       setUser(data.user)
       if (data.password) {

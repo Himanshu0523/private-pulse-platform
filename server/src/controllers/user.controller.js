@@ -2,6 +2,7 @@ const User = require("../models/User");
 const cacheService = require("../services/cache.service");
 const logAction = require("../utils/logAction");
 const cloudinary = require("../config/cloudinary");
+const { presenceService } = require("../services/presence.service");
 
 // check Self Id
 exports.getMe = async (req, res) => {
@@ -312,6 +313,24 @@ exports.updateStatus = async (req, res) => {
       updates,
       { new: true }
     ).select('-password');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found.',
+      });
+    }
+
+    if (updates.status) {
+      try {
+        await presenceService.setStatus(req.user._id.toString(), updates.status);
+      } catch (presenceErr) {
+        console.warn('Could not sync Redis presence:', presenceErr.message);
+      }
+    }
+
+    await cacheService.invalidate(`user:profile:${req.user._id}`);
+    await logAction(req.user._id, 'UPDATE_STATUS', req, { updates }, true);
 
     return res.status(200).json({
       success: true,

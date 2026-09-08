@@ -1,0 +1,219 @@
+const nodemailer = require('nodemailer');
+
+const isPlaceholder = (val) => {
+  if (!val || typeof val !== 'string') return true;
+  const s = val.trim().toLowerCase();
+  return (
+    s.includes('your-email') ||
+    s.includes('your-app-password') ||
+    s.includes('your_') ||
+    s.includes('example.com') ||
+    s.includes('yourapp.com') ||
+    s === 'apikey' ||
+    s === 'your-api-key'
+  );
+};
+
+class EmailService {
+  constructor() {
+    this.transporter = null;
+    this.fromAddress = process.env.EMAIL_FROM || '"Pulse Chat" <noreply@pulse.app>';
+    this.isInitialized = false;
+  }
+
+  /**
+   * Initializes the email transporter based on available environment credentials.
+   */
+  async getTransporter() {
+    if (this.transporter) return this.transporter;
+
+    if (process.env.SENDGRID_API_KEY && !isPlaceholder(process.env.SENDGRID_API_KEY)) {
+      // SendGrid SMTP Relay
+      this.transporter = nodemailer.createTransport({
+        host: 'smtp.sendgrid.net',
+        port: 587,
+        secure: false,
+        auth: {
+          user: 'apikey',
+          pass: process.env.SENDGRID_API_KEY,
+        },
+      });
+      console.log('✅ Email service: Configured SendGrid SMTP');
+    } else if (
+      process.env.SMTP_HOST &&
+      process.env.SMTP_USER &&
+      !isPlaceholder(process.env.SMTP_USER) &&
+      !isPlaceholder(process.env.SMTP_PASS)
+    ) {
+      // Custom / Gmail SMTP
+      const isGmail = (process.env.SMTP_HOST || '').includes('gmail');
+      const port = parseInt(process.env.SMTP_PORT || (isGmail ? '465' : '587'), 10);
+      const secure = process.env.SMTP_SECURE === 'true' || port === 465;
+
+      this.transporter = nodemailer.createTransport({
+        service: isGmail ? 'gmail' : undefined,
+        host: isGmail ? undefined : process.env.SMTP_HOST,
+        port: isGmail ? undefined : port,
+        secure: isGmail ? undefined : secure,
+        auth: {
+          user: process.env.SMTP_USER.trim(),
+          pass: process.env.SMTP_PASS.replace(/\s+/g, ''),
+        },
+      });
+      console.log(`✅ Email service: Configured ${isGmail ? 'Gmail SMTP' : 'Custom SMTP'}`);
+    } else {
+      // Fallback: Console logger / Ethereal for Development & Testing
+      this.transporter = {
+        sendMail: async (mailOptions) => {
+          console.log('\n📧 [DEVELOPMENT EMAIL DISPATCH] --------------------');
+          console.log(`To:      ${mailOptions.to}`);
+          console.log(`From:    ${mailOptions.from || this.fromAddress}`);
+          console.log(`Subject: ${mailOptions.subject}`);
+          console.log('--- HTML Preview Snippet ---');
+          console.log(mailOptions.text || mailOptions.html);
+          console.log('---------------------------------------------------\n');
+          return {
+            messageId: `dev-${Date.now()}@pulse.local`,
+            response: '250 Mock Email Accepted (Dev Mode)',
+          };
+        },
+      };
+      console.log('ℹ️ Email service: Using Development Console Transport (SMTP credentials unconfigured or placeholder)');
+    }
+
+    return this.transporter;
+  }
+
+  /**
+   * Dispatches an email with standardized styling.
+   */
+  async sendMail({ to, subject, html, text }) {
+    try {
+      const transporter = await this.getTransporter();
+      const mailOptions = {
+        from: this.fromAddress,
+        to,
+        subject,
+        html,
+        text: text || html.replace(/<[^>]*>?/gm, ''),
+      };
+
+      const info = await transporter.sendMail(mailOptions);
+      return { success: true, messageId: info.messageId };
+    } catch (err) {
+      console.error('❌ Email Service Error:', err.message);
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('\n⚠️ [DEV FALLBACK] SMTP failed, logging message to console:');
+        console.log(`To:      ${to}`);
+        console.log(`Subject: ${subject}`);
+        console.log(text || html);
+        console.log('---------------------------------------------------\n');
+      }
+      return { success: false, error: err.message };
+    }
+  }
+
+  /**
+   * Send email address verification link
+   */
+  async sendVerificationEmail({ to, displayName = 'Pulse User', verificationUrl }) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`\n🔗 [DEV VERIFICATION LINK] For ${to}: ${verificationUrl}\n`);
+    }
+    const subject = 'Verify your email address — Pulse';
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background: #ffffff; border: 1px solid #e2e8f0; rounded: 12px;">
+        <h2 style="color: #6366f1; margin-bottom: 16px;">Welcome to Pulse!</h2>
+        <p>Hi <strong>${displayName}</strong>,</p>
+        <p>Please click the button below to verify your email address and activate your account:</p>
+        <div style="margin: 28px 0; text-align: center;">
+          <a href="${verificationUrl}" style="background-color: #6366f1; color: #ffffff; padding: 12px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+            Verify Email Address
+          </a>
+        </div>
+        <p style="font-size: 13px; color: #64748b;">If the button above does not work, copy and paste this link into your browser:</p>
+        <p style="font-size: 12px; word-break: break-all; color: #6366f1;">${verificationUrl}</p>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+        <p style="font-size: 12px; color: #94a3b8;">This link will expire in 6 hours. If you did not sign up for Pulse, you can safely ignore this email.</p>
+      </div>
+    `;
+
+    return this.sendMail({ to, subject, html });
+  }
+
+  /**
+   * Send security notification when account is locked
+   */
+  async sendLockoutAlert({ to, displayName = 'Pulse User', remainingMinutes = 15, ipAddress = 'Unknown' }) {
+    const subject = 'Security Alert: Account Temporarily Locked — Pulse';
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background: #ffffff; border: 1px solid #fecaca; border-radius: 12px;">
+        <h2 style="color: #ef4444; margin-bottom: 16px;">⚠️ Account Temporarily Locked</h2>
+        <p>Hi <strong>${displayName}</strong>,</p>
+        <p>Your Pulse account has been temporarily locked for <strong>${remainingMinutes} minutes</strong> due to 5 consecutive failed login attempts.</p>
+        <div style="background: #fef2f2; border: 1px solid #fee2e2; padding: 14px; border-radius: 8px; margin: 20px 0; font-size: 13px; color: #991b1b;">
+          <p style="margin: 0 0 6px 0;"><strong>Security Details:</strong></p>
+          <p style="margin: 0;">IP Address: <code>${ipAddress}</code></p>
+          <p style="margin: 4px 0 0 0;">Time: ${new Date().toUTCString()}</p>
+        </div>
+        <p>If this was you, you can try logging in again once the cooldown period expires.</p>
+        <p>If you did not attempt to log in, we strongly recommend changing your password once unlocked.</p>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+        <p style="font-size: 12px; color: #94a3b8;">Pulse Security Team</p>
+      </div>
+    `;
+
+    return this.sendMail({ to, subject, html });
+  }
+
+  /**
+   * Send 2FA Status Change Alert
+   */
+  async sendSecurityAlert({ to, displayName = 'Pulse User', title, message }) {
+    const subject = `Security Notification: ${title} — Pulse`;
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
+        <h2 style="color: #6366f1; margin-bottom: 16px;">${title}</h2>
+        <p>Hi <strong>${displayName}</strong>,</p>
+        <p>${message}</p>
+        <p style="font-size: 13px; color: #64748b; margin-top: 20px;">If you did not authorize this action, please contact support immediately.</p>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+        <p style="font-size: 12px; color: #94a3b8;">Pulse Security Team</p>
+      </div>
+    `;
+
+    return this.sendMail({ to, subject, html });
+  }
+
+  /**
+   * Send account deletion confirmation email (GDPR compliance)
+   */
+  async sendAccountDeletionEmail({ to, displayName = 'Pulse User' }) {
+    const subject = 'Your Pulse Account Has Been Permanently Deleted';
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background: #ffffff; border: 1px solid #fecaca; border-radius: 12px;">
+        <h2 style="color: #dc2626; margin-bottom: 16px;">Account Deleted</h2>
+        <p>Hi <strong>${displayName}</strong>,</p>
+        <p>This email confirms that your Pulse account and all associated data have been <strong>permanently deleted</strong> as requested.</p>
+        <div style="background: #fef2f2; border: 1px solid #fee2e2; padding: 16px; border-radius: 8px; margin: 20px 0; font-size: 13px; color: #991b1b;">
+          <p style="margin: 0 0 8px 0;"><strong>The following data has been removed:</strong></p>
+          <ul style="margin: 0; padding-left: 18px;">
+            <li>Your profile and account information</li>
+            <li>All messages you sent</li>
+            <li>All files you uploaded</li>
+            <li>Your friend connections and call history</li>
+            <li>Poll votes, reactions, and thread participations</li>
+            <li>Workspace memberships and invitations</li>
+          </ul>
+        </div>
+        <p style="font-size: 13px; color: #64748b;">This action is irreversible. If you believe this was done in error, please contact our support team within 30 days at <a href="mailto:support@pulse.app" style="color: #6366f1;">support@pulse.app</a>.</p>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+        <p style="font-size: 12px; color: #94a3b8;">This email was sent in compliance with GDPR Article 17 (Right to Erasure).<br />Pulse Security Team</p>
+      </div>
+    `;
+
+    return this.sendMail({ to, subject, html });
+  }
+}
+
+module.exports = new EmailService();

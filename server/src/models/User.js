@@ -62,6 +62,70 @@ const userSchema = new mongoose.Schema(
       }
     ],
 
+    loginAttempts: {
+      type: Number,
+      default: 0,
+    },
+
+    lockUntil: {
+      type: Date,
+      default: null,
+    },
+
+    twoFactorEnabled: {
+      type: Boolean,
+      default: false,
+    },
+
+    twoFactorSecret: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    twoFactorBackupCodes: {
+      type: [String],
+      default: [],
+      select: false,
+    },
+
+    twoFactorTempSecret: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+
+    dataRegion: {
+      type: String,
+      enum: ['us', 'eu', 'apac'],
+      default: 'us',
+    },
+
+    migrationRequest: {
+      targetRegion: { type: String, enum: ['us', 'eu', 'apac'] },
+      requestedAt: { type: Date },
+      scheduledAt: { type: Date },
+      completedAt: { type: Date },
+      status: { type: String, enum: ['pending', 'completed', 'cancelled'], default: 'pending' },
+    },
+
+    emailVerificationToken: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    emailVerificationExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
     devices: [
       {
         deviceId: { type: String, required: true },
@@ -132,6 +196,11 @@ userSchema.pre("save", async function () {
 // Compare entered password with hashed password
 userSchema.methods.comparePassword = async function (userPassword) {
   return bcrypt.compare(userPassword, this.password);
+};
+
+// Check if account is currently locked
+userSchema.methods.isLocked = function () {
+  return !!(this.lockUntil && this.lockUntil > Date.now());
 };
 
 module.exports = mongoose.model("User", userSchema);

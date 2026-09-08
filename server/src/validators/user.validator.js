@@ -45,13 +45,13 @@ const settingsSchema = Joi.object({
 const validate = (schema) => {
   return (req, res, next) => {
 
-    console.log("JOI VALIDATOR : " , req.body);
+    // console.log("JOI VALIDATOR : " , req.body);
     const { error, value } = schema.validate(req.body, { abortEarly: false });
 
-    console.log("JOI VALIDATOR VALUE : " , value);
+    // console.log("JOI VALIDATOR VALUE : " , value);
     
     if (error) {
-      console.log("JOI VALIDATOR ERROR : " , error);
+      // console.log("JOI VALIDATOR ERROR : " , error);
       const errors = error.details.map(detail => detail.message);
       return res.status(400).json({ success: false, errors });
     }

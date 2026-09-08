@@ -5,26 +5,20 @@ const morgan = require("morgan");
 const cookieParser = require('cookie-parser');
 const compression = require('compression');
 
-const authRoutes = require("./routes/auth.routes");
-const roomRoutes = require("./routes/room.routes");
-const userRoutes = require("./routes/user.routes");
-const friendRoutes = require('./routes/friend.routes');
-const messageRoutes = require("./routes/message.routes");
-const groupsRoutes = require("./routes/group.routes")
+const {
+  authModule,
+  chatModule,
+  callsModule,
+  filesModule,
+  aiModule,
+  friendsModule,
+  workspaceModule,
+  knowledgeModule,
+  webhooksModule,
+  notificationsModule,
+} = require('./modules');
 const healthRoutes = require('./routes/health.routes');
-const conversationRoutes = require('./routes/conversation.routes');
-const webrtcRoutes = require('./routes/webrtc.routes');
-const fileRoutes = require('./routes/file.routes');
-const notificationRoutes = require('./routes/notification.routes');
-const presenceRoutes = require('./routes/presence.routes');
-const callRoutes = require('./routes/call.routes');
-const aiRoutes = require('./routes/ai.routes');
 const keyRoutes = require('./routes/key.routes');
-const threadRoutes = require('./routes/thread.routes');
-const workspaceRoutes = require('./routes/workspace.routes');
-const knowledgeRoutes = require('./routes/knowledge.routes');
-const pollRoutes = require('./routes/poll.routes');
-const webhookRoutes = require('./routes/webhook.routes');
 
 const authMiddleware = require("./middleware/auth.middleware");
 const auditMiddleware = require("./middleware/audit.middleware");
@@ -60,7 +54,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'x-csrf-token'],
   })
 );
 
@@ -88,36 +82,47 @@ app.use(compression());
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+const { generateCsrfToken, verifyCsrfToken } = require('./middleware/csrf.middleware');
+app.use(generateCsrfToken);
+app.use(verifyCsrfToken);
 app.use(morgan("dev"));
 
 app.use('/', healthRoutes);
 app.use('/api', healthRoutes);
 app.get('/metrics', metricsHandler);
+app.get('/api/csrf-token', (req, res) => {
+  return res.status(200).json({
+    success: true,
+    csrfToken: req.csrfToken,
+  });
+});
 
-app.use("/api/auth", authRoutes);
-app.use('/api/webhooks', webhookRoutes);
+app.use("/api/auth", authModule.routes);
+app.use('/api/webhooks', webhooksModule.routes);
 
 app.use('/api', authMiddleware, auditMiddleware);
 
-app.use("/api/rooms", roomRoutes);
-app.use("/api/users", userRoutes);
-app.use('/api/friends', friendRoutes);
-app.use("/api/calls", callRoutes);
+app.use("/api/rooms", callsModule.roomRoutes);
+app.use("/api/users", authModule.userRoutes);
+app.use('/api/friends', friendsModule.routes);
+app.use("/api/calls", callsModule.callRoutes);
 app.use(require('./routes/temp'));
-app.use("/api/conversations", conversationRoutes);
-app.use('/api/groups', groupsRoutes);
-app.use('/api/webrtc', webrtcRoutes);
-app.use('/api/files', fileRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/presence', presenceRoutes);
+app.use("/api/conversations", chatModule.conversationRoutes);
+app.use('/api/groups', chatModule.groupRoutes);
+app.use('/api/webrtc', callsModule.webrtcRoutes);
+app.use('/api/files', filesModule.routes);
+app.use('/api/notifications', notificationsModule.notificationRoutes);
+app.use('/api/presence', notificationsModule.presenceRoutes);
 app.use('/api/keys', keyRoutes);
-app.use('/api/ai', aiRoutes);
-app.use('/api/workspaces', workspaceRoutes);
-app.use('/api/knowledge', knowledgeRoutes);
-app.use('/api/messages/:messageId/thread', threadRoutes);
-app.use('/api/messages', require('./routes/scheduledMessage.routes'));
-app.use("/api/messages", messageRoutes);
-app.use('/api/polls', pollRoutes);
+app.use('/api/ai', aiModule.routes);
+app.use('/api/workspaces', workspaceModule.routes);
+app.use('/api/knowledge', knowledgeModule.routes);
+app.use('/api/messages/:messageId/thread', chatModule.threadRoutes);
+app.use('/api/messages', chatModule.scheduledMessageRoutes);
+app.use("/api/messages", chatModule.messageRoutes);
+app.use('/api/polls', chatModule.pollRoutes);
+app.use('/api/compliance', require('./routes/compliance.routes'));
+app.use('/api/search', require('./routes/search.routes'));
 
 app.use('/uploads', express.static('uploads'));
 

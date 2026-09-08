@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 
-const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
+const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || "pulse-jwt-secret-key";
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || "pulse-jwt-refresh-secret-key";
 
 const JWT_ACCESS_EXPIRE = "15m";
 const JWT_REFRESH_EXPIRE = "7d";

@@ -100,7 +100,7 @@ exports.sendMessage = async (req, res) => {
 
     // *** URL PREVIEW DETECTION ***
     const { extractUrls } = require('../utils/urlExtractor');
-    const { linkPreviewQueue } = require('../queues/linkPreview.queue');
+    const { enqueueOrProcessPreview } = require('../queues/linkPreview.queue');
     if (!isEncrypted && text) {
       const urls = extractUrls(text);
       if (urls.length > 0) {
@@ -108,13 +108,13 @@ exports.sendMessage = async (req, res) => {
         message.preview = { status: 'PENDING', url: firstUrl };
         await message.save();
         try {
-          linkPreviewQueue.add('generatePreview', {
+          await enqueueOrProcessPreview({
             messageId: message._id.toString(),
             url: firstUrl,
             conversationId: conversationId,
           });
         } catch (qErr) {
-          console.error('Failed to enqueue link preview job:', qErr.message);
+          console.error('Failed to trigger link preview job:', qErr.message);
         }
       }
     }
@@ -341,7 +341,7 @@ exports.forwardMessage = async (req, res) => {
   }
 };
 
-const { linkPreviewQueue } = require('../queues/linkPreview.queue');
+const { enqueueOrProcessPreview } = require('../queues/linkPreview.queue');
 
 exports.retryPreview = async (req, res) => {
   try {
@@ -354,13 +354,13 @@ exports.retryPreview = async (req, res) => {
     message.preview.status = 'PENDING';
     await message.save();
 
-    await linkPreviewQueue.add('generatePreview', {
+    await enqueueOrProcessPreview({
       messageId: message._id.toString(),
       url: message.preview.url,
       conversationId: message.conversation.toString(),
     });
 
-    res.json({ success: true, message: 'Preview regeneration enqueued' });
+    res.json({ success: true, message: 'Preview regeneration triggered' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

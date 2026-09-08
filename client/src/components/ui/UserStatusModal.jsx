@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useAuthStore } from '@/store/authStore';
 import apiClient from '@/services/axios';
+import { useSocket } from '@/hooks/useSocket';
+import toast from 'react-hot-toast';
 import { X, Check, Smile, ShieldAlert, Clock, CircleDot } from 'lucide-react';
 
 const STATUS_OPTIONS = [
@@ -19,15 +21,14 @@ const PRESET_CUSTOM_STATUSES = [
   '🗓️ In a team meeting',
 ];
 
-export default function UserStatusModal({ isOpen, onClose }) {
+function UserStatusModalContent({ onClose }) {
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
+  const socket = useSocket();
 
   const [selectedStatus, setSelectedStatus] = useState(user?.status || 'online');
   const [customStatus, setCustomStatus] = useState(user?.customStatus || '');
   const [isSaving, setIsSaving] = useState(false);
-
-  if (!isOpen) return null;
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -41,9 +42,13 @@ export default function UserStatusModal({ isOpen, onClose }) {
       } else if (res.data?.status) {
         setUser({ ...user, status: res.data.status, customStatus: customStatus.trim() });
       }
+
+      socket?.emit('presence:update', { status: selectedStatus });
+      toast.success('Status updated successfully');
       onClose();
     } catch (err) {
       console.error('Failed to update status:', err);
+      toast.error(err?.response?.data?.message || 'Failed to update status');
     } finally {
       setIsSaving(false);
     }
@@ -184,4 +189,9 @@ export default function UserStatusModal({ isOpen, onClose }) {
       </div>
     </div>
   );
+}
+
+export default function UserStatusModal({ isOpen, onClose }) {
+  if (!isOpen) return null;
+  return <UserStatusModalContent onClose={onClose} />;
 }
