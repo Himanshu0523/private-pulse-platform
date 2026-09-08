@@ -11,11 +11,11 @@ if (!fs.existsSync(targetFile)) {
 let content = fs.readFileSync(targetFile, 'utf8');
 let patched = false;
 
-// Fix 1: Handle syntax compatibility for json import in Node 20.x
-if (content.includes("with { type: 'json' }")) {
-  content = content.replaceAll("with { type: 'json' }", "assert { type: 'json' }");
+// Fix 1: Handle syntax compatibility for json import in Node 20/22/24
+if (content.includes("assert { type: 'json' }")) {
+  content = content.replaceAll("assert { type: 'json' }", "with { type: 'json' }");
   patched = true;
-  console.log('[Fix] Patched import assertion syntax for Node 20 compatibility');
+  console.log('[Fix] Patched import attribute syntax to with { type: "json" } for Node 20/22/24 compatibility');
 }
 
 // Fix 2: Make the host validation check accept ANY non-zero exit code (not just 41).
