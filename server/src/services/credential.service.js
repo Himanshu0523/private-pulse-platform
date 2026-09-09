@@ -1,7 +1,43 @@
+const crypto = require('crypto');
 const UserIntegrationCredential = require('../models/UserIntegrationCredential');
 const encryptionService = require('./credentialEncryption.service');
 
 class CredentialService {
+  constructor() {
+    this._oauthStates = new Map();
+  }
+
+  /**
+   * Generate an OAuth CSRF state parameter bound to a user and workspace.
+   */
+  generateOAuthState(userId, workspaceId, provider = 'github') {
+    const state = crypto.randomBytes(32).toString('hex');
+    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes TTL
+    this._oauthStates.set(state, {
+      userId: userId.toString(),
+      workspaceId: workspaceId.toString(),
+      provider,
+      expiresAt,
+    });
+    return state;
+  }
+
+  /**
+   * Validate and consume an OAuth CSRF state parameter.
+   */
+  validateOAuthState(state) {
+    if (!state || !this._oauthStates.has(state)) {
+      return null;
+    }
+    const data = this._oauthStates.get(state);
+    this._oauthStates.delete(state); // One-time consumption
+
+    if (Date.now() > data.expiresAt) {
+      return null; // Expired state
+    }
+    return data;
+  }
+
   /**
    * Store new encrypted tokens
    */
@@ -77,7 +113,106 @@ class CredentialService {
   }
 
   /**
-   * Refresh credential
+   * Returns a valid decrypted access token, automatically refreshing it if expiring soon (5 min buffer).
+   * Throws an error with code 'REAUTH_REQUIRED' if refresh fails or no credential exists.
+   */
+  async getValidAccessToken(userId, workspaceId, integrationId, provider = 'github') {
+    const cred = await this.getCredential(userId, workspaceId, integrationId);
+    if (!cred || cred.status === 'REVOKED') {
+      const err = new Error('REAUTH_REQUIRED: integration credential not found or revoked');
+      err.code = 'REAUTH_REQUIRED';
+      throw err;
+    }
+
+    const BUFFER_MS = 5 * 60 * 1000; // 5 minutes
+    const now = Date.now();
+    const expiresAt = new Date(cred.accessTokenExpiresAt).getTime();
+
+    if (expiresAt - now > BUFFER_MS) {
+      return cred.accessToken;
+    }
+
+    // Token is expiring soon or expired -> attempt refresh
+    if (cred.refreshToken) {
+      try {
+        const refreshed = await this.performTokenRefresh(cred.id, provider, cred.refreshToken);
+        return refreshed.accessToken;
+      } catch (error) {
+        const dbCred = await UserIntegrationCredential.findById(cred.id);
+        if (dbCred) {
+          dbCred.status = 'ERROR';
+          await dbCred.save();
+        }
+        const err = new Error(`Token refresh failed for ${provider}: ${error.message}`);
+        err.code = 'REAUTH_REQUIRED';
+        throw err;
+      }
+    }
+
+    if (expiresAt <= now) {
+      const dbCred = await UserIntegrationCredential.findById(cred.id);
+      if (dbCred) {
+        dbCred.status = 'EXPIRED';
+        await dbCred.save();
+      }
+      const err = new Error(`Access token expired and no refresh token available for ${provider}`);
+      err.code = 'REAUTH_REQUIRED';
+      throw err;
+    }
+
+    return cred.accessToken;
+  }
+
+  /**
+   * Perform OAuth token refresh against provider (e.g. GitHub)
+   */
+  async performTokenRefresh(credentialId, provider, refreshToken) {
+    if (provider === 'github') {
+      const axios = require('axios');
+      const clientId = process.env.GITHUB_CLIENT_ID;
+      const clientSecret = process.env.GITHUB_CLIENT_SECRET;
+
+      if (!clientId || !clientSecret) {
+        // Mock fallback for dev/testing when GITHUB_CLIENT_ID is not configured
+        const newAccessToken = 'mock_refreshed_gho_' + Date.now();
+        const expiresAt = new Date(Date.now() + 8 * 3600 * 1000);
+        await this.refreshCredential(credentialId, {
+          accessToken: newAccessToken,
+          accessTokenExpiresAt: expiresAt,
+        });
+        return { accessToken: newAccessToken };
+      }
+
+      const response = await axios.post('https://github.com/login/oauth/access_token', {
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: 'refresh_token',
+        refresh_token: refreshToken,
+      }, {
+        headers: { Accept: 'application/json' },
+      });
+
+      if (response.data.error) {
+        throw new Error(response.data.error_description || response.data.error);
+      }
+
+      const { access_token, refresh_token: new_refresh_token, expires_in } = response.data;
+      const expiresAt = new Date(Date.now() + (expires_in || 28800) * 1000);
+
+      await this.refreshCredential(credentialId, {
+        accessToken: access_token,
+        refreshToken: new_refresh_token || refreshToken,
+        accessTokenExpiresAt: expiresAt,
+      });
+
+      return { accessToken: access_token };
+    }
+
+    throw new Error(`Unsupported token refresh provider: ${provider}`);
+  }
+
+  /**
+   * Refresh credential in database
    */
   async refreshCredential(credentialId, newTokens) {
     const credential = await UserIntegrationCredential.findById(credentialId);
@@ -138,3 +273,4 @@ class CredentialService {
 }
 
 module.exports = new CredentialService();
+

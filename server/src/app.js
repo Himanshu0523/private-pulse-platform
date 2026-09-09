@@ -140,9 +140,13 @@ app.use('/api/polls', chatModule.pollRoutes);
 app.use('/api/compliance', require('./routes/compliance.routes'));
 app.use('/api/search', require('./routes/search.routes'));
 
-// Integration routing rules + event queries (Phase 1-2)
+// Integration routing rules + event queries + GitHub Auth & Actions + Custom Webhooks (Phases 1-5)
 app.use('/api/integrations', require('./routes/integrationRouting.routes'));
 app.use('/api/integrations', require('./routes/integrationEvents.routes'));
+app.use('/api/integrations', require('./routes/githubAuth.routes'));
+app.use('/api/integrations', require('./routes/integrationActions.routes'));
+app.use('/api/integrations', require('./routes/customWebhook.routes'));
+
 
 app.use('/uploads', express.static('uploads'));
 

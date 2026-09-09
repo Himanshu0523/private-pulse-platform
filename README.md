@@ -136,6 +136,9 @@ flowchart TD
 | `POST` | `/api/integrations/workspace` | Connect an integration to a workspace | Yes |
 | `GET` | `/api/integrations/workspace` | List active workspace integrations | Yes |
 | `DELETE` | `/api/integrations/workspace/:id` | Disconnect workspace integration | Yes |
+| `GET` | `/api/integrations/github/auth-url` | Generate GitHub OAuth authorize URL with CSRF state token | Yes |
+| `GET` | `/api/integrations/github/callback` | Exchange OAuth code for encrypted tokens & activate connection | No (State) |
+| `POST` | `/api/integrations/actions` | Execute outbound provider action (`approve_pr`, `merge_pr`, etc.) | Yes |
 | `POST` | `/api/integrations/credentials` | Save AES-256-GCM encrypted API key / token credential | Yes |
 | `GET` | `/api/integrations/credentials` | List saved user integration credentials | Yes |
 | `POST` | `/api/integrations/routing` | Create event routing rule (repo -> channel mapping) | Yes |
@@ -143,7 +146,13 @@ flowchart TD
 | `PUT` | `/api/integrations/routing/:id` | Update routing rule configuration | Yes |
 | `DELETE` | `/api/integrations/routing/:id` | Delete routing rule | Yes |
 | `GET` | `/api/integrations/events` | Query processed integration event audit history | Yes |
+| `POST` | `/api/integrations/custom-webhooks` | Create custom generic webhook (64-char secret URL) | Yes |
+| `POST` | `/api/integrations/custom-webhooks/:id/rotate` | Rotate secretId for custom webhook URL | Yes |
+| `DELETE` | `/api/integrations/custom-webhooks/:id` | Revoke custom webhook connection | Yes |
 | `POST` | `/api/webhooks/github` | Ingest GitHub webhook payload (HMAC SHA-256 verified) | Signature |
+| `POST` | `/api/webhooks/sentry` | Ingest Sentry incident alert webhook | Optional Sig |
+| `POST` | `/api/webhooks/custom/:secretId` | Ingest generic webhook from external apps (Jenkins, scripts) | SecretId |
+
 
 ### 🛡️ Compliance, Data Residency & GDPR (`/api/users` & `/api/compliance`)
 | Method | Endpoint | Description | Auth Required |

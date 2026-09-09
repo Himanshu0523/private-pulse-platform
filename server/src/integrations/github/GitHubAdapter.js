@@ -2,8 +2,8 @@ const crypto = require('crypto');
 const BaseAdapter = require('../core/BaseAdapter');
 
 /**
- * GitHubAdapter — normalizes GitHub webhook events into the unified NormalizedEvent shape.
- * Extends BaseAdapter and implements verifyWebhook + normalizeEvent.
+ * GitHubAdapter — normalizes GitHub webhook events into unified NormalizedEvent shape
+ * and executes outbound GitHub actions (approve PR, comment, merge PR, close issue).
  */
 class GitHubAdapter extends BaseAdapter {
   constructor() {
@@ -25,16 +25,121 @@ class GitHubAdapter extends BaseAdapter {
       'ping',
     ];
     this.supportedActions = [
+      'approve_pr',
+      'comment_pr',
+      'merge_pr',
+      'close_issue',
       'create_issue_comment',
     ];
+
+    this._registerActions();
+  }
+
+  _registerActions() {
+    const registry = require('../core/IntegrationActionRegistry');
+    registry.registerAction('github', 'approve_pr', (token, res, payload) => this.approvePullRequest(token, res, payload));
+    registry.registerAction('github', 'comment_pr', (token, res, payload) => this.commentPullRequest(token, res, payload));
+    registry.registerAction('github', 'merge_pr', (token, res, payload) => this.mergePullRequest(token, res, payload));
+    registry.registerAction('github', 'close_issue', (token, res, payload) => this.closeIssue(token, res, payload));
+  }
+
+  // ─── Outbound Action Executors ──────────────────────────────────────────
+
+  async approvePullRequest(accessToken, resource, payload = {}) {
+    const { owner, repo, pullNumber } = resource;
+    const { comment } = payload;
+
+    if (!accessToken || accessToken.startsWith('mock_')) {
+      return { success: true, state: 'APPROVED', pullNumber, owner, repo, mocked: true };
+    }
+
+    const axios = require('axios');
+    const url = `https://api.github.com/repos/${owner}/${repo}/pulls/${pullNumber}/reviews`;
+    const res = await axios.post(url, {
+      event: 'APPROVE',
+      body: comment || 'Approved via Pulse Platform',
+    }, {
+      headers: {
+        Authorization: `token ${accessToken}`,
+        Accept: 'application/vnd.github.v3+json',
+        'User-Agent': 'Pulse-Platform',
+      },
+    });
+
+    return { success: true, state: res.data?.state || 'APPROVED', pullNumber, owner, repo, id: res.data?.id };
+  }
+
+  async commentPullRequest(accessToken, resource, payload = {}) {
+    const { owner, repo, pullNumber, issueNumber } = resource;
+    const number = pullNumber || issueNumber;
+    const { comment } = payload;
+
+    if (!accessToken || accessToken.startsWith('mock_')) {
+      return { success: true, commentId: 1001, number, owner, repo, mocked: true };
+    }
+
+    const axios = require('axios');
+    const url = `https://api.github.com/repos/${owner}/${repo}/issues/${number}/comments`;
+    const res = await axios.post(url, {
+      body: comment || 'Commented via Pulse Platform',
+    }, {
+      headers: {
+        Authorization: `token ${accessToken}`,
+        Accept: 'application/vnd.github.v3+json',
+        'User-Agent': 'Pulse-Platform',
+      },
+    });
+
+    return { success: true, commentId: res.data?.id, number, owner, repo };
+  }
+
+  async mergePullRequest(accessToken, resource, payload = {}) {
+    const { owner, repo, pullNumber } = resource;
+    const { commitTitle } = payload;
+
+    if (!accessToken || accessToken.startsWith('mock_')) {
+      return { success: true, merged: true, pullNumber, owner, repo, mocked: true };
+    }
+
+    const axios = require('axios');
+    const url = `https://api.github.com/repos/${owner}/${repo}/pulls/${pullNumber}/merge`;
+    const res = await axios.put(url, {
+      commit_title: commitTitle || `Merged PR #${pullNumber} via Pulse Platform`,
+    }, {
+      headers: {
+        Authorization: `token ${accessToken}`,
+        Accept: 'application/vnd.github.v3+json',
+        'User-Agent': 'Pulse-Platform',
+      },
+    });
+
+    return { success: true, merged: res.data?.merged, sha: res.data?.sha, pullNumber, owner, repo };
+  }
+
+  async closeIssue(accessToken, resource) {
+    const { owner, repo, issueNumber } = resource;
+
+    if (!accessToken || accessToken.startsWith('mock_')) {
+      return { success: true, state: 'closed', issueNumber, owner, repo, mocked: true };
+    }
+
+    const axios = require('axios');
+    const url = `https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}`;
+    const res = await axios.patch(url, {
+      state: 'closed',
+    }, {
+      headers: {
+        Authorization: `token ${accessToken}`,
+        Accept: 'application/vnd.github.v3+json',
+        'User-Agent': 'Pulse-Platform',
+      },
+    });
+
+    return { success: true, state: res.data?.state, issueNumber, owner, repo };
   }
 
   /**
    * Verify HMAC-SHA256 webhook signature from GitHub.
-   * @param {Buffer|string} rawBody
-   * @param {string} signature - "sha256=..." header value
-   * @param {string} secret
-   * @returns {boolean}
    */
   verifyWebhook(rawBody, signature, secret) {
     if (!signature || !secret) return false;
@@ -199,3 +304,4 @@ class GitHubAdapter extends BaseAdapter {
 }
 
 module.exports = new GitHubAdapter();
+

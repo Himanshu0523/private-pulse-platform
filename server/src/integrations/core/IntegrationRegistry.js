@@ -1,4 +1,6 @@
 const GitHubAdapter = require('../github/GitHubAdapter');
+const SentryAdapter = require('../sentry/SentryAdapter');
+const GenericWebhookAdapter = require('../generic/GenericWebhookAdapter');
 
 /**
  * IntegrationRegistry — singleton Map of provider key → adapter instance.
@@ -13,8 +15,8 @@ class IntegrationRegistry {
 
   _registerBuiltIns() {
     this.registerAdapter('github', GitHubAdapter);
-    // Future: this.registerAdapter('sentry', SentryAdapter);
-    // Future: this.registerAdapter('jira', JiraAdapter);
+    this.registerAdapter('sentry', SentryAdapter);
+    this.registerAdapter('generic', GenericWebhookAdapter);
   }
 
   /**

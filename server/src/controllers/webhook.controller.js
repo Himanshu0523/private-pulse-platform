@@ -131,6 +131,55 @@ exports.handleGitHubWebhookSecured = async (req, res) => {
 };
 
 /**
+ * Secured pipeline handler for Sentry Incidents (Phase 4).
+ * Route: POST /api/webhooks/sentry
+ */
+exports.handleSentryWebhookSecured = async (req, res) => {
+  res.status(200).json({ received: true });
+
+  try {
+    const provider = 'sentry';
+    const body = req.body;
+    const headers = req.headers;
+    const IntegrationCatalog = require('../models/IntegrationCatalog');
+
+    let workspaceIntegration = req.workspaceIntegration;
+
+    if (!workspaceIntegration) {
+      const catalogItem = await IntegrationCatalog.findOne({ key: 'sentry' });
+      if (catalogItem) {
+        workspaceIntegration = await WorkspaceIntegration.findOne({
+          integrationId: catalogItem._id,
+          status: 'ACTIVE',
+        });
+      }
+    }
+
+    if (!workspaceIntegration) {
+      console.warn('[webhookController] No active workspace integration for Sentry');
+      return;
+    }
+
+    const result = await integrationPipeline.ingestWebhook({
+      provider,
+      body,
+      headers,
+      workspaceIntegration,
+    });
+
+    WorkspaceIntegration.findByIdAndUpdate(workspaceIntegration._id, {
+      $set: { 'usage.lastWebhookAt': new Date() },
+      $inc: { 'usage.totalEventsProcessed': 1 },
+    }).catch(e => console.error('[webhookController] Sentry usage update error:', e.message));
+
+    console.log(`[webhookController] Enqueued job ${result.jobId} for ${provider}/${result.eventType}`);
+  } catch (err) {
+    console.error('[webhookController] handleSentryWebhookSecured error:', err.message);
+  }
+};
+
+
+/**
  * Handle incoming Jira Webhooks (legacy preserved).
  * Route: POST /api/webhooks/jira/:conversationId
  */
