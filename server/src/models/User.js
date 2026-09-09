@@ -106,6 +106,32 @@ const userSchema = new mongoose.Schema(
       default: 'us',
     },
 
+    passwordHashAlgo: {
+      type: String,
+      enum: ['bcrypt', 'argon2id'],
+      default: 'argon2id',
+    },
+
+    knownDevices: [
+      {
+        fingerprintHash: { type: String, required: true },
+        userAgent: String,
+        ip: String,
+        firstSeen: { type: Date, default: Date.now },
+        lastSeen: { type: Date, default: Date.now }
+      }
+    ],
+
+    passkeyCredentials: [
+      {
+        credentialID: { type: String, required: true },
+        credentialPublicKey: { type: String, required: true },
+        counter: { type: Number, default: 0 },
+        transports: [String],
+        createdAt: { type: Date, default: Date.now }
+      }
+    ],
+
     migrationRequest: {
       targetRegion: { type: String, enum: ['us', 'eu', 'apac'] },
       requestedAt: { type: Date },
@@ -185,17 +211,20 @@ mutedRooms: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Room' }],
   { timestamps: true },
 );
 
-// Hash password before saving
+const passwordService = require('../services/password.service');
+
+// Hash password before saving using Argon2id / Password Service
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
 
-  const saltRounds = parseInt(process.env.BCRYPT_SALT_ROUNDS, 10) || 10;
-  this.password = await bcrypt.hash(this.password, saltRounds);
+  const result = await passwordService.hashPassword(this.password);
+  this.password = result.hash;
+  this.passwordHashAlgo = result.algo;
 });
 
-// Compare entered password with hashed password
+// Compare entered password with hashed password (supports Argon2id & bcrypt)
 userSchema.methods.comparePassword = async function (userPassword) {
-  return bcrypt.compare(userPassword, this.password);
+  return passwordService.verifyPassword(userPassword, this.password, this.passwordHashAlgo || 'bcrypt');
 };
 
 // Check if account is currently locked

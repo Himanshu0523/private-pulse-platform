@@ -79,6 +79,20 @@ app.use(metricsMiddleware);
 
 app.use(helmet());
 app.use(compression());
+
+// ─── Raw Body capture (must run BEFORE express.json) ─────────────────────
+// Required for HMAC-SHA256 webhook signature verification.
+// Scoped only to /api/webhooks to avoid impacting other routes.
+app.use('/api/webhooks', (req, _res, next) => {
+  let data = [];
+  req.on('data', chunk => data.push(chunk));
+  req.on('end', () => {
+    req.rawBody = Buffer.concat(data);
+    next();
+  });
+  req.on('error', next);
+});
+
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -116,6 +130,8 @@ app.use('/api/presence', notificationsModule.presenceRoutes);
 app.use('/api/keys', keyRoutes);
 app.use('/api/ai', aiModule.routes);
 app.use('/api/workspaces', workspaceModule.routes);
+app.use('/api/integrations', require('./routes/integrationCatalog.routes'));
+app.use('/api/workspaces/:workspaceId/integrations', require('./routes/workspaceIntegration.routes'));
 app.use('/api/knowledge', knowledgeModule.routes);
 app.use('/api/messages/:messageId/thread', chatModule.threadRoutes);
 app.use('/api/messages', chatModule.scheduledMessageRoutes);
@@ -123,6 +139,10 @@ app.use("/api/messages", chatModule.messageRoutes);
 app.use('/api/polls', chatModule.pollRoutes);
 app.use('/api/compliance', require('./routes/compliance.routes'));
 app.use('/api/search', require('./routes/search.routes'));
+
+// Integration routing rules + event queries (Phase 1-2)
+app.use('/api/integrations', require('./routes/integrationRouting.routes'));
+app.use('/api/integrations', require('./routes/integrationEvents.routes'));
 
 app.use('/uploads', express.static('uploads'));
 

@@ -14,7 +14,7 @@ const messageSchema = new mongoose.Schema(
     },
     senderType: {
       type: String,
-      enum: ["USER", "AI_COPILOT", "SYSTEM"],
+      enum: ["USER", "AI_COPILOT", "SYSTEM", "INTEGRATION"],
       default: "USER",
     },
     aiCopilotMeta: {
@@ -136,6 +136,36 @@ const messageSchema = new mongoose.Schema(
     algorithm: { type: String, enum: ["AES-GCM"] },
     keyVersion: { type: Number },
     senderPublicKeyJwk: { type: Object }, // JWK for decryption
+
+    // Integration Event Link — populated for senderType: 'INTEGRATION'
+    integrationEvent: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'IntegrationEvent',
+      default: null,
+    },
+    // Denormalized for fast rendering without a second round-trip
+    integrationMeta: {
+      provider: { type: String, default: null },
+      eventType: { type: String, default: null },
+      resource: { type: mongoose.Schema.Types.Mixed, default: null },
+      idempotencyKey: { type: String, default: null },
+      actor: {
+        username: String,
+        avatarUrl: String,
+        profileUrl: String,
+      },
+      url: { type: String, default: null },
+      status: { type: String, default: null },
+      title: { type: String, default: null },
+      description: { type: String, default: null },
+      repository: {
+        id: Number,
+        name: String,
+        fullName: String,
+        url: String,
+      },
+      rawPayload: { type: String, default: null }, // truncated JSON for debugging
+    },
     workspace: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Workspace',

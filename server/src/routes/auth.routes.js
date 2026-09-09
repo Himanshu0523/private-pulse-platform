@@ -14,7 +14,14 @@ router.post('/register', validate(registerSchema), authController.register);
 router.post('/login', validate(loginSchema), authController.login);
 router.get('/me', authMiddleware, authController.getMe);
 router.post('/logout', authMiddleware, authController.logout);
+router.post('/signout-everywhere', authMiddleware, authController.signOutEverywhere);
 router.post('/refresh', authController.refreshToken);
+
+// WebAuthn / Passkeys Routes
+router.post('/passkeys/register-options', authMiddleware, authController.getPasskeyRegistrationOptions);
+router.post('/passkeys/register-verify', authMiddleware, authController.verifyPasskeyRegistration);
+router.post('/passkeys/login-options', authController.getPasskeyAuthOptions);
+router.post('/passkeys/login-verify', authController.verifyPasskeyAuth);
 
 // 2FA Routes
 router.post('/2fa/setup', authMiddleware, twoFactorController.setup2FA);

@@ -1,9 +1,11 @@
 const Message = require('../models/Message');
 const Conversation = require('../models/Conversation');
+const WorkspaceIntegration = require('../models/WorkspaceIntegration');
+const integrationPipeline = require('../services/integrationPipeline.service');
 const crypto = require('crypto');
 
 /**
- * Handle incoming GitHub Webhooks
+ * Legacy simple handler (preserved for backward compatibility).
  * Route: POST /api/webhooks/github/:conversationId
  */
 exports.handleGithubWebhook = async (req, res) => {
@@ -44,7 +46,7 @@ exports.handleGithubWebhook = async (req, res) => {
         summaryText += `*...and ${commitCount - 5} more commits.*`;
       }
     } else if (event === 'pull_request') {
-      const action = payload.action; // opened, closed, merged, reopened
+      const action = payload.action;
       const pr = payload.pull_request || {};
       const repo = payload.repository?.full_name || 'Repository';
       const isMerged = action === 'closed' && pr.merged;
@@ -87,7 +89,49 @@ exports.handleGithubWebhook = async (req, res) => {
 };
 
 /**
- * Handle incoming Jira Webhooks
+ * Secured pipeline handler (Phase 1-2).
+ * Route: POST /api/webhooks/github
+ * Requires: githubAuth.middleware (verifyGitHubSignature)
+ * Workspace resolved and attached as req.workspaceIntegration by middleware.
+ */
+exports.handleGitHubWebhookSecured = async (req, res) => {
+  // Always return 200 immediately per GitHub webhook spec to avoid retries
+  res.status(200).json({ received: true });
+
+  try {
+    const provider = 'github';
+    const body = req.body;
+    const headers = req.headers;
+    const workspaceIntegration = req.workspaceIntegration;
+
+    if (!workspaceIntegration) {
+      console.error('[webhookController] No workspaceIntegration on request — middleware may have been skipped');
+      return;
+    }
+
+    // Ingest into pipeline (normalizes + queues)
+    const result = await integrationPipeline.ingestWebhook({
+      provider,
+      body,
+      headers,
+      workspaceIntegration,
+    });
+
+    // Update usage stats (fire-and-forget)
+    WorkspaceIntegration.findByIdAndUpdate(workspaceIntegration._id, {
+      $set: { 'usage.lastWebhookAt': new Date() },
+      $inc: { 'usage.totalEventsProcessed': 1 },
+    }).catch(e => console.error('[webhookController] Usage update error:', e.message));
+
+    console.log(`[webhookController] Enqueued job ${result.jobId} for ${provider}/${result.eventType}`);
+  } catch (err) {
+    console.error('[webhookController] handleGitHubWebhookSecured error:', err.message);
+    // Don't throw — response already sent
+  }
+};
+
+/**
+ * Handle incoming Jira Webhooks (legacy preserved).
  * Route: POST /api/webhooks/jira/:conversationId
  */
 exports.handleJiraWebhook = async (req, res) => {

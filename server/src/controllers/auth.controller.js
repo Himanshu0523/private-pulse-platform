@@ -6,12 +6,17 @@ const accountLock = require ('../middleware/accountLock');
 const logAction = require ('../utils/logAction');
 const emailService = require ('../services/email.service');
 
+const { isPasswordBreached } = require('../services/breachCheck.service');
+const tokenFamilyService = require('../services/tokenFamily.service');
+const webauthnService = require('../services/webauthn.service');
+const anomalyService = require('../services/anomalyDetection.service');
+
 // Cookie options
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days family TTL
   path: '/',
 };
 
@@ -27,6 +32,15 @@ exports.register = async (req, res) => {
     }
 
     email = email.trim ().toLowerCase ();
+
+    // HaveIBeenPwned breach check
+    const isBreached = await isPasswordBreached(password);
+    if (isBreached) {
+      return res.status(400).json({
+        success: false,
+        message: 'This password has appeared in public security breaches. For your security, please choose a stronger password.'
+      });
+    }
 
     const existingUser = await User.findOne ({email});
 
@@ -190,16 +204,23 @@ exports.login = async (req, res) => {
       });
     }
 
-    const accessToken = jwtUtils.createAccessToken (user._id);
-    const refreshToken = jwtUtils.createRefreshToken (user._id);
+    // Inspect login device & fingerprint anomaly detection
+    await anomalyService.inspectLoginDevice(user, req);
 
-    res.cookie ('refreshToken', refreshToken, cookieOptions);
+    const accessToken = jwtUtils.createAccessToken(user._id);
+    
+    // Create token family lineage in Redis for rotation + reuse detection
+    const fingerprint = anomalyService.computeFingerprint(req);
+    const { familyId, tokenId } = await tokenFamilyService.createTokenFamily(user._id, fingerprint);
+    const refreshTokenCookie = `${familyId}:${tokenId}`;
+
+    res.cookie('refreshToken', refreshTokenCookie, cookieOptions);
 
     logAction(user._id, 'LOGIN', req, {}, true).catch((err) =>
       console.error('[AuditLog Error]:', err.message)
     );
 
-    return res.status (200).json ({
+    return res.status(200).json({
       success: true,
       message: 'Login successful.',
       accessToken,
@@ -248,85 +269,62 @@ exports.getMe = async (req, res) => {
 
 exports.refreshToken = async (req, res) => {
   try {
-    const refreshToken = req.cookies.refreshToken;
+    const refreshTokenCookie = req.cookies.refreshToken;
 
-    if (!refreshToken) {
-      return res.status (401).json ({
+    if (!refreshTokenCookie) {
+      return res.status(401).json({
         success: false,
-        message: 'Refresh token not found.',
+        message: 'Refresh token cookie not found.',
       });
     }
 
-    const decoded = jwtUtils.verifyRefreshToken (refreshToken);
+    const parts = refreshTokenCookie.split(':');
+    let result;
 
-    const user = await User.findById (decoded.id);
+    if (parts.length === 2) {
+      const [familyId, tokenId] = parts;
+      const fingerprint = anomalyService.computeFingerprint(req);
+      result = await tokenFamilyService.verifyAndRotateToken(familyId, tokenId, fingerprint);
+    } else {
+      // Fallback legacy JWT verification
+      try {
+        const decoded = jwtUtils.verifyRefreshToken(refreshTokenCookie);
+        result = { status: 'valid', userId: decoded.id, newTokenId: tokenFamilyService.generateTokenId() };
+      } catch (err) {
+        result = { status: 'expired' };
+      }
+    }
 
-    if (!user) {
-      return res.status (401).json ({
+    if (result.status === 'reuse_detected') {
+      res.clearCookie('refreshToken', { path: '/' });
+      return res.status(401).json({
         success: false,
-        message: 'User not found.',
+        code: 'SESSION_REVOKED_REUSE_DETECTED',
+        message: result.message
       });
     }
 
-    // Check if the refresh token is stored (hashed) and not expired
-    const hashedToken = crypto
-      .createHash ('sha256')
-      .update (refreshToken)
-      .digest ('hex');
-
-    const storedToken = user.refreshTokens.find (
-      t => t.token === hashedToken && t.expiresAt > new Date ()
-    );
-
-    if (!storedToken) {
-      // Token not found or expired; clear all tokens for this user? (optional)
-      return res
-        .status (401)
-        .json ({success: false, message: 'Invalid or expired refresh token.'});
+    if (result.status !== 'valid' || !result.userId) {
+      res.clearCookie('refreshToken', { path: '/' });
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired session. Please log in again.'
+      });
     }
 
-    // Rotate: remove the used token
-    user.refreshTokens = user.refreshTokens.filter (
-      t => t.token !== hashedToken
-    );
+    const newAccessToken = jwtUtils.createAccessToken(result.userId);
+    const newCookie = parts.length === 2 ? `${parts[0]}:${result.newTokenId}` : refreshTokenCookie;
 
-    // Generate a new refresh token
-    const newRefreshToken = jwtUtils.createRefreshToken (user._id);
-    const newHashed = crypto
-      .createHash ('sha256')
-      .update (newRefreshToken)
-      .digest ('hex');
+    res.cookie('refreshToken', newCookie, cookieOptions);
 
-    // Store the new token with expiry (e.g., 7 days from now)
-    const expiresAt = new Date (Date.now () + 7 * 24 * 60 * 60 * 1000);
-
-    user.refreshTokens.push ({token: newHashed, expiresAt});
-    // Limit the number of tokens (optional)
-
-    if (user.refreshTokens.length > 5) {
-      // Remove the oldest
-      user.refreshTokens.sort ((a, b) => a.createdAt - b.createdAt);
-
-      user.refreshTokens = user.refreshTokens.slice (-5);
-    }
-
-    await user.save ();
-
-    const newAccessToken = jwtUtils.createAccessToken (user._id);
-
-    // Set the new refresh token in a cookie (httpOnly)
-    res.cookie ('refreshToken', newRefreshToken, cookieOptions);
-
-    return res.status (200).json ({
+    return res.status(200).json({
       success: true,
       accessToken: newAccessToken,
     });
   } catch (error) {
-    console.error ('Refresh Token Error:', error);
-
-    res.clearCookie ('refreshToken', {path: '/'});
-
-    return res.status (401).json ({
+    console.error('Refresh Token Error:', error);
+    res.clearCookie('refreshToken', { path: '/' });
+    return res.status(401).json({
       success: false,
       message: 'Invalid or expired refresh token.',
     });
@@ -335,31 +333,127 @@ exports.refreshToken = async (req, res) => {
 
 exports.logout = async (req, res) => {
   try {
-    const userId = req.user.id; // assuming user is authenticated
-    // Remove all refresh tokens from DB
-    await User.findByIdAndUpdate (userId, {refreshTokens: []});
-    res.clearCookie ('refreshToken', {
-      path: '/',
-      httpOnly: true,
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
-      secure: process.env.NODE_ENV === 'production',
-    });
-    return res
-      .status (200)
-      .json ({success: true, message: 'Logged out successfully.'});
+    if (req.user) {
+      await User.findByIdAndUpdate(req.user.id, { refreshTokens: [] });
+    }
+    res.clearCookie('refreshToken', cookieOptions);
+    return res.status(200).json({ success: true, message: 'Logged out successfully.' });
   } catch (error) {
-    console.error ('Logout Error:', error);
-    res.clearCookie ('refreshToken', {
-      path: '/',
-      httpOnly: true,
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
-      secure: process.env.NODE_ENV === 'production',
-    });
-    // log the action (failure)
-    await logAction (req.user.id, 'LOGOUT', req, {}, false);
-    return res.status (200).json ({
+    console.error('Logout Error:', error);
+    res.clearCookie('refreshToken', cookieOptions);
+    return res.status(200).json({ success: true, message: 'Logged out successfully.' });
+  }
+};
+
+exports.signOutEverywhere = async (req, res) => {
+  try {
+    const userId = req.user.id || req.user._id;
+    const count = await tokenFamilyService.signOutEverywhere(userId);
+    await User.findByIdAndUpdate(userId, { refreshTokens: [] });
+    res.clearCookie('refreshToken', cookieOptions);
+
+    logAction(userId, 'SIGN_OUT_EVERYWHERE', req, { count }, true).catch(() => {});
+
+    return res.status(200).json({
       success: true,
-      message: 'Logged out successfully.',
+      message: `Successfully signed out of ${count || 'all'} active session(s).`
     });
+  } catch (err) {
+    console.error('Sign Out Everywhere Error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to sign out of all sessions.' });
+  }
+};
+
+// ==================== WebAuthn / Passkeys ==================== //
+
+exports.getPasskeyRegistrationOptions = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id || req.user._id);
+    const options = await webauthnService.getRegistrationOptions(user);
+    return res.json({ success: true, options });
+  } catch (err) {
+    console.error('Passkey Reg Options Error:', err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.verifyPasskeyRegistration = async (req, res) => {
+  try {
+    const { attestationResponse } = req.body;
+    const userId = req.user.id || req.user._id;
+    const redis = require('../config/redis');
+
+    let challenge = null;
+    if (redis && redis.status === 'ready') {
+      challenge = await redis.get(`webauthn:challenge:${userId}`);
+    }
+
+    const user = await User.findById(userId);
+    const result = await webauthnService.verifyRegistration(user, attestationResponse, challenge);
+
+    if (result.verified && result.passkey) {
+      user.passkeyCredentials.push(result.passkey);
+      await user.save();
+      return res.json({ success: true, message: 'Passkey registered successfully!' });
+    }
+
+    return res.status(400).json({ success: false, message: 'Passkey verification failed.' });
+  } catch (err) {
+    console.error('Passkey Reg Verification Error:', err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.getPasskeyAuthOptions = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const user = email ? await User.findOne({ email: email.trim().toLowerCase() }) : null;
+    const options = await webauthnService.getAuthenticationOptions(user);
+    return res.json({ success: true, options, userId: user?._id });
+  } catch (err) {
+    console.error('Passkey Auth Options Error:', err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.verifyPasskeyAuth = async (req, res) => {
+  try {
+    const { authResponse, email } = req.body;
+    if (!email) return res.status(400).json({ success: false, message: 'Email is required' });
+
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+passkeyCredentials');
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    const redis = require('../config/redis');
+    let challenge = null;
+    if (redis && redis.status === 'ready') {
+      challenge = await redis.get(`webauthn:auth_challenge:${user._id}`);
+    }
+
+    const result = await webauthnService.verifyAuthentication(user, authResponse, challenge);
+
+    if (result.verified) {
+      const accessToken = jwtUtils.createAccessToken(user._id);
+      const fingerprint = anomalyService.computeFingerprint(req);
+      const { familyId, tokenId } = await tokenFamilyService.createTokenFamily(user._id, fingerprint);
+
+      res.cookie('refreshToken', `${familyId}:${tokenId}`, cookieOptions);
+
+      return res.json({
+        success: true,
+        message: 'Passkey authentication successful.',
+        accessToken,
+        user: {
+          id: user._id,
+          email: user.email,
+          displayName: user.displayName,
+        }
+      });
+    }
+
+    return res.status(401).json({ success: false, message: 'Passkey authentication failed.' });
+  } catch (err) {
+    console.error('Passkey Auth Verification Error:', err);
+    return res.status(500).json({ success: false, message: err.message });
   }
 };

@@ -11,6 +11,7 @@ import toast from 'react-hot-toast'
 import TwoFactorSetupModal from './TwoFactorSetupModal'
 import DeleteAccountModal from './DeleteAccountModal'
 import DataExportButton from './DataExportButton'
+import IntegrationOverview from '../../integrations/components/IntegrationOverview'
 import { ShieldCheck, ShieldAlert, KeyRound, RefreshCw, Lock, X, Trash2, Download } from 'lucide-react'
 
 export default function SettingsForm() {
@@ -248,6 +249,64 @@ export default function SettingsForm() {
         </div>
       </Card>
 
+      {/* WebAuthn / Passkeys Security Card */}
+      <Card>
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-text">Passkeys & Passwordless (WebAuthn)</h3>
+              <p className="text-xs text-muted">Log in securely using Touch ID, Face ID, or Windows Hello</p>
+            </div>
+          </div>
+        </div>
+        <p className="text-xs text-muted leading-relaxed mb-4">
+          Passkeys allow you to sign in with biometric authentication on your device without needing a password.
+        </p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={async () => {
+              try {
+                const { startRegistration } = await import('@simplewebauthn/browser');
+                const res = await axios.post('/api/auth/passkeys/register-options');
+                const attResp = await startRegistration(res.data.options);
+                await axios.post('/api/auth/passkeys/register-verify', { attestationResponse: attResp });
+                toast.success('Passkey registered successfully! 🔑');
+              } catch (err) {
+                toast.error(err.response?.data?.message || err.message || 'Passkey registration cancelled');
+              }
+            }}
+            className="flex items-center gap-1.5 text-xs py-2"
+          >
+            <KeyRound className="w-4 h-4 text-indigo-500" />
+            Register Device Passkey
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={async () => {
+              if (window.confirm('Are you sure you want to sign out of all active devices and sessions?')) {
+                try {
+                  await axios.post('/api/auth/signout-everywhere');
+                  toast.success('Signed out of all sessions.');
+                  window.location.href = '/login';
+                } catch (err) {
+                  toast.error('Failed to sign out everywhere.');
+                }
+              }
+            }}
+            className="text-xs py-2 text-amber-500 hover:text-amber-600 hover:bg-amber-500/10"
+          >
+            Sign Out Everywhere
+          </Button>
+        </div>
+      </Card>
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Card>
           <h3 className="font-semibold mb-3">Notifications</h3>
@@ -289,6 +348,11 @@ export default function SettingsForm() {
       </form>
 
       {/* Privacy & Data — GDPR Section */}
+      {/* Workspace Integrations Platform Card */}
+      <Card className="p-5 mt-6">
+        <IntegrationOverview workspaceId={user?.workspaceId || user?.currentWorkspace || user?._id} />
+      </Card>
+
       <Card className="p-5 mt-6" style={{ border: '1px solid rgba(239,68,68,0.15)' }}>
         <h3 className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
           <Download size={16} />

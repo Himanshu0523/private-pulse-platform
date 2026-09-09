@@ -23,6 +23,20 @@ const conversationSchema = new mongoose.Schema({
   },
   // E2EE: whether messages in this conversation are encrypted
   isEncrypted: { type: Boolean, default: true },
+  securityMode: {
+    type: String,
+    enum: ['E2EE_ONLY', 'SERVER_PROCESSED'],
+    default: 'E2EE_ONLY',
+  },
+  securityModeChangedAt: { type: Date, default: Date.now },
+  securityModeChangedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  securityModeHistory: [{
+    from: { type: String, enum: ['E2EE_ONLY', 'SERVER_PROCESSED'] },
+    to: { type: String, enum: ['E2EE_ONLY', 'SERVER_PROCESSED'] },
+    changedAt: { type: Date, default: Date.now },
+    changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    reason: { type: String, default: '' },
+  }],
   workspace: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Workspace',

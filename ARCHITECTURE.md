@@ -138,15 +138,25 @@ flowchart TD
 - Preflight (`OPTIONS`) requests handled at the top of the Express middleware stack to prevent middleware execution blocks.
 
 ### 2. Authentication & Authorization
-- **JWT Access & Refresh Tokens**: Secure token rotation with HTTP-only cookies and Authorization Header support.
+- **Argon2id Password Hashing**: Transparent lazy migration from bcrypt to `argon2id` (19MB memory, 2 time cost, 1 parallelism).
+- **HaveIBeenPwned Breach Check**: K-anonymity SHA-1 lookup rejecting known compromised passwords on registration and password changes.
+- **Refresh Token Family Rotation & Reuse Detection**: Redis-backed token lineage tracking (`refresh:{familyId}` & `sessions:{userId}`). Token reuse triggers immediate automatic family invalidation and session purge.
+- **WebAuthn / Passkeys**: FIDO2/WebAuthn phishing-resistant authentication supporting hardware keys and biometric passkeys (`@simplewebauthn`).
+- **Session Anomaly Detection**: Client device fingerprinting (IP hash + User-Agent) triggering step-up re-authentication on unrecognized logins.
 - **Socket Authentication**: Handshake validation (`socket.handshake.auth.token`).
 
 ---
 
 ## 📊 Summary of Main API Endpoints
 
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User authentication & JWT issue
+- `POST /api/auth/register` - User registration with breach checking & Argon2id hashing
+- `POST /api/auth/login` - User authentication, device anomaly check & JWT token family issue
+- `POST /api/auth/refresh-token` - Refresh token rotation with reuse detection
+- `POST /api/auth/signout-everywhere` - Revoke all active session families for user
+- `GET /api/auth/passkeys/register-options` - Generate WebAuthn passkey registration challenge
+- `POST /api/auth/passkeys/register-verify` - Verify WebAuthn registration credential
+- `GET /api/auth/passkeys/login-options` - Generate WebAuthn passkey authentication challenge
+- `POST /api/auth/passkeys/login-verify` - Verify WebAuthn passkey authentication credential
 - `GET /api/users/profile` - User metadata & preferences
 - `GET /api/conversations` - Active DM & Group conversation listing
 - `GET /api/messages/:id` - Chat message pagination
