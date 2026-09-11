@@ -66,8 +66,6 @@ const channelEmailAddressSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Fast lookup by email address hash
-channelEmailAddressSchema.index({ addressHash: 1 });
 // Active channels in a workspace
 channelEmailAddressSchema.index({ workspaceId: 1, isActive: 1 });
 
