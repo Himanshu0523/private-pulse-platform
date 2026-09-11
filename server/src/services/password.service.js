@@ -8,7 +8,11 @@ let argon2 = null;
 try {
   argon2 = require('argon2');
 } catch (err) {
-  console.warn('[PasswordService] argon2 native module not loaded yet, falling back to bcryptjs until build completes');
+  if (process.env.NODE_ENV === 'production') {
+    console.error('[PasswordService] CRITICAL: argon2 native module failed to load in production! Password verification will FAIL for argon2id-hashed accounts. Run "npm rebuild argon2" in the build step. Error:', err.message);
+  } else {
+    console.warn('[PasswordService] argon2 native module not loaded, falling back to bcryptjs. Error:', err.message);
+  }
 }
 
 const ARGON2_CONFIG = {

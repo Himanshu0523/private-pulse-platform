@@ -52,7 +52,7 @@
     "node": ">=20.10.0"
   },
   "scripts": {
-    "render-build": "npm install --omit=dev --no-audit --ignore-scripts && node patch-mediasoup.js && node node_modules/mediasoup/npm-scripts.mjs postinstall",
+    "render-build": "npm install --omit=dev --no-audit && npm rebuild argon2 && node patch-mediasoup.js && node node_modules/mediasoup/npm-scripts.mjs postinstall",
     "sync-indexes": "node src/scripts/syncIndexes.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
