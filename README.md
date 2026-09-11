@@ -272,6 +272,7 @@ The frontend application will be running at `http://localhost:5173` and the back
 
 Explore the comprehensive sub-documentations in the repository:
 
+- 🚀 [**`docs/DEPLOYMENT_GUIDE.md`**](./docs/DEPLOYMENT_GUIDE.md) — Production deployment runbook, Render & Vercel setups, cloud environment variables, network keep-alives, and operational troubleshooting.
 - 📐 [**`ARCHITECTURE.md`**](./ARCHITECTURE.md) — System architecture, module boundaries, integration pipeline, WebRTC SFU topology, and security blueprints.
 - 📡 [**`docs/API_SPECIFICATION.md`**](./docs/API_SPECIFICATION.md) — REST API endpoint schemas, response envelopes, and Socket.IO event payloads.
 - 🗄️ [**`docs/DATABASE_DESIGN.md`**](./docs/DATABASE_DESIGN.md) — Entity Relationship Diagrams (ERD), MongoDB indexing strategies, and Redis key schemas.
