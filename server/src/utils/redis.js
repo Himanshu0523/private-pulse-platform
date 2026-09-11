@@ -29,10 +29,11 @@ if (process.env.DISABLE_REDIS === 'true') {
     // Keep-alive to prevent ECONNRESET on cloud Redis providers (Upstash, Redis.io, etc.)
     enableKeepAlive: true,
     keepAliveInitialDelay: 10000,
-    connectTimeout: 10000,
-    commandTimeout: 5000,
+    connectTimeout: 20000,
+    commandTimeout: 15000,
     reconnectOnError(err) {
-      return err.message.includes('ECONNRESET') || err.message.includes('ETIMEDOUT');
+      const targetErrors = ['ECONNRESET', 'ETIMEDOUT', 'READONLY', 'ECONNREFUSED'];
+      return targetErrors.some(target => err.message.includes(target));
     },
     retryStrategy(times) {
       if (times > 10) return null;

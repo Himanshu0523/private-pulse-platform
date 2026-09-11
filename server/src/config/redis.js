@@ -17,14 +17,16 @@ const initRedis = () => {
             return Math.min(times * 100, 3000);
         },
         maxRetriesPerRequest: 3,
-        // Keep-alive: prevent cloud Redis from dropping idle TCP connections (ECONNRESET)
+        // Cloud Redis settings
         enableKeepAlive: true,
         keepAliveInitialDelay: 10000,
-        connectTimeout: 10000,
-        commandTimeout: 5000,
-        // Reconnect on ECONNRESET
+        connectTimeout: 20000,
+        // Allow longer latency on free cloud tiers (avoid artificial 5s timeouts)
+        commandTimeout: 15000,
+        // Reconnect on network drops
         reconnectOnError(err) {
-            return err.message.includes('ECONNRESET') || err.message.includes('ETIMEDOUT');
+            const targetErrors = ['ECONNRESET', 'ETIMEDOUT', 'READONLY', 'ECONNREFUSED'];
+            return targetErrors.some(target => err.message.includes(target));
         },
     };
     
