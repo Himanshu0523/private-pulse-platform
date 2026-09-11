@@ -26,6 +26,14 @@ if (process.env.DISABLE_REDIS === 'true') {
   redis = new Redis(redisUrl, {
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
+    // Keep-alive to prevent ECONNRESET on cloud Redis providers (Upstash, Redis.io, etc.)
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
+    connectTimeout: 10000,
+    commandTimeout: 5000,
+    reconnectOnError(err) {
+      return err.message.includes('ECONNRESET') || err.message.includes('ETIMEDOUT');
+    },
     retryStrategy(times) {
       if (times > 10) return null;
       return Math.min(times * 100, 3000);

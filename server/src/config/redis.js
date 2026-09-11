@@ -17,6 +17,15 @@ const initRedis = () => {
             return Math.min(times * 100, 3000);
         },
         maxRetriesPerRequest: 3,
+        // Keep-alive: prevent cloud Redis from dropping idle TCP connections (ECONNRESET)
+        enableKeepAlive: true,
+        keepAliveInitialDelay: 10000,
+        connectTimeout: 10000,
+        commandTimeout: 5000,
+        // Reconnect on ECONNRESET
+        reconnectOnError(err) {
+            return err.message.includes('ECONNRESET') || err.message.includes('ETIMEDOUT');
+        },
     };
     
     pubClient = new Redis(redisUrl, redisOptions);

@@ -24,7 +24,18 @@ const connectDB = async (retries = 5, delay = 2000) => {
     for (let attempt = 1; attempt <= retries; attempt++) {
         try {
             console.log(`Connecting to MongoDB... (Attempt ${attempt}/${retries})`);
-            await mongoose.connect(uri);
+            await mongoose.connect(uri, {
+                // Keep-alive: prevent Render/Atlas from dropping idle TCP connections
+                socketTimeoutMS: 45000,
+                serverSelectionTimeoutMS: 10000,
+                heartbeatFrequencyMS: 10000,
+                // Connection pool settings
+                maxPoolSize: 10,
+                minPoolSize: 2,
+                maxIdleTimeMS: 30000,
+                // TCP keep-alive to prevent ECONNRESET on long idle periods
+                family: 4, // Force IPv4 (avoids IPv6 ECONNRESET on some cloud hosts)
+            });
             console.log("MongoDB Connected Successfully");
 
             // Seed integration catalog if empty or updated
