@@ -272,6 +272,8 @@ The frontend application will be running at `http://localhost:5173` and the back
 
 Explore the comprehensive sub-documentations in the repository:
 
+- 🔐 [**`docs/AUTHENTICATION_FLOW.md`**](./docs/AUTHENTICATION_FLOW.md) — Zero-Trust Auth, Argon2id & lazy bcrypt migration, WebAuthn passkeys, and Redis token family rotation.
+- 🔌 [**`docs/INTEGRATIONS_ARCHITECTURE.md`**](./docs/INTEGRATIONS_ARCHITECTURE.md) — Enterprise integration platform, GitHub & Sentry adapters, BullMQ queue, HMAC SHA-256 verification, and event routing.
 - 🚀 [**`docs/DEPLOYMENT_GUIDE.md`**](./docs/DEPLOYMENT_GUIDE.md) — Production deployment runbook, Render & Vercel setups, cloud environment variables, network keep-alives, and operational troubleshooting.
 - 📐 [**`ARCHITECTURE.md`**](./ARCHITECTURE.md) — System architecture, module boundaries, integration pipeline, WebRTC SFU topology, and security blueprints.
 - 📡 [**`docs/API_SPECIFICATION.md`**](./docs/API_SPECIFICATION.md) — REST API endpoint schemas, response envelopes, and Socket.IO event payloads.
