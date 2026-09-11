@@ -46,7 +46,12 @@ export default function IntegrationOverview({ workspaceId }) {
       setConnectingKey(integrationKey);
       if (integrationKey === 'github') {
         const res = await axios.get(`/integrations/github/auth-url?workspaceId=${workspaceId}`);
-        if (res.data?.authUrl) {
+        if (res.data?.isMock && res.data?.mockCallbackUrl) {
+          await axios.get(res.data.mockCallbackUrl);
+          await connectIntegration(integrationKey);
+          return;
+        }
+        if (res.data?.authUrl && !res.data?.isMock) {
           window.location.href = res.data.authUrl;
           return;
         }

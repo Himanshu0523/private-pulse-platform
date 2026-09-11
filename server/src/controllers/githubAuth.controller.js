@@ -16,9 +16,21 @@ exports.getAuthUrl = async (req, res, next) => {
     }
 
     const state = credentialService.generateOAuthState(userId, workspaceId, 'github');
-    const clientId = process.env.GITHUB_CLIENT_ID || 'mock_client_id';
+    const clientId = process.env.GITHUB_CLIENT_ID;
     const redirectUri = process.env.GITHUB_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/integrations/github/callback`;
     const scope = 'repo user write:discussion';
+
+    // If real GitHub OAuth credentials are not provided, support seamless instant mock connection
+    if (!clientId || clientId === 'mock_client_id' || clientId.includes('your_')) {
+      const mockCallbackUrl = `/api/integrations/github/callback?code=mock_oauth_code&state=${encodeURIComponent(state)}`;
+      return res.status(200).json({
+        success: true,
+        isMock: true,
+        mockCallbackUrl,
+        authUrl: mockCallbackUrl,
+        state,
+      });
+    }
 
     const authUrl = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`;
 
