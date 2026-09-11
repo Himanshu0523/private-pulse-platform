@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import { useLogout } from '@/features/auth/hooks/useLogout'
-import { User, Settings, LogOut, Smile } from 'lucide-react'
+import { User, Settings, LogOut, Smile, Blocks } from 'lucide-react'
 import UserStatusModal from '@/components/ui/UserStatusModal'
 
 const STATUS_COLOR_MAP = {
@@ -93,6 +93,14 @@ export default function ProfileMenu() {
               onClick={() => setOpen(false)}
             >
               <Settings className="w-4 h-4 text-muted" /> Settings
+            </Link>
+
+            <Link
+              to="/integrations"
+              className="flex items-center gap-2.5 px-4 py-2 text-sm text-text hover:bg-surface2 transition-colors"
+              onClick={() => setOpen(false)}
+            >
+              <Blocks className="w-4 h-4 text-muted" /> Integrations
             </Link>
 
             <div className="my-1 border-t border-border/80" />

@@ -26,6 +26,10 @@ const connectDB = async (retries = 5, delay = 2000) => {
             console.log(`Connecting to MongoDB... (Attempt ${attempt}/${retries})`);
             await mongoose.connect(uri);
             console.log("MongoDB Connected Successfully");
+
+            // Seed integration catalog if empty or updated
+            const { seedIntegrationCatalog } = require('../seeds/integrationCatalog.seed');
+            seedIntegrationCatalog().catch(err => console.warn('[IntegrationCatalog Seed Error]:', err.message));
             
             // Sync indexes (only in development by default)
             if (process.env.NODE_ENV === 'development') {

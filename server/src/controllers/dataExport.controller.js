@@ -150,9 +150,10 @@ exports.exportData = async (req, res) => {
       `attachment; filename="pulse_data_export_${user.email.split('@')[0]}_${Date.now()}.zip"`
     );
 
-    const archiverModule = await import('archiver');
-    const archiver = archiverModule.default || archiverModule;
-    const archive = archiver('zip', { zlib: { level: 9 } });
+    const archiverPkg = require('archiver');
+    const archive = archiverPkg.ZipArchive
+      ? new archiverPkg.ZipArchive({ zlib: { level: 9 } })
+      : (archiverPkg.default || archiverPkg)('zip', { zlib: { level: 9 } });
 
     archive.on('error', (err) => {
       console.error('[Data Export] Archive error:', err);

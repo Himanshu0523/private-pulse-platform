@@ -37,7 +37,11 @@ export default function TwoFactorSetupModal({ isOpen, onClose, onSetupSuccess })
       })
       .catch((err) => {
         if (isMounted) {
-          toast.error(err.response?.data?.message || 'Failed to initiate 2FA setup');
+          const msg = err.response?.data?.message || 'Failed to initiate 2FA setup';
+          if (err.response?.status === 400 && msg.includes('already enabled')) {
+            onSetupSuccess?.();
+          }
+          toast.error(msg);
           onClose();
         }
       });

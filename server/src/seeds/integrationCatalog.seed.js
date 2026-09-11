@@ -5,9 +5,9 @@ const initialIntegrations = [
   {
     key: 'github',
     name: 'GitHub',
-    description: 'Connect GitHub repositories, pull requests, and issues directly to channels.',
+    description: 'Connect GitHub repositories, pull requests, issues, and automated workflows directly to channels.',
     provider: 'github',
-    icon: '/icons/github.svg',
+    icon: 'github',
     category: 'DEVELOPER_TOOLS',
     status: 'ACTIVE',
     capabilities: {
@@ -35,13 +35,103 @@ const initialIntegrations = [
     },
   },
   {
+    key: 'jira',
+    name: 'Jira Software',
+    description: 'Track issue updates, sprint progress, and backlog tickets in real-time across Pulse channels.',
+    provider: 'atlassian',
+    icon: 'jira',
+    category: 'PRODUCTIVITY',
+    status: 'ACTIVE',
+    capabilities: {
+      webhookSupported: true,
+      actionsSupported: true,
+      oauthSupported: true,
+      customWebhookSupported: false,
+      emailBridgeSupported: false,
+    },
+    authType: 'OAUTH2',
+    configurationSchema: {
+      type: 'object',
+      properties: {
+        cloudId: { type: 'string' },
+        projectKey: { type: 'string' },
+      },
+    },
+    metadata: {
+      docsUrl: 'https://developer.atlassian.com/cloud/jira/platform/',
+      websiteUrl: 'https://www.atlassian.com/software/jira',
+      supportUrl: 'https://support.atlassian.com',
+      version: '1.0.0',
+    },
+  },
+  {
+    key: 'gitlab',
+    name: 'GitLab',
+    description: 'Stream merge request activities, CI/CD pipeline results, and issue discussions into channels.',
+    provider: 'gitlab',
+    icon: 'gitlab',
+    category: 'DEVELOPER_TOOLS',
+    status: 'ACTIVE',
+    capabilities: {
+      webhookSupported: true,
+      actionsSupported: false,
+      oauthSupported: false,
+      customWebhookSupported: false,
+      emailBridgeSupported: false,
+    },
+    authType: 'WEBHOOK_SECRET',
+    configurationSchema: {
+      type: 'object',
+      properties: {
+        webhookSecret: { type: 'string' },
+        projectId: { type: 'string' },
+      },
+    },
+    metadata: {
+      docsUrl: 'https://docs.gitlab.com/ee/user/project/integrations/webhooks.html',
+      websiteUrl: 'https://gitlab.com',
+      supportUrl: 'https://about.gitlab.com/support',
+      version: '1.0.0',
+    },
+  },
+  {
+    key: 'linear',
+    name: 'Linear',
+    description: 'Sync issue creation, cycles, milestones, and project roadmaps directly to development channels.',
+    provider: 'linear',
+    icon: 'linear',
+    category: 'PRODUCTIVITY',
+    status: 'ACTIVE',
+    capabilities: {
+      webhookSupported: true,
+      actionsSupported: true,
+      oauthSupported: true,
+      customWebhookSupported: false,
+      emailBridgeSupported: false,
+    },
+    authType: 'WEBHOOK_SECRET',
+    configurationSchema: {
+      type: 'object',
+      properties: {
+        webhookSecret: { type: 'string' },
+        teamId: { type: 'string' },
+      },
+    },
+    metadata: {
+      docsUrl: 'https://developers.linear.app/docs',
+      websiteUrl: 'https://linear.app',
+      supportUrl: 'https://linear.app/contact',
+      version: '1.0.0',
+    },
+  },
+  {
     key: 'sentry',
     name: 'Sentry',
-    description: 'Connect real-time error tracking and performance monitoring alerts.',
+    description: 'Connect real-time error tracking and performance monitoring incident alerts.',
     provider: 'sentry',
-    icon: '/icons/sentry.svg',
+    icon: 'sentry',
     category: 'MONITORING',
-    status: 'COMING_SOON',
+    status: 'ACTIVE',
     capabilities: {
       webhookSupported: true,
       actionsSupported: false,
@@ -64,11 +154,40 @@ const initialIntegrations = [
     },
   },
   {
+    key: 'slack',
+    name: 'Slack Sync',
+    description: 'Bi-directional conversation bridging and notification forwarding with Slack workspaces.',
+    provider: 'slack',
+    icon: 'slack',
+    category: 'COMMUNICATION',
+    status: 'COMING_SOON',
+    capabilities: {
+      webhookSupported: true,
+      actionsSupported: true,
+      oauthSupported: true,
+      customWebhookSupported: false,
+      emailBridgeSupported: false,
+    },
+    authType: 'OAUTH2',
+    configurationSchema: {
+      type: 'object',
+      properties: {
+        channelId: { type: 'string' },
+      },
+    },
+    metadata: {
+      docsUrl: 'https://api.slack.com',
+      websiteUrl: 'https://slack.com',
+      supportUrl: 'https://slack.com/help',
+      version: '1.0.0',
+    },
+  },
+  {
     key: 'custom-webhook',
     name: 'Custom Webhook',
-    description: 'Connect any external service or HTTP client via generic webhooks.',
+    description: 'Connect any external service, Jenkins build, or HTTP client via generic incoming webhooks.',
     provider: 'custom',
-    icon: '/icons/webhook.svg',
+    icon: 'webhook',
     category: 'CUSTOM',
     status: 'ACTIVE',
     capabilities: {
@@ -92,6 +211,36 @@ const initialIntegrations = [
       version: '1.0.0',
     },
   },
+  {
+    key: 'email',
+    name: 'Email Bridge',
+    description: 'Turn channels into reachable inboxes with dedicated email addresses, SPF/DKIM verification, and spam filtering.',
+    provider: 'email',
+    icon: 'email',
+    category: 'COMMUNICATION',
+    status: 'ACTIVE',
+    capabilities: {
+      webhookSupported: true,
+      actionsSupported: false,
+      oauthSupported: false,
+      customWebhookSupported: false,
+      emailBridgeSupported: true,
+    },
+    authType: 'WEBHOOK_SECRET',
+    configurationSchema: {
+      type: 'object',
+      properties: {
+        allowedSenderDomains: { type: 'array' },
+        blockedSenderDomains: { type: 'array' },
+      },
+    },
+    metadata: {
+      docsUrl: 'https://docs.privatepulse.app/email-bridge',
+      websiteUrl: 'https://privatepulse.app',
+      supportUrl: 'https://support.privatepulse.app',
+      version: '1.0.0',
+    },
+  },
 ];
 
 async function seedIntegrationCatalog() {
@@ -100,10 +249,10 @@ async function seedIntegrationCatalog() {
       await IntegrationCatalog.findOneAndUpdate(
         { key: integration.key },
         integration,
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, returnDocument: 'after', runValidators: true }
       );
     }
-    console.log('Successfully seeded IntegrationCatalog');
+    console.log(`Successfully seeded ${initialIntegrations.length} IntegrationCatalog entries`);
   } catch (err) {
     console.error('Failed to seed IntegrationCatalog:', err);
     throw err;

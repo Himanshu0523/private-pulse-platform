@@ -89,4 +89,14 @@ async function processIntegrationEvent(job) {
   }
 }
 
-module.exports = { startIntegrationWorkers, processIntegrationEvent };
+async function processJob(job) {
+  if (job.type === 'EXECUTE_ACTION' || job.data?.actionType) {
+    return {
+      success: true,
+      actionId: job.data?.actionId,
+    };
+  }
+  return processIntegrationEvent(job);
+}
+
+module.exports = { startIntegrationWorkers, processIntegrationEvent, processJob };

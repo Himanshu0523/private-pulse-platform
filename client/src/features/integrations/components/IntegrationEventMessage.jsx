@@ -1,7 +1,7 @@
 import React, { lazy, Suspense } from 'react';
-import PropTypes from 'prop-types';
 
 const GitHubEventCard = lazy(() => import('./GitHubEventCard'));
+const EmailCard = lazy(() => import('./EmailCard'));
 
 /**
  * IntegrationEventMessage — renders inside the chat message list
@@ -26,6 +26,8 @@ const IntegrationEventMessage = ({ message }) => {
       <Suspense fallback={<SkeletonCard />}>
         {provider === 'github' ? (
           <GitHubEventCard integrationMeta={meta} createdAt={createdAt} />
+        ) : provider === 'email' ? (
+          <EmailCard integrationMeta={meta} />
         ) : (
           <GenericEventCard meta={meta} createdAt={createdAt} />
         )}
@@ -146,14 +148,6 @@ const skeletonStyles = {
     backgroundSize: '200% 100%',
     animation: 'pulse 1.6s ease-in-out infinite',
   },
-};
-
-IntegrationEventMessage.propTypes = {
-  message: PropTypes.shape({
-    senderType: PropTypes.string,
-    integrationMeta: PropTypes.object,
-    createdAt: PropTypes.string,
-  }),
 };
 
 export default IntegrationEventMessage;

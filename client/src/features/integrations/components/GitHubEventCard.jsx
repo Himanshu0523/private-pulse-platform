@@ -1,5 +1,4 @@
 import React from 'react';
-import PropTypes from 'prop-types';
 
 const providerIcons = {
   github: (
@@ -255,26 +254,6 @@ const cardStyles = {
     fontSize: '11px',
     marginLeft: 'auto',
   },
-};
-
-GitHubEventCard.propTypes = {
-  integrationMeta: PropTypes.shape({
-    eventType: PropTypes.string,
-    title: PropTypes.string,
-    description: PropTypes.string,
-    url: PropTypes.string,
-    actor: PropTypes.shape({
-      username: PropTypes.string,
-      avatarUrl: PropTypes.string,
-      profileUrl: PropTypes.string,
-    }),
-    status: PropTypes.string,
-    repository: PropTypes.shape({
-      name: PropTypes.string,
-      fullName: PropTypes.string,
-    }),
-  }),
-  createdAt: PropTypes.string,
 };
 
 export default GitHubEventCard;

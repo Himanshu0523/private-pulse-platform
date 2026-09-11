@@ -29,6 +29,7 @@ const errorHandler = require("./middleware/errorHandler");
 const { metricsMiddleware, metricsHandler } = require('./utils/metrics');
 
 const app = express();
+app.set('trust proxy', 1);
 
 const allowedOrigins = [
   'http://localhost:5173',
@@ -113,6 +114,7 @@ app.get('/api/csrf-token', (req, res) => {
 
 app.use("/api/auth", authModule.routes);
 app.use('/api/webhooks', webhooksModule.routes);
+app.use('/api/integrations', require('./routes/integrationCatalog.routes'));
 
 app.use('/api', authMiddleware, auditMiddleware);
 
@@ -130,7 +132,6 @@ app.use('/api/presence', notificationsModule.presenceRoutes);
 app.use('/api/keys', keyRoutes);
 app.use('/api/ai', aiModule.routes);
 app.use('/api/workspaces', workspaceModule.routes);
-app.use('/api/integrations', require('./routes/integrationCatalog.routes'));
 app.use('/api/workspaces/:workspaceId/integrations', require('./routes/workspaceIntegration.routes'));
 app.use('/api/knowledge', knowledgeModule.routes);
 app.use('/api/messages/:messageId/thread', chatModule.threadRoutes);
@@ -146,6 +147,8 @@ app.use('/api/integrations', require('./routes/integrationEvents.routes'));
 app.use('/api/integrations', require('./routes/githubAuth.routes'));
 app.use('/api/integrations', require('./routes/integrationActions.routes'));
 app.use('/api/integrations', require('./routes/customWebhook.routes'));
+// Email Bridge management API (Phase 6)
+app.use('/api/integrations', require('./routes/emailBridge.routes'));
 
 
 app.use('/uploads', express.static('uploads'));

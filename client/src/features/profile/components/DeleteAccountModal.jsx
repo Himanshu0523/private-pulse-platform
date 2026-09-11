@@ -17,7 +17,7 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
     setStep(3);
     setError('');
     try {
-      const res = await axios.delete('/api/users/me/delete-account', {
+      const res = await axios.delete('/users/me/delete-account', {
         data: { password },
       });
       setDeletedCounts(res.data.deletedCounts);
@@ -259,6 +259,7 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
+                autoComplete="current-password"
                 autoFocus
                 style={{
                   width: '100%',

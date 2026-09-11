@@ -1,24 +1,105 @@
 import React from 'react';
+import { 
+  GitBranch, 
+  Terminal, 
+  Mail, 
+  AlertCircle, 
+  Kanban, 
+  Workflow, 
+  MessageSquare, 
+  CheckCircle2, 
+  Clock,
+  Sparkles 
+} from 'lucide-react';
+
+const BRAND_THEMES = {
+  github: {
+    bg: 'bg-slate-900',
+    border: 'border-slate-700',
+    text: 'text-white',
+    badge: 'bg-slate-800 text-slate-200 border-slate-700',
+    icon: GitBranch,
+  },
+  jira: {
+    bg: 'bg-sky-950/60',
+    border: 'border-sky-800/60',
+    text: 'text-sky-400',
+    badge: 'bg-sky-900/40 text-sky-300 border-sky-800/50',
+    icon: Kanban,
+  },
+  gitlab: {
+    bg: 'bg-orange-950/60',
+    border: 'border-orange-800/60',
+    text: 'text-orange-400',
+    badge: 'bg-orange-900/40 text-orange-300 border-orange-800/50',
+    icon: Workflow,
+  },
+  linear: {
+    bg: 'bg-indigo-950/60',
+    border: 'border-indigo-800/60',
+    text: 'text-indigo-400',
+    badge: 'bg-indigo-900/40 text-indigo-300 border-indigo-800/50',
+    icon: Sparkles,
+  },
+  sentry: {
+    bg: 'bg-rose-950/60',
+    border: 'border-rose-800/60',
+    text: 'text-rose-400',
+    badge: 'bg-rose-900/40 text-rose-300 border-rose-800/50',
+    icon: AlertCircle,
+  },
+  slack: {
+    bg: 'bg-emerald-950/60',
+    border: 'border-emerald-800/60',
+    text: 'text-emerald-400',
+    badge: 'bg-emerald-900/40 text-emerald-300 border-emerald-800/50',
+    icon: MessageSquare,
+  },
+  'custom-webhook': {
+    bg: 'bg-cyan-950/60',
+    border: 'border-cyan-800/60',
+    text: 'text-cyan-400',
+    badge: 'bg-cyan-900/40 text-cyan-300 border-cyan-800/50',
+    icon: Terminal,
+  },
+  email: {
+    bg: 'bg-purple-950/60',
+    border: 'border-purple-800/60',
+    text: 'text-purple-400',
+    badge: 'bg-purple-900/40 text-purple-300 border-purple-800/50',
+    icon: Mail,
+  },
+};
 
 export default function IntegrationCard({ integration, connection, onConnect, onDisconnect, onConfigure }) {
   const isConnected = connection && connection.status === 'ACTIVE';
   const isComingSoon = integration.status === 'COMING_SOON';
 
+  const theme = BRAND_THEMES[integration.key] || {
+    bg: 'bg-slate-900',
+    border: 'border-slate-800',
+    text: 'text-indigo-400',
+    badge: 'bg-slate-800 text-slate-300 border-slate-700',
+    icon: Workflow,
+  };
+
+  const IconComponent = theme.icon;
+
   return (
     <div className={`p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between ${
       isConnected 
-        ? 'border-emerald-500/30 bg-emerald-500/5' 
-        : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+        ? 'border-emerald-500/40 bg-emerald-500/5 shadow-lg shadow-emerald-500/5' 
+        : 'border-slate-800/90 bg-slate-900/70 hover:border-slate-700/90 hover:bg-slate-900/90'
     }`}>
       <div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-xl font-bold text-indigo-400 border border-slate-700">
-              {integration.name.charAt(0)}
+            <div className={`w-11 h-11 rounded-xl ${theme.bg} ${theme.border} border flex items-center justify-center ${theme.text} shadow-sm`}>
+              <IconComponent className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-white text-base">{integration.name}</h3>
-              <span className="text-xs text-slate-400 font-mono">{integration.category}</span>
+              <h3 className="font-semibold text-white text-base leading-tight">{integration.name}</h3>
+              <span className="text-[11px] text-slate-400 font-mono tracking-wider">{integration.category}</span>
             </div>
           </div>
           {isConnected && (
@@ -28,29 +109,40 @@ export default function IntegrationCard({ integration, connection, onConnect, on
             </span>
           )}
           {isComingSoon && (
-            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <Clock className="w-3 h-3" />
               Coming Soon
             </span>
           )}
         </div>
 
-        <p className="text-sm text-slate-300 mb-4 line-clamp-2">{integration.description}</p>
+        <p className="text-xs text-slate-300 mb-4 line-clamp-2 leading-relaxed">{integration.description}</p>
 
         {/* Capability Badges */}
         <div className="flex flex-wrap gap-1.5 mb-5">
           {integration.capabilities?.webhookSupported && (
-            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800/80 text-slate-300 border border-slate-700/80">
               Webhooks
             </span>
           )}
           {integration.capabilities?.actionsSupported && (
-            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800/80 text-slate-300 border border-slate-700/80">
               Actions
             </span>
           )}
+          {integration.capabilities?.oauthSupported && (
+            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800/80 text-slate-300 border border-slate-700/80">
+              OAuth 2.0
+            </span>
+          )}
           {integration.capabilities?.customWebhookSupported && (
-            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-cyan-900/30 text-cyan-300 border border-cyan-800/50">
               Custom HTTP
+            </span>
+          )}
+          {integration.capabilities?.emailBridgeSupported && (
+            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-purple-900/30 text-purple-300 border border-purple-800/50">
+              Email Ingress
             </span>
           )}
         </div>
@@ -76,13 +168,20 @@ export default function IntegrationCard({ integration, connection, onConnect, on
           <button
             disabled={isComingSoon}
             onClick={() => onConnect && onConnect(integration.key)}
-            className={`w-full py-2 px-4 text-xs font-medium rounded-lg transition-colors ${
+            className={`w-full py-2 px-4 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
               isComingSoon
-                ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-800'
+                ? 'bg-slate-800/60 text-slate-500 cursor-not-allowed border border-slate-800'
                 : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20'
             }`}
           >
-            {isComingSoon ? 'Notify Me' : 'Connect Integration'}
+            {isComingSoon ? (
+              <>
+                <Clock className="w-3.5 h-3.5" />
+                Notify Me
+              </>
+            ) : (
+              'Connect Integration'
+            )}
           </button>
         )}
       </div>

@@ -9,7 +9,7 @@ export function useIntegrations(workspaceId) {
 
   const fetchCatalog = useCallback(async () => {
     try {
-      const res = await axios.get('/api/integrations/catalog');
+      const res = await axios.get('/integrations/catalog');
       if (res.data?.success) {
         setCatalog(res.data.integrations || []);
       }
@@ -22,7 +22,7 @@ export function useIntegrations(workspaceId) {
   const fetchConnections = useCallback(async () => {
     if (!workspaceId) return;
     try {
-      const res = await axios.get(`/api/workspaces/${workspaceId}/integrations`);
+      const res = await axios.get(`/workspaces/${workspaceId}/integrations`);
       if (res.data?.success) {
         setConnections(res.data.integrations || []);
       }
@@ -45,7 +45,7 @@ export function useIntegrations(workspaceId) {
   const connectIntegration = async (integrationKey, configuration = {}) => {
     if (!workspaceId) return;
     try {
-      const res = await axios.post(`/api/workspaces/${workspaceId}/integrations`, {
+      const res = await axios.post(`/workspaces/${workspaceId}/integrations`, {
         integrationKey,
         configuration,
       });
@@ -62,7 +62,7 @@ export function useIntegrations(workspaceId) {
   const disconnectIntegration = async (integrationId) => {
     if (!workspaceId) return;
     try {
-      const res = await axios.delete(`/api/workspaces/${workspaceId}/integrations/${integrationId}`);
+      const res = await axios.delete(`/workspaces/${workspaceId}/integrations/${integrationId}`);
       if (res.data?.success) {
         await fetchConnections();
       }

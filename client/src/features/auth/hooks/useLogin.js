@@ -38,7 +38,14 @@ export function useLogin({ onRequires2FA, onUnverifiedEmail } = {}) {
         onUnverifiedEmail(error.response.data);
         return;
       }
-      const message = error.response?.data?.message || error.message || 'Login failed'
+      let message = error.response?.data?.message;
+      if (!message) {
+        if (error.response?.status === 429) {
+          message = 'Too many login attempts. Account temporarily locked for security. Please try again in 15 minutes.';
+        } else {
+          message = error.message || 'Login failed';
+        }
+      }
       showToast(message, 'error')
     },
   })

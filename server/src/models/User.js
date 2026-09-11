@@ -224,7 +224,19 @@ userSchema.pre("save", async function () {
 
 // Compare entered password with hashed password (supports Argon2id & bcrypt)
 userSchema.methods.comparePassword = async function (userPassword) {
-  return passwordService.verifyPassword(userPassword, this.password, this.passwordHashAlgo || 'bcrypt');
+  const isMatch = await passwordService.verifyPassword(userPassword, this.password, this.passwordHashAlgo || 'bcrypt');
+  if (isMatch && this.password?.startsWith('$2')) {
+    try {
+      const upgraded = await passwordService.hashPassword(userPassword);
+      await this.constructor.updateOne(
+        { _id: this._id },
+        { password: upgraded.hash, passwordHashAlgo: upgraded.algo }
+      );
+    } catch (migErr) {
+      console.warn('[User] Transparent password migration notice:', migErr.message);
+    }
+  }
+  return isMatch;
 };
 
 // Check if account is currently locked

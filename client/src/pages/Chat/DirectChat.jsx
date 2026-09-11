@@ -292,6 +292,7 @@ import SendMessageForm from "@/features/chat/components/SendMessageForm";
 import apiClient from "@/services/axios";
 import { resolveFileUrl } from "@/utils/resolveFileUrl";
 import { Sparkles, ShieldCheck } from "lucide-react";
+import IntegrationEventMessage from "@/features/integrations/components/IntegrationEventMessage";
 
 const DecryptedText = memo(({ msg, otherParticipantId }) => {
   const decrypted = useDecryptedMessage(msg, otherParticipantId);
@@ -482,9 +483,18 @@ export default function DirectChatPage() {
         {messages.map((msg) => {
           const senderId = String(msg.sender?._id || msg.sender);
           const myId = String(currentUserId);
-          const isAi = msg.senderType === 'AI_COPILOT' || msg.aiCopilotMeta?.isAiGenerated;
-          const isSystem = msg.senderType === 'SYSTEM';
-          const isMine = !isAi && !isSystem && senderId === myId;
+          const isIntegration = msg.senderType === 'INTEGRATION' || Boolean(msg.integrationMeta);
+          const isAi = !isIntegration && (msg.senderType === 'AI_COPILOT' || msg.aiCopilotMeta?.isAiGenerated);
+          const isSystem = !isIntegration && msg.senderType === 'SYSTEM';
+          const isMine = !isIntegration && !isAi && !isSystem && senderId === myId;
+
+          if (isIntegration) {
+            return (
+              <div key={msg._id} className="flex w-full my-2 justify-start">
+                <IntegrationEventMessage message={msg} />
+              </div>
+            );
+          }
 
           if (isSystem) {
             return (

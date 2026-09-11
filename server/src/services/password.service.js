@@ -37,21 +37,44 @@ async function hashPassword(password) {
 
 /**
  * Verify password against stored hash according to hash algorithm ('argon2id' | 'bcrypt').
+ * Autodetects hash format ($argon2 vs $2a/$2b/$2y) to ensure legacy bcrypt accounts always verify.
  */
 async function verifyPassword(password, storedHash, algo = 'bcrypt') {
-  if (!storedHash) return false;
+  if (!storedHash || !password) return false;
 
-  if (algo === 'argon2id' && argon2) {
+  // 1. If hash format indicates Argon2
+  if (storedHash.startsWith('$argon2') && argon2) {
     try {
       return await argon2.verify(storedHash, password);
     } catch (err) {
-      console.error('[PasswordService] Argon2 verification failed:', err.message);
+      console.error('[PasswordService] Argon2 verification error:', err.message);
       return false;
     }
   }
 
-  // Default / fallback to bcrypt
-  return await bcrypt.compare(password, storedHash);
+  // 2. If hash format indicates bcrypt ($2a$, $2b$, $2y$) or algo is bcrypt
+  if (storedHash.startsWith('$2') || algo === 'bcrypt' || !argon2) {
+    try {
+      const isMatch = await bcrypt.compare(password, storedHash);
+      if (isMatch) return true;
+    } catch (err) {
+      // fall through
+    }
+  }
+
+  // 3. Resilient fallback attempt
+  try {
+    if (storedHash.startsWith('$2')) {
+      return await bcrypt.compare(password, storedHash);
+    }
+    if (argon2) {
+      return await argon2.verify(storedHash, password);
+    }
+  } catch {
+    return false;
+  }
+
+  return false;
 }
 
 module.exports = {

@@ -5,6 +5,7 @@ import { useNotificationStore } from '@/features/notifications/store/notificatio
 import { Card } from '@/components/ui/Card';
 import { Link } from 'react-router-dom';
 import { MessageSquare, Users, Bell, Phone, UserPlus, ArrowRight } from 'lucide-react';
+import WelcomeHeader from '@/components/common/WelcomeHeader';
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
@@ -12,8 +13,12 @@ export default function DashboardPage() {
   const { data: friends } = useFriends();
   const unreadCount = useNotificationStore((s) => s.unreadCount);
 
+
+
+
   const recentConversations = conversations?.slice(0, 5) || [];
   const onlineFriends = friends?.filter((f) => f.status === 'online') || [];
+
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 pb-10 w-full">
@@ -21,7 +26,7 @@ export default function DashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/40 pb-5">
         <div>
           <h1 className="text-2xl font-bold text-text sm:text-3xl tracking-tight">
-            Welcome back, {user?.displayName || 'User'} 👋
+            <WelcomeHeader user={user} />
           </h1>
           <p className="text-sm text-muted mt-1">Here is a summary of your workspace activity and connections.</p>
         </div>

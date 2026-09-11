@@ -128,6 +128,7 @@ export default function SettingsForm() {
               <input
                 type="password"
                 placeholder="Enter current password"
+                autoComplete="current-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 autoFocus
@@ -269,21 +270,36 @@ export default function SettingsForm() {
           <Button
             type="button"
             variant="outline"
+            disabled={actionLoading}
             onClick={async () => {
+              setActionLoading(true);
               try {
-                const { startRegistration } = await import('@simplewebauthn/browser');
-                const res = await axios.post('/api/auth/passkeys/register-options');
-                const attResp = await startRegistration(res.data.options);
-                await axios.post('/api/auth/passkeys/register-verify', { attestationResponse: attResp });
+                const { startRegistration, browserSupportsWebAuthn } = await import('@simplewebauthn/browser');
+                if (!browserSupportsWebAuthn()) {
+                  toast.error('Passkeys (WebAuthn) are not supported on this browser or platform.');
+                  return;
+                }
+                const res = await apiClient.post('/auth/passkeys/register-options');
+                if (!res.data?.options) {
+                  throw new Error(res.data?.message || 'Failed to retrieve passkey options');
+                }
+                const attResp = await startRegistration({ optionsJSON: res.data.options });
+                await apiClient.post('/auth/passkeys/register-verify', { attestationResponse: attResp });
                 toast.success('Passkey registered successfully! 🔑');
               } catch (err) {
-                toast.error(err.response?.data?.message || err.message || 'Passkey registration cancelled');
+                if (err.name === 'NotAllowedError') {
+                  toast.error('Passkey registration cancelled.');
+                } else {
+                  toast.error(err.response?.data?.message || err.message || 'Passkey registration failed');
+                }
+              } finally {
+                setActionLoading(false);
               }
             }}
             className="flex items-center gap-1.5 text-xs py-2"
           >
             <KeyRound className="w-4 h-4 text-indigo-500" />
-            Register Device Passkey
+            {actionLoading ? 'Registering Passkey...' : 'Register Device Passkey'}
           </Button>
 
           <Button
@@ -292,11 +308,11 @@ export default function SettingsForm() {
             onClick={async () => {
               if (window.confirm('Are you sure you want to sign out of all active devices and sessions?')) {
                 try {
-                  await axios.post('/api/auth/signout-everywhere');
+                  await apiClient.post('/auth/signout-everywhere');
                   toast.success('Signed out of all sessions.');
                   window.location.href = '/login';
                 } catch (err) {
-                  toast.error('Failed to sign out everywhere.');
+                  toast.error(err.response?.data?.message || 'Failed to sign out everywhere.');
                 }
               }
             }}

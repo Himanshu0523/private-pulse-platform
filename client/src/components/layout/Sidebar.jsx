@@ -9,6 +9,7 @@ import {
   Phone,
   ShieldOff,
   BookOpen,
+  Blocks,
   X,
 } from "lucide-react";
 import { useUIStore } from "@/store/uiStore";
@@ -20,6 +21,7 @@ const links = [
   { to: "/files", icon: FolderOpen, label: "Files" },
   { to: "/calls", icon: Phone, label: "Calls" },
   { to: "/rooms", icon: DoorOpenIcon, label: "Rooms" },
+  { to: "/integrations", icon: Blocks, label: "Integrations" },
   { to: "/knowledge", icon: BookOpen, label: "Knowledge Base" },
   { to: "/notifications", icon: Bell, label: "Notifications", showBadge: true },
   { to: "/friends/blocked", icon: ShieldOff, label: "Blocked" },

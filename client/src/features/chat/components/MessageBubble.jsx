@@ -4,13 +4,15 @@ import { useAuthStore } from '@/store/authStore';
 import { useDecryptedMessage } from '@/features/chat/hooks/useDecryptedMessage';
 import { Check, CheckCheck, Sparkles, Bot, ShieldCheck, Play, Pause, Mic, FileText, Download, ExternalLink, Image as ImageIcon, Film } from 'lucide-react';
 import PollCard from './PollCard';
+import IntegrationEventMessage from '@/features/integrations/components/IntegrationEventMessage';
 
 export default function MessageBubble({ message }) {
   const user = useAuthStore((s) => s.user);
   const currentUserId = user?._id || user?.id;
 
-  const isAi = message.senderType === 'AI_COPILOT' || message.aiCopilotMeta?.isAiGenerated;
-  const isSystem = message.senderType === 'SYSTEM';
+  const isIntegration = message.senderType === 'INTEGRATION' || Boolean(message.integrationMeta);
+  const isAi = !isIntegration && (message.senderType === 'AI_COPILOT' || message.aiCopilotMeta?.isAiGenerated);
+  const isSystem = !isIntegration && message.senderType === 'SYSTEM';
 
   // Check ownership (AI and System messages are never "own" messages)
   const isOwn = !isAi && !isSystem && String(message.sender?._id || message.sender) === String(currentUserId);
@@ -39,6 +41,14 @@ export default function MessageBubble({ message }) {
   const linkDescription = "Join my meeting: Aman's Instant Meeting...";
 
   if (message.isDeleted) return <div className="text-[#8696a0] text-sm italic px-4 py-1">Message deleted</div>;
+
+  if (isIntegration) {
+    return (
+      <div className="flex w-full my-2 justify-start px-2">
+        <IntegrationEventMessage message={message} />
+      </div>
+    );
+  }
 
   if (isSystem) {
     return (

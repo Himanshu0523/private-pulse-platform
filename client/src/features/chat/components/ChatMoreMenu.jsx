@@ -11,12 +11,14 @@ import {
   XMarkIcon,
   CheckIcon,
   CommandLineIcon,
-  FolderIcon
+  FolderIcon,
+  EnvelopeIcon,
 } from '@heroicons/react/24/outline';
 import { useNavigate } from 'react-router-dom';
 import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
 import { updateConversationSettings, clearChatHistory, deleteConversation, exportChatHistory } from '@/features/chat/api/conversations';
 import ChatSummaryModal from './ChatSummaryModal';
+import ChannelEmailBridgeModal from '@/features/integrations/components/ChannelEmailBridgeModal';
 
 export default function ChatMoreMenu({ conversation, recipientUser, currentUserId, onUpdateConversation, onClearMessages }) {
   const navigate = useNavigate();
@@ -27,6 +29,7 @@ export default function ChatMoreMenu({ conversation, recipientUser, currentUserI
   const [showExportModal, setShowExportModal] = useState(false);
   const [showSummaryModal, setShowSummaryModal] = useState(false);
   const [showWebhookModal, setShowWebhookModal] = useState(false);
+  const [showEmailBridgeModal, setShowEmailBridgeModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   // Derived directly from props — no setState-in-effect needed
@@ -183,6 +186,14 @@ export default function ChatMoreMenu({ conversation, recipientUser, currentUserI
           >
             <CommandLineIcon className="w-4 h-4 text-muted" />
             <span>GitHub / Jira Webhooks</span>
+          </button>
+
+          <button
+            onClick={() => { setShowEmailBridgeModal(true); setIsOpen(false); }}
+            className="w-full px-4 py-2.5 flex items-center gap-3 text-left hover:bg-surface2 dark:hover:bg-gray-700/60 text-text"
+          >
+            <EnvelopeIcon className="w-4 h-4 text-purple-400" />
+            <span>Channel Email Bridge</span>
           </button>
 
           <hr className="my-1 border-border" />
@@ -425,6 +436,15 @@ export default function ChatMoreMenu({ conversation, recipientUser, currentUserI
             </div>
           </div>
         </div>
+      )}
+
+      {/* Channel Email Bridge Modal */}
+      {showEmailBridgeModal && (
+        <ChannelEmailBridgeModal
+          conversation={conversation}
+          workspaceId={conversation?.workspaceId}
+          onClose={() => setShowEmailBridgeModal(false)}
+        />
       )}
     </div>
   );

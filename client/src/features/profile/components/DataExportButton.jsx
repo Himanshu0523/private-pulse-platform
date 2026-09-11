@@ -12,7 +12,7 @@ export default function DataExportButton() {
     setSuccess(false);
 
     try {
-      const response = await axios.get('/api/users/me/export', {
+      const response = await axios.get('/users/me/export', {
         responseType: 'blob',
       });
 

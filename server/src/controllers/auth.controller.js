@@ -256,6 +256,8 @@ exports.getMe = async (req, res) => {
         email: user.email,
         displayName: user.displayName,
         avatar: user.avatar || null,
+        twoFactorEnabled: !!user.twoFactorEnabled,
+        isEmailVerified: !!user.isEmailVerified,
       },
     });
   } catch (error) {
@@ -381,13 +383,8 @@ exports.verifyPasskeyRegistration = async (req, res) => {
   try {
     const { attestationResponse } = req.body;
     const userId = req.user.id || req.user._id;
-    const redis = require('../config/redis');
 
-    let challenge = null;
-    if (redis && redis.status === 'ready') {
-      challenge = await redis.get(`webauthn:challenge:${userId}`);
-    }
-
+    const challenge = await webauthnService.getChallenge(userId, 'challenge');
     const user = await User.findById(userId);
     const result = await webauthnService.verifyRegistration(user, attestationResponse, challenge);
 
@@ -424,12 +421,7 @@ exports.verifyPasskeyAuth = async (req, res) => {
     const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+passkeyCredentials');
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
-    const redis = require('../config/redis');
-    let challenge = null;
-    if (redis && redis.status === 'ready') {
-      challenge = await redis.get(`webauthn:auth_challenge:${user._id}`);
-    }
-
+    const challenge = await webauthnService.getChallenge(user._id, 'auth_challenge');
     const result = await webauthnService.verifyAuthentication(user, authResponse, challenge);
 
     if (result.verified) {

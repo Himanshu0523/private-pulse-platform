@@ -74,7 +74,8 @@ const WorkspaceDashboard = lazy(() => import('@/pages/Workspaces/Dashboard')) //
 const CreateWorkspace = lazy(() => import('@/pages/Workspaces/Create')) // optional
 const WorkspaceSettings = lazy(() => import('@/pages/Workspaces/Settings'));
 const InviteMembers = lazy(() => import('@/pages/Workspaces/Invite'));
-const NotificationPreferences = lazy(() => import('@/features/notifications/components/NotificationPreferences'))
+const NotificationPreferences = lazy(() => import('@/features/notifications/components/NotificationPreferences'));
+const IntegrationsPage = lazy(() => import('@/pages/Integrations'));
 
 const Loading = () => (
   <div className="flex h-screen items-center justify-center">
@@ -113,6 +114,7 @@ export function AppRouter() {
             <Route path="/profile/edit" element={<EditProfilePage />} />
             <Route path="/users/:userId" element={<UserProfilePage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/integrations" element={<IntegrationsPage />} />
 
             {/* Friends */}
             <Route path="/friends" element={<FriendsHubPage />} />

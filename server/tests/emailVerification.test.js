@@ -78,6 +78,10 @@ jest.mock('../src/services/email.service', () => ({
   sendLockoutAlert: jest.fn(async () => ({ success: true })),
 }));
 
+jest.mock('../src/services/breachCheck.service', () => ({
+  isPasswordBreached: jest.fn().mockResolvedValue(false),
+}));
+
 describe('Email Verification & Lockout Alerts Test Suite', () => {
   let app;
 

@@ -8,7 +8,7 @@ export default function PreviewError({ url, messageId }) {
     if (!messageId) return;
     setRetrying(true);
     try {
-      await axios.post(`/api/messages/${messageId}/retry-preview`);
+      await axios.post(`/messages/${messageId}/retry-preview`);
     } catch (err) {
       console.error('Failed to retry preview', err);
     } finally {

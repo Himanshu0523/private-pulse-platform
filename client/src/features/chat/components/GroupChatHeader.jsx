@@ -3,12 +3,12 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getGroupMembers, leaveGroup } from '../api/groups'
 import { useAuthStore } from '@/store/authStore'
-import { Users, Settings, LogOut } from 'lucide-react'
+import { Users, Settings, LogOut, Mail, Sparkles } from 'lucide-react'
 import AddMembersModal from './AddMembersModal'
 import EditGroupModal from './EditGroupModal'
 import MemberListModal from './MemberListModal'
 import ChatSummaryModal from './ChatSummaryModal'
-import { Sparkles } from 'lucide-react'
+import ChannelEmailBridgeModal from '@/features/integrations/components/ChannelEmailBridgeModal'
 
 export default function GroupChatHeader({ conversation }) {
   const { conversationId } = useParams()
@@ -18,6 +18,7 @@ export default function GroupChatHeader({ conversation }) {
   const [showEdit, setShowEdit] = useState(false)
   const [showAdd, setShowAdd] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
+  const [showEmailBridge, setShowEmailBridge] = useState(false)
 
   const isAdmin = conversation?.admins?.includes(user?._id)
 
@@ -36,6 +37,13 @@ export default function GroupChatHeader({ conversation }) {
       <div className="flex gap-2">
         <button onClick={() => setShowSummary(true)} className="p-1 rounded hover:bg-gray-100 text-indigo-500" title="AI Summary">
           <Sparkles className="w-5 h-5" />
+        </button>
+        <button
+          onClick={() => setShowEmailBridge(true)}
+          className="p-1 rounded hover:bg-gray-100 text-purple-500"
+          title="Channel Email Bridge"
+        >
+          <Mail className="w-5 h-5" />
         </button>
         <button onClick={() => setShowMembers(true)} className="p-1 rounded hover:bg-gray-100">
           <Users className="w-5 h-5" />
@@ -65,6 +73,13 @@ export default function GroupChatHeader({ conversation }) {
       {showAdd && <AddMembersModal conversationId={conversationId} onClose={() => setShowAdd(false)} />}
       {showEdit && <EditGroupModal conversation={conversation} onClose={() => setShowEdit(false)} />}
       {showSummary && <ChatSummaryModal conversationId={conversationId} onClose={() => setShowSummary(false)} />}
+      {showEmailBridge && (
+        <ChannelEmailBridgeModal
+          conversation={conversation}
+          workspaceId={conversation?.workspaceId || user?.workspaceId}
+          onClose={() => setShowEmailBridge(false)}
+        />
+      )}
     </div>
   )
 }
