@@ -19,13 +19,14 @@ export default function WelcomeHeader({ user }) {
       }
     };
 
-    setPrefixText('');
-    setNameText('');
-
     // Phase 1: Type prefix ONCE
     let pIndex = 0;
     const typePrefix = () => {
       if (isCancelled) return;
+      if (pIndex === 0) {
+        setPrefixText('');
+        setNameText('');
+      }
       if (pIndex <= prefix.length) {
         setPrefixText(prefix.slice(0, pIndex));
         pIndex++;
@@ -70,7 +71,7 @@ export default function WelcomeHeader({ user }) {
       }
     };
 
-    typePrefix();
+    timerRef.current = setTimeout(typePrefix, 60);
 
     return () => {
       isCancelled = true;
