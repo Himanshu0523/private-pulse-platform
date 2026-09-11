@@ -45,22 +45,27 @@ class EmailService {
       !isPlaceholder(process.env.SMTP_USER) &&
       !isPlaceholder(process.env.SMTP_PASS)
     ) {
-      // Custom / Gmail SMTP
-      const isGmail = (process.env.SMTP_HOST || '').includes('gmail');
-      const port = parseInt(process.env.SMTP_PORT || (isGmail ? '465' : '587'), 10);
+      // Custom / Gmail SMTP — always use explicit host/port/secure so env vars are fully respected
+      const port = parseInt(process.env.SMTP_PORT || '587', 10);
+      // SMTP_SECURE=false → STARTTLS on port 587 (works on Render)
+      // SMTP_SECURE=true  → SSL on port 465 (blocked by Render free tier)
       const secure = process.env.SMTP_SECURE === 'true' || port === 465;
 
       this.transporter = nodemailer.createTransport({
-        service: isGmail ? 'gmail' : undefined,
-        host: isGmail ? undefined : process.env.SMTP_HOST,
-        port: isGmail ? undefined : port,
-        secure: isGmail ? undefined : secure,
+        host: process.env.SMTP_HOST,
+        port,
+        secure,
         auth: {
           user: process.env.SMTP_USER.trim(),
           pass: process.env.SMTP_PASS.replace(/\s+/g, ''),
         },
+        tls: {
+          // Do not fail on self-signed certs in dev
+          rejectUnauthorized: process.env.NODE_ENV === 'production',
+        },
       });
-      console.log(`✅ Email service: Configured ${isGmail ? 'Gmail SMTP' : 'Custom SMTP'}`);
+      const proto = secure ? 'SSL/465' : 'STARTTLS/587';
+      console.log(`✅ Email service: Configured SMTP via ${process.env.SMTP_HOST} [${proto}]`);
     } else {
       // Fallback: Console logger / Ethereal for Development & Testing
       this.transporter = {
