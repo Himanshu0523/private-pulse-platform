@@ -20,30 +20,43 @@ export function useDecryptedMessage(message, otherParticipantId) {
 
   useEffect(() => {
     // Only run the async decryption for encrypted messages
-    if (!message.isEncrypted) return;
+    if (!message?.isEncrypted) {
+      setDecryptedText(null);
+      return;
+    }
     // Don't attempt decryption if the encryption hook isn't ready
     if (!decrypt) return;
 
     let cancelled = false;
     (async () => {
       try {
-        const senderId = message.sender?._id || message.sender;
+        const senderId = message.sender?._id || message.sender?.id || message.sender;
         const isMine = String(senderId) === String(currentUserId);
-        const decryptTargetId = isMine ? otherParticipantId : null;
+        
+        let targetId = isMine ? otherParticipantId : null;
+        if (isMine && !targetId && message.conversation?.participants) {
+          const other = message.conversation.participants.find((p) => {
+            const pId = p.user?._id || p.user?.id || p.user || p._id || p;
+            return String(pId) !== String(currentUserId);
+          });
+          const otherUser = other?.user || other;
+          targetId = otherUser?._id || otherUser?.id || (typeof otherUser === 'string' ? otherUser : null);
+        }
 
         const text = await decrypt(
           {
-            ciphertext: message.ciphertext, // base64 from server
+            ciphertext: message.ciphertext,
             encryptedKey: message.encryptedKey,
             iv: message.iv,
             keyIv: message.keyIv,
             senderPublicKeyJwk: message.senderPublicKeyJwk,
           },
-          decryptTargetId,
+          targetId,
         );
 
         if (!cancelled) setDecryptedText(text);
-      } catch {
+      } catch (err) {
+        console.warn('Decryption failed for message:', message?._id, err);
         if (!cancelled) setDecryptedText("🔒 Unable to decrypt");
       }
     })();
@@ -51,11 +64,24 @@ export function useDecryptedMessage(message, otherParticipantId) {
     return () => {
       cancelled = true;
     };
-  }, [message, decrypt, currentUserId, otherParticipantId]);
+  }, [
+    message?._id,
+    message?.isEncrypted,
+    message?.ciphertext,
+    message?.encryptedKey,
+    message?.iv,
+    message?.keyIv,
+    message?.senderPublicKeyJwk,
+    message?.sender,
+    decrypt,
+    currentUserId,
+    otherParticipantId
+  ]);
 
   // For unencrypted messages, just return the text field directly
-  if (!message.isEncrypted) return message.text ?? "";
+  if (!message?.isEncrypted) return message?.text ?? "";
 
   // For encrypted messages, return the decrypted text (or null while loading)
   return decryptedText;
 }
+

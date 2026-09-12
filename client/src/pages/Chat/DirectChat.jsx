@@ -332,11 +332,13 @@ export default function DirectChatPage() {
   const { pendingCount, refresh: refreshScheduled } = useScheduledMessages();
   const [recipientKeyError, setRecipientKeyError] = useState(false);
 
-  const recipientUser = conversation?.participants?.find(
-    (p) => String(p.user?._id || p.user) !== String(currentUserId)
-  )?.user;
-  const recipientId = recipientUser?._id || recipientUser?.id;
-  const chatTitle = recipientUser?.displayName || "Direct Chat";
+  const recipientParticipant = conversation?.participants?.find((p) => {
+    const pId = p.user?._id || p.user?.id || p.user || p._id || p;
+    return String(pId) !== String(currentUserId);
+  });
+  const recipientUser = recipientParticipant?.user || recipientParticipant;
+  const recipientId = recipientUser?._id || recipientUser?.id || (typeof recipientUser === 'string' ? recipientUser : null);
+  const chatTitle = recipientUser?.displayName || (typeof recipientUser === 'object' ? recipientUser?.email : "Direct Chat") || "Direct Chat";
 
   useEffect(() => {
     let active = true;
@@ -601,7 +603,7 @@ export default function DirectChatPage() {
       </div>
 
       {/* Input Form - Feature-Rich AI & Interactive Composer */}
-      <SendMessageForm conversationId={conversationId} conversation={conversation} />
+      <SendMessageForm conversationId={conversationId} conversation={conversation} send={send} />
 
       {/* Existing Modals and Drawers remain untouched */}
       {openThreadId && (

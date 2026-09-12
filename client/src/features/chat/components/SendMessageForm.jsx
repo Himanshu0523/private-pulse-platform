@@ -4,12 +4,13 @@ import { useTyping } from '@/features/chat/hooks/useTyping';
 import { useEncryptionContext } from '@/context/EncryptionContext';
 import { useAuthStore } from '@/store/authStore';
 import { uploadFile } from '@/features/files/api/files';
+import toast from 'react-hot-toast';
 import SmartCompose from './SmartCompose';
 import VoiceRecorder from './VoiceRecorder';
 import CreatePollModal from './CreatePollModal';
 import { BarChart3, SendHorizontal, Paperclip, X, FileText, Loader2 } from 'lucide-react';
 
-export default function SendMessageForm({ conversationId, conversation }) {
+export default function SendMessageForm({ conversationId, conversation, send }) {
   const [content, setContent] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -30,32 +31,39 @@ export default function SendMessageForm({ conversationId, conversation }) {
 
     if (isEncrypted) {
       if (!encryptionReady) {
-        console.error('Encryption not ready — keys not loaded');
+        toast.error('Encryption keys not ready. Please unlock your keys.');
         return;
       }
 
       // Find the other participant in a direct chat
-      const recipient = conversation.participants?.find(
+      const recipientParticipant = conversation.participants?.find(
         (p) => {
-          const pId = p.user?._id || p.user;
+          const pId = p.user?._id || p.user?.id || p.user || p._id || p;
           return String(pId) !== String(currentUserId);
         }
       );
-      const recipientId = recipient?.user?._id || recipient?.user;
+      const recipientUser = recipientParticipant?.user || recipientParticipant;
+      const recipientId = recipientUser?._id || recipientUser?.id || (typeof recipientUser === 'string' ? recipientUser : null);
 
       if (!recipientId) {
-        console.error('Cannot encrypt: no recipient found');
+        toast.error('Cannot encrypt: recipient not found.');
         return;
       }
 
       try {
         const encryptedPayload = await encryptFor(recipientId, content);
-        sendMessage({
+        const msgPayload = {
           isEncrypted: true,
           ...encryptedPayload,
-        });
+        };
+        if (send) {
+          send(msgPayload);
+        } else {
+          sendMessage(msgPayload);
+        }
       } catch (err) {
         console.error('Encryption failed:', err);
+        toast.error(err.message || 'Failed to encrypt message');
         return;
       }
     } else {
@@ -66,7 +74,7 @@ export default function SendMessageForm({ conversationId, conversation }) {
           const fileData = res.data?.file || res.data;
           const fileUrl = res.data?.url || fileData?.r2Key;
 
-          sendMessage({
+          const msgPayload = {
             text: content.trim(),
             type: selectedFile.type?.startsWith('image/') ? 'image' : selectedFile.type?.startsWith('video/') ? 'video' : 'file',
             fileUrl,
@@ -75,15 +83,25 @@ export default function SendMessageForm({ conversationId, conversation }) {
               size: selectedFile.size,
               mimeType: selectedFile.type,
             },
-          });
+          };
+          if (send) {
+            send(msgPayload);
+          } else {
+            sendMessage(msgPayload);
+          }
         } catch (err) {
           console.error('File upload failed:', err);
+          toast.error('Failed to upload file');
         } finally {
           setIsUploading(false);
           setSelectedFile(null);
         }
       } else {
-        sendMessage(content);
+        if (send) {
+          send({ text: content.trim() });
+        } else {
+          sendMessage(content);
+        }
       }
     }
 
