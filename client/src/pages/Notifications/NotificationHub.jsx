@@ -13,10 +13,15 @@ import {
   Phone,
   UserPlus,
   AtSign,
-  Filter,
   Clock,
   Sparkles,
-  Inbox
+  Inbox,
+  Plug,
+  GitPullRequest,
+  Mail,
+  ShieldAlert,
+  ExternalLink,
+  Layers
 } from 'lucide-react';
 
 export default function NotificationHub() {
@@ -25,7 +30,7 @@ export default function NotificationHub() {
   const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
   const decrementUnread = useNotificationStore((s) => s.decrementUnread);
 
-  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'unread' | 'chat' | 'calls' | 'friends'
+  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'unread' | 'chat' | 'plugins' | 'calls' | 'friends' | 'system'
   const [searchQuery, setSearchQuery] = useState('');
 
   // Fetch notifications
@@ -64,26 +69,35 @@ export default function NotificationHub() {
   });
 
   // Category Helper
-  const getNotificationCategory = (type) => {
+  const getNotificationCategory = (type, payload) => {
     if (['new_message', 'mention', 'group_invite', 'thread_reply'].includes(type)) return 'chat';
     if (['incoming_call', 'missed_call'].includes(type)) return 'calls';
     if (['friend_request', 'friend_accepted'].includes(type)) return 'friends';
+    if (
+      ['integration_event', 'github_event', 'plugin_event', 'webhook_event'].includes(type) ||
+      Boolean(payload?.provider || payload?.integration)
+    ) {
+      return 'plugins';
+    }
+    if (['system'].includes(type)) return 'system';
     return 'other';
   };
 
   // Filtered Notifications
   const filteredNotifications = useMemo(() => {
     return notifications.filter((notif) => {
-      const category = getNotificationCategory(notif.type);
-      const text = (notif.payload?.message || notif.type || '').toLowerCase();
-      const sender = (notif.from?.displayName || notif.from?.email || '').toLowerCase();
+      const category = getNotificationCategory(notif.type, notif.payload);
+      const text = (notif.payload?.message || notif.payload?.title || notif.payload?.description || notif.type || '').toLowerCase();
+      const sender = (notif.from?.displayName || notif.from?.email || notif.payload?.provider || notif.payload?.actor?.username || '').toLowerCase();
       const matchesSearch = text.includes(searchQuery.toLowerCase()) || sender.includes(searchQuery.toLowerCase());
 
       if (!matchesSearch) return false;
       if (activeTab === 'unread') return !notif.read;
       if (activeTab === 'chat') return category === 'chat';
+      if (activeTab === 'plugins') return category === 'plugins';
       if (activeTab === 'calls') return category === 'calls';
       if (activeTab === 'friends') return category === 'friends';
+      if (activeTab === 'system') return category === 'system';
       return true;
     });
   }, [notifications, activeTab, searchQuery]);
@@ -93,7 +107,8 @@ export default function NotificationHub() {
     const unread = notifications.filter((n) => !n.read).length;
     const mentions = notifications.filter((n) => n.type === 'mention').length;
     const requests = notifications.filter((n) => n.type === 'friend_request').length;
-    return { total: notifications.length, unread, mentions, requests };
+    const plugins = notifications.filter((n) => getNotificationCategory(n.type, n.payload) === 'plugins').length;
+    return { total: notifications.length, unread, mentions, requests, plugins };
   }, [notifications]);
 
   // Navigation Click Handler
@@ -102,6 +117,20 @@ export default function NotificationHub() {
 
     const refId = notif.referenceId;
     const conv = notif.conversation;
+
+    if (notif.payload?.url && String(notif.payload.url).startsWith('http')) {
+      window.open(notif.payload.url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (conv) {
+      if (typeof conv === 'object' && conv.isGroup) {
+        navigate(`/chat/group/${conv._id}`);
+      } else {
+        navigate(`/chat/${conv._id || conv}`);
+      }
+      return;
+    }
 
     switch (notif.type) {
       case 'friend_request':
@@ -112,11 +141,8 @@ export default function NotificationHub() {
         break;
       case 'new_message':
       case 'mention':
-        if (conv?.isGroup) {
-          navigate(`/chat/group/${conv._id || conv}`);
-        } else {
-          navigate(`/chat/${conv?._id || conv || refId}`);
-        }
+        if (refId) navigate(`/chat/${refId}`);
+        else navigate('/chat');
         break;
       case 'incoming_call':
       case 'missed_call':
@@ -125,13 +151,35 @@ export default function NotificationHub() {
       case 'group_invite':
         navigate('/chat');
         break;
+      case 'integration_event':
+      case 'github_event':
+      case 'plugin_event':
+      case 'webhook_event':
+        navigate('/integrations');
+        break;
       default:
         break;
     }
   };
 
   // Icon Helper
-  const getIcon = (type) => {
+  const getIcon = (notif) => {
+    const type = notif.type;
+    const provider = notif.payload?.provider || notif.payload?.integration;
+
+    if (provider === 'github' || type === 'github_event') {
+      return <GitPullRequest className="h-5 w-5 text-indigo-400" />;
+    }
+    if (provider === 'email_bridge' || provider === 'email') {
+      return <Mail className="h-5 w-5 text-sky-400" />;
+    }
+    if (provider === 'sentry') {
+      return <ShieldAlert className="h-5 w-5 text-rose-400" />;
+    }
+    if (provider === 'custom_webhook' || type === 'webhook_event' || type === 'integration_event' || type === 'plugin_event') {
+      return <Plug className="h-5 w-5 text-emerald-400" />;
+    }
+
     switch (type) {
       case 'friend_request':
       case 'friend_accepted':
@@ -143,9 +191,35 @@ export default function NotificationHub() {
       case 'incoming_call':
       case 'missed_call':
         return <Phone className="h-5 w-5 text-amber-500" />;
+      case 'system':
+        return <ShieldAlert className="h-5 w-5 text-cyan-400" />;
       default:
         return <Bell className="h-5 w-5 text-slate-500" />;
     }
+  };
+
+  // Badge Helper
+  const getBadge = (notif) => {
+    const provider = notif.payload?.provider || notif.payload?.integration;
+    if (provider === 'github' || notif.type === 'github_event') {
+      return { label: 'GITHUB', style: 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' };
+    }
+    if (provider === 'email_bridge') {
+      return { label: 'EMAIL BRIDGE', style: 'bg-sky-500/10 text-sky-400 border border-sky-500/20' };
+    }
+    if (provider === 'sentry') {
+      return { label: 'SENTRY', style: 'bg-rose-500/10 text-rose-400 border border-rose-500/20' };
+    }
+    if (provider || ['integration_event', 'plugin_event', 'webhook_event'].includes(notif.type)) {
+      return { label: (provider || 'PLUGIN').toUpperCase(), style: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' };
+    }
+
+    const cat = getNotificationCategory(notif.type, notif.payload);
+    if (cat === 'chat') return { label: 'MESSAGE', style: 'bg-blue-500/10 text-blue-400' };
+    if (cat === 'calls') return { label: 'CALL', style: 'bg-amber-500/10 text-amber-400' };
+    if (cat === 'friends') return { label: 'FRIEND', style: 'bg-emerald-500/10 text-emerald-400' };
+    if (cat === 'system') return { label: 'SYSTEM', style: 'bg-cyan-500/10 text-cyan-400' };
+    return { label: 'ALERT', style: 'bg-surface2 text-muted' };
   };
 
   if (isLoading) return <Spinner />;
@@ -161,7 +235,7 @@ export default function NotificationHub() {
             <span>Notification Hub</span>
           </h1>
           <p className="hidden sm:block text-muted mt-1 text-sm">
-            Stay updated with your latest messages, call logs, and network updates.
+            Stay updated with messages, plugin alerts, GitHub webhooks, call logs, and network updates.
           </p>
         </div>
 
@@ -198,6 +272,17 @@ export default function NotificationHub() {
           <p className="text-[10px] sm:text-xs text-muted/80 mt-0.5 sm:mt-1 truncate">Action items waiting</p>
         </div>
 
+        <div className="bg-surface border border-border p-3 sm:p-5 rounded-xl sm:rounded-2xl hover:border-indigo-500/30 transition-all shadow-xs group min-w-0">
+          <div className="flex items-center gap-2 mb-1.5 sm:mb-3 min-w-0">
+            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-indigo-500/10 text-indigo-400 shrink-0 group-hover:scale-105 transition-transform">
+              <Plug className="h-4 w-4 sm:h-5 sm:w-5" />
+            </div>
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted truncate">Plugins</span>
+          </div>
+          <p className="text-xl sm:text-3xl font-extrabold text-text tracking-tight">{stats.plugins}</p>
+          <p className="text-[10px] sm:text-xs text-muted/80 mt-0.5 sm:mt-1 truncate">Webhooks & Integrations</p>
+        </div>
+
         <div className="bg-surface border border-border p-3 sm:p-5 rounded-xl sm:rounded-2xl hover:border-purple-500/30 transition-all shadow-xs group min-w-0">
           <div className="flex items-center gap-2 mb-1.5 sm:mb-3 min-w-0">
             <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-purple-500/10 text-purple-500 shrink-0 group-hover:scale-105 transition-transform">
@@ -207,17 +292,6 @@ export default function NotificationHub() {
           </div>
           <p className="text-xl sm:text-3xl font-extrabold text-text tracking-tight">{stats.mentions}</p>
           <p className="text-[10px] sm:text-xs text-muted/80 mt-0.5 sm:mt-1 truncate">Direct @tag alerts</p>
-        </div>
-
-        <div className="bg-surface border border-border p-3 sm:p-5 rounded-xl sm:rounded-2xl hover:border-emerald-500/30 transition-all shadow-xs group min-w-0">
-          <div className="flex items-center gap-2 mb-1.5 sm:mb-3 min-w-0">
-            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-emerald-500/10 text-emerald-500 shrink-0 group-hover:scale-105 transition-transform">
-              <UserPlus className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted truncate">Requests</span>
-          </div>
-          <p className="text-xl sm:text-3xl font-extrabold text-text tracking-tight">{stats.requests}</p>
-          <p className="text-[10px] sm:text-xs text-muted/80 mt-0.5 sm:mt-1 truncate">Friend connections</p>
         </div>
 
         <div className="bg-surface border border-border p-3 sm:p-5 rounded-xl sm:rounded-2xl hover:border-slate-500/30 transition-all shadow-xs group min-w-0">
@@ -244,8 +318,10 @@ export default function NotificationHub() {
               { id: 'all', label: 'All' },
               { id: 'unread', label: `Unread (${stats.unread})` },
               { id: 'chat', label: 'Messages & @' },
+              { id: 'plugins', label: `Plugins & Webhooks (${stats.plugins})` },
               { id: 'calls', label: 'Calls' },
-              { id: 'friends', label: 'Requests' }
+              { id: 'friends', label: 'Requests' },
+              { id: 'system', label: 'System' }
             ].map(tab => (
               <button
                 key={tab.id}
@@ -287,53 +363,56 @@ export default function NotificationHub() {
               </p>
             </div>
           ) : (
-            filteredNotifications.map((notif) => (
-              <div
-                key={notif._id}
-                onClick={() => handleItemClick(notif)}
-                className={`p-3 sm:p-4 rounded-xl flex items-start gap-2.5 sm:gap-3.5 cursor-pointer transition-all hover:bg-surface2/80 border border-transparent hover:border-border/60 relative group ${
-                  !notif.read ? 'bg-primary/5 dark:bg-primary/10 border-primary/20' : ''
-                }`}
-              >
-                {/* Icon Container */}
-                <div className="p-2 sm:p-2.5 bg-background border border-border rounded-xl shadow-xs shrink-0 mt-0.5">
-                  {getIcon(notif.type)}
-                </div>
+            filteredNotifications.map((notif) => {
+              const badge = getBadge(notif);
+              const senderTitle = notif.from?.displayName || notif.from?.email || notif.payload?.provider || notif.payload?.actor?.username || (notif.type.startsWith('github') ? 'GitHub' : 'System Event');
 
-                {/* Content */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-2 gap-y-0.5 mb-1 min-w-0">
-                    <div className="flex items-center gap-1.5 min-w-0 max-w-full">
-                      <h4 className="text-xs sm:text-sm font-semibold text-text truncate">
-                        {notif.from?.displayName || notif.from?.email || 'System'}
-                      </h4>
-                      <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full shrink-0 ${
-                        getNotificationCategory(notif.type) === 'chat'
-                          ? 'bg-blue-500/10 text-blue-400'
-                          : getNotificationCategory(notif.type) === 'calls'
-                          ? 'bg-amber-500/10 text-amber-400'
-                          : getNotificationCategory(notif.type) === 'friends'
-                          ? 'bg-emerald-500/10 text-emerald-400'
-                          : 'bg-surface2 text-muted'
-                      }`}>
-                        {getNotificationCategory(notif.type) === 'chat' ? 'Message' : getNotificationCategory(notif.type).toUpperCase()}
+              return (
+                <div
+                  key={notif._id}
+                  onClick={() => handleItemClick(notif)}
+                  className={`p-3 sm:p-4 rounded-xl flex items-start gap-2.5 sm:gap-3.5 cursor-pointer transition-all hover:bg-surface2/80 border border-transparent hover:border-border/60 relative group ${
+                    !notif.read ? 'bg-primary/5 dark:bg-primary/10 border-primary/20' : ''
+                  }`}
+                >
+                  {/* Icon Container */}
+                  <div className="p-2 sm:p-2.5 bg-background border border-border rounded-xl shadow-xs shrink-0 mt-0.5">
+                    {getIcon(notif)}
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-2 gap-y-0.5 mb-1 min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0 max-w-full">
+                        <h4 className="text-xs sm:text-sm font-semibold text-text truncate">
+                          {senderTitle}
+                        </h4>
+                        <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full shrink-0 ${badge.style}`}>
+                          {badge.label}
+                        </span>
+                      </div>
+                      <span className="text-[10px] sm:text-xs text-muted whitespace-nowrap shrink-0 ml-auto sm:ml-0">
+                        {new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
-                    <span className="text-[10px] sm:text-xs text-muted whitespace-nowrap shrink-0 ml-auto sm:ml-0">
-                      {new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
+                    <p className="text-xs sm:text-sm text-text/80 line-clamp-2 break-words">
+                      {notif.payload?.message || notif.payload?.title || getNotificationFallbackText(notif)}
+                    </p>
+                    {notif.payload?.url && (
+                      <div className="mt-1 flex items-center gap-1 text-[11px] text-primary hover:underline">
+                        <span>View Details</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </div>
+                    )}
                   </div>
-                  <p className="text-xs sm:text-sm text-text/80 line-clamp-2 break-words">
-                    {notif.payload?.message || getNotificationFallbackText(notif)}
-                  </p>
-                </div>
 
-                {/* Unread Indicator Dot */}
-                {!notif.read && (
-                  <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 bg-primary rounded-full shrink-0 mt-2 shadow-xs shadow-primary" />
-                )}
-              </div>
-            ))
+                  {/* Unread Indicator Dot */}
+                  {!notif.read && (
+                    <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 bg-primary rounded-full shrink-0 mt-2 shadow-xs shadow-primary" />
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
       </div>
@@ -342,6 +421,20 @@ export default function NotificationHub() {
 }
 
 function getNotificationFallbackText(notif) {
+  const provider = notif.payload?.provider || notif.payload?.integration;
+  if (provider === 'github' || notif.type === 'github_event') {
+    return notif.payload?.title ? `GitHub: ${notif.payload.title}` : 'New GitHub activity in repository';
+  }
+  if (provider === 'email_bridge') {
+    return notif.payload?.title ? `Email Bridge: ${notif.payload.title}` : 'New inbound email bridged to workspace';
+  }
+  if (provider === 'sentry') {
+    return notif.payload?.title ? `Sentry Alert: ${notif.payload.title}` : 'New error alert triggered in Sentry';
+  }
+  if (provider || ['integration_event', 'plugin_event', 'webhook_event'].includes(notif.type)) {
+    return notif.payload?.title ? `${provider || 'Plugin'}: ${notif.payload.title}` : 'New integration webhook event delivered';
+  }
+
   switch (notif.type) {
     case 'friend_request': return 'sent you a friend request';
     case 'friend_accepted': return 'accepted your friend request';
@@ -350,6 +443,8 @@ function getNotificationFallbackText(notif) {
     case 'missed_call': return 'missed call from sender';
     case 'mention': return 'mentioned you in a message';
     case 'group_invite': return 'invited you to a group';
+    case 'system': return 'System update or notification';
     default: return 'sent a notification';
   }
 }
+
