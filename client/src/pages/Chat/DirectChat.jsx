@@ -261,37 +261,24 @@ import { useMessages } from "@/features/chat/hooks/useMessages";
 import { useTyping } from "@/features/chat/hooks/useTyping";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  PaperAirplaneIcon,
-  PaperClipIcon,
-  PhoneIcon,
-  VideoCameraIcon,
   ChatBubbleLeftRightIcon,
   TrashIcon,
-  ClockIcon,
-  FaceSmileIcon,
-  ArrowDownTrayIcon,
-  PlusIcon,
-  EllipsisHorizontalIcon,
   ArrowLeftIcon
 } from "@heroicons/react/24/outline";
-import { useCall } from "@/features/calls/hooks/useCall";
 import Spinner from "@/components/ui/Spinner";
-import { getConversationById, deleteConversation } from "@/features/chat/api/conversations";
+import { getConversationById } from "@/features/chat/api/conversations";
 import ChatMoreMenu from "@/features/chat/components/ChatMoreMenu";
-import { useEncryptionContext } from "@/context/EncryptionContext";
 import { useDecryptedMessage } from "@/features/chat/hooks/useDecryptedMessage";
 import { useChatStore } from "@/features/chat/store/chatStore";
 import ThreadPanel from "@/features/chat/components/ThreadPanel";
-import ReplyCounterBadge from "@/features/chat/components/ReplyCounterBadge";
 import ScheduleMessageModal from "@/features/chat/components/ScheduleMessageModal";
 import ScheduledMessagesDrawer from "@/features/chat/components/ScheduledMessagesDrawer";
 import ScheduledBadge from "@/features/chat/components/ScheduledBadge";
 import { useScheduledMessages } from "@/features/chat/hooks/useScheduledMessages";
 import PreviewCard from "@/features/chat/components/URLPreview/PreviewCard";
 import SendMessageForm from "@/features/chat/components/SendMessageForm";
-import apiClient from "@/services/axios";
 import { resolveFileUrl } from "@/utils/resolveFileUrl";
-import { Sparkles, ShieldCheck } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import IntegrationEventMessage from "@/features/integrations/components/IntegrationEventMessage";
 
 const DecryptedText = memo(({ msg, otherParticipantId }) => {
@@ -311,16 +298,14 @@ DecryptedText.displayName = "DecryptedText";
 export default function DirectChatPage() {
   const { conversationId } = useParams();
   const { messages, loading, send, deleteMsg } = useMessages(conversationId);
-  const { isTyping, emitTyping } = useTyping(conversationId);
+  const { isTyping } = useTyping(conversationId);
   const [text, setText] = useState("");
   const [file, setFile] = useState(null);
-  const { startCall } = useCall();
   const { user } = useAuth();
   const currentUserId = user?.id || user?._id;
   const messagesEndRef = useRef(null);
   const navigate = useNavigate();
   const [conversation, setConversation] = useState(null);
-  const { encryptFor, ready: encryptionReady } = useEncryptionContext();
 
   const openThreadId = useChatStore((s) => s.openThreadId);
   const setOpenThreadId = useChatStore((s) => s.setOpenThreadId);
@@ -329,8 +314,7 @@ export default function DirectChatPage() {
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showScheduledDrawer, setShowScheduledDrawer] = useState(false);
   const [editingScheduledMessage, setEditingScheduledMessage] = useState(null);
-  const { pendingCount, refresh: refreshScheduled } = useScheduledMessages();
-  const [recipientKeyError, setRecipientKeyError] = useState(false);
+  const { refresh: refreshScheduled } = useScheduledMessages();
 
   const recipientParticipant = conversation?.participants?.find((p) => {
     const pId = p.user?._id || p.user?.id || p.user || p._id || p;
@@ -341,89 +325,22 @@ export default function DirectChatPage() {
   const chatTitle = recipientUser?.displayName || (typeof recipientUser === 'object' ? recipientUser?.email : "Direct Chat") || "Direct Chat";
 
   useEffect(() => {
-    let active = true;
-    if (conversation?.isEncrypted && recipientId) {
-      apiClient.get(`/keys/public/${recipientId}`, {
-        validateStatus: (status) => (status >= 200 && status < 300) || status === 404,
-      })
-        .then((res) => {
-          if (active) {
-            setRecipientKeyError(res.status === 404 || !res.data?.publicKey);
-          }
-        })
-        .catch(() => {
-          if (active) setRecipientKeyError(true);
-        });
-    } else {
-      Promise.resolve().then(() => { if (active) setRecipientKeyError(false); });
-    }
-    return () => { active = false; };
-  }, [conversation?.isEncrypted, recipientId]);
-
-  useEffect(() => {
     if (conversationId) {
       getConversationById(conversationId)
         .then(setConversation)
         .catch((err) => console.error("Failed to fetch conversation info:", err));
       refreshScheduled();
     }
-  }, [conversationId]);
+  }, [conversationId, refreshScheduled]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!text.trim() && !file) return;
-    if (file) {
-      const formData = new FormData();
-      formData.append("conversationId", conversationId);
-      formData.append("text", text);
-      formData.append("file", file);
-      formData.append("type", file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : "file");
-      send(formData);
-    } else {
-      if (conversation?.isEncrypted) {
-        if (!encryptionReady) return;
-        const recipient = conversation.participants?.find(
-          (p) => String(p.user?._id || p.user) !== String(currentUserId)
-        );
-        const recipientId = recipient?.user?._id || recipient?.user;
-        if (!recipientId) return;
-        try {
-          let sidecarPreview = null;
-          const urlMatch = text.trim().match(/(https?:\/\/[^\s]+)/i);
-          if (urlMatch) {
-            try {
-              const res = await apiClient.get(`/messages/fetch-preview?url=${encodeURIComponent(urlMatch[0])}`);
-              if (res.data?.preview) sidecarPreview = res.data.preview;
-            } catch (pErr) { console.warn("Sidecar preview failed:", pErr.message); }
-          }
-          const encryptedPayload = await encryptFor(recipientId, text.trim());
-          send({ conversationId, isEncrypted: true, text: text.trim(), preview: sidecarPreview, ...encryptedPayload, replyTo: null });
-        } catch (err) {
-          console.warn("Encryption failed:", err.message);
-          alert(err.message || "Failed to encrypt message. Recipient may not have initialized E2EE keys.");
-          return;
-        }
-      } else {
-        send({ text: text.trim(), replyTo: null });
-      }
-    }
-    setText("");
-    setFile(null);
-  };
-
   const handleScheduleClose = (success) => {
     setShowScheduleModal(false);
     setEditingScheduledMessage(null);
     if (success) { setText(""); setFile(null); refreshScheduled(); }
-  };
-
-  const openScheduleModal = () => {
-    if (!text.trim() && !file && !editingScheduledMessage) { alert("Please type a message or attach a file first."); return; }
-    setShowScheduleModal(true);
   };
 
   if (loading && messages.length === 0) return <Spinner />;

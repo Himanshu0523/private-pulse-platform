@@ -20,12 +20,9 @@ export function useDecryptedMessage(message, otherParticipantId) {
 
   useEffect(() => {
     // Only run the async decryption for encrypted messages
-    if (!message?.isEncrypted) {
-      setDecryptedText(null);
+    if (!message?.isEncrypted || !decrypt) {
       return;
     }
-    // Don't attempt decryption if the encryption hook isn't ready
-    if (!decrypt) return;
 
     let cancelled = false;
     (async () => {
@@ -73,6 +70,7 @@ export function useDecryptedMessage(message, otherParticipantId) {
     message?.keyIv,
     message?.senderPublicKeyJwk,
     message?.sender,
+    message?.conversation?.participants,
     decrypt,
     currentUserId,
     otherParticipantId
@@ -84,4 +82,5 @@ export function useDecryptedMessage(message, otherParticipantId) {
   // For encrypted messages, return the decrypted text (or null while loading)
   return decryptedText;
 }
+
 
