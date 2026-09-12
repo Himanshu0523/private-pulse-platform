@@ -278,7 +278,7 @@ import { useScheduledMessages } from "@/features/chat/hooks/useScheduledMessages
 import PreviewCard from "@/features/chat/components/URLPreview/PreviewCard";
 import SendMessageForm from "@/features/chat/components/SendMessageForm";
 import { resolveFileUrl } from "@/utils/resolveFileUrl";
-import { Sparkles } from "lucide-react";
+import { Sparkles, ShieldCheck } from "lucide-react";
 import IntegrationEventMessage from "@/features/integrations/components/IntegrationEventMessage";
 
 const DecryptedText = memo(({ msg, otherParticipantId }) => {
