@@ -3,20 +3,22 @@ const router = express.Router();
 const roomCtrl = require('../controllers/room.controller');
 const authMiddleware = require('../middleware/auth.middleware');
 const { hostOnly } = require('../middleware/hostOnly');
-
+const {
+  validateJoinRoom,
+  validateUpdateRoomSettings,
+  validateInstantRoom,
+} = require('../validators/room.validator');
 
 router.use(authMiddleware);
 
-router.put('/:roomCode', authMiddleware, hostOnly, roomCtrl.updateRoomSettings);
-
 // Instant meeting
-router.post('/instant', roomCtrl.createInstantRoom);
+router.post('/instant', validateInstantRoom, roomCtrl.createInstantRoom);
 
 // Personal room
 router.get('/personal', roomCtrl.getOrCreatePersonalRoom);
 
 // Join by code
-router.post('/join', roomCtrl.joinRoom);
+router.post('/join', validateJoinRoom, roomCtrl.joinRoom);
 
 // Get room details
 router.get('/:roomCode', roomCtrl.getRoom);
@@ -25,9 +27,6 @@ router.get('/:roomCode', roomCtrl.getRoom);
 router.post('/:roomCode/leave', roomCtrl.leaveRoom);
 
 // Host controls (update settings)
-router.put('/:roomCode', roomCtrl.updateRoomSettings);
-
-// Future host-only actions:
-// router.post('/:roomCode/mute-all', authMiddleware, hostOnly, roomCtrl.muteAllParticipants);
+router.put('/:roomCode', hostOnly, validateUpdateRoomSettings, roomCtrl.updateRoomSettings);
 
 module.exports = router;

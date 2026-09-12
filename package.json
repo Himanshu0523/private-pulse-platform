@@ -3,9 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
     "build": "npm run build:client && npm run build:server",
     "build:client": "npm run build --prefix client",
     "build:server": "npm run render-build --prefix server",
-    "start:server": "npm start --prefix server"
+    "start:server": "npm start --prefix server",
+    "validate:env": "node scripts/verify-env.js",
+    "test:server": "npm test --prefix server",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
   }
 }

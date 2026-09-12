@@ -2,11 +2,20 @@ const express = require('express');
 const router = express.Router();
 const authMiddleware = require('../middleware/auth.middleware');
 const workspaceMiddleware = require('../middleware/workspace.middleware');
-const requireRole = require('../middleware/permission.middleware');
+const { requireRole, requirePermission } = require('../middleware/permission.middleware');
 const workspaceService = require('../services/workspace.service');
 const inviteService = require('../services/invite.service');
 const WorkspaceMember = require('../models/WorkspaceMember');
 const { blindSearch } = require('../controllers/search.controller');
+const {
+  validateCreateWorkspace,
+  validateUpdateWorkspace,
+  validateUpdateMemberRole,
+  validateCreateInvite,
+  validateAcceptInvite,
+  validateWorkspaceSearch,
+} = require('../validators/workspace.validator');
+const { searchLimiter } = require('../middleware/rateLimiter');
 
 // All routes require authentication
 router.use(authMiddleware);
@@ -14,7 +23,7 @@ router.use(authMiddleware);
 // --- Workspace CRUD ---
 
 // Create a new workspace
-router.post('/', async (req, res, next) => {
+router.post('/', validateCreateWorkspace, async (req, res, next) => {
   try {
     const { name, logo } = req.body;
     const workspace = await workspaceService.createWorkspace(req.user._id, { name, logo });
@@ -34,6 +43,17 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+// Accept invite (must precede /:slug to avoid collision)
+router.post('/invites/accept', validateAcceptInvite, async (req, res, next) => {
+  try {
+    const { token } = req.body;
+    const workspace = await inviteService.acceptInvite(token, req.user._id);
+    res.json({ workspace });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Get workspace by slug (public info)
 router.get('/:slug', async (req, res, next) => {
   try {
@@ -45,11 +65,10 @@ router.get('/:slug', async (req, res, next) => {
   }
 });
 
-// Update workspace (requires admin)
-router.put('/:workspaceId', workspaceMiddleware, requireRole('admin'), async (req, res, next) => {
+// Update workspace (requires workspace.update permission)
+router.put('/:workspaceId', workspaceMiddleware, requirePermission('workspace.update'), validateUpdateWorkspace, async (req, res, next) => {
   try {
     const updates = req.body;
-    // Only allow certain fields to be updated
     const allowedFields = ['name', 'logo', 'settings'];
     const filtered = {};
     allowedFields.forEach(field => {
@@ -63,7 +82,7 @@ router.put('/:workspaceId', workspaceMiddleware, requireRole('admin'), async (re
 });
 
 // Delete workspace (only owner)
-router.delete('/:workspaceId', workspaceMiddleware, async (req, res, next) => {
+router.delete('/:workspaceId', workspaceMiddleware, requireRole('owner'), async (req, res, next) => {
   try {
     if (req.workspace.owner.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Only the workspace owner can delete it' });
@@ -86,13 +105,10 @@ router.get('/:workspaceId/members', workspaceMiddleware, async (req, res, next) 
   }
 });
 
-// Change member role (admin only)
-router.put('/:workspaceId/members/:memberId', workspaceMiddleware, requireRole('admin'), async (req, res, next) => {
+// Change member role (requires member.role.update permission)
+router.put('/:workspaceId/members/:memberId', workspaceMiddleware, requirePermission('member.role.update'), validateUpdateMemberRole, async (req, res, next) => {
   try {
     const { role } = req.body;
-    if (!['admin', 'member'].includes(role)) {
-      return res.status(400).json({ message: 'Invalid role' });
-    }
     const member = await WorkspaceMember.findOneAndUpdate(
       { _id: req.params.memberId, workspace: req.workspace._id },
       { role },
@@ -104,14 +120,13 @@ router.put('/:workspaceId/members/:memberId', workspaceMiddleware, requireRole('
   }
 });
 
-// Remove member (admin or self)
+// Remove member (admin/permission or self leave)
 router.delete('/:workspaceId/members/:memberId', workspaceMiddleware, async (req, res, next) => {
   try {
-    // Allow admin to remove others, user to leave
-    const isAdmin = req.membership.role === 'admin';
     const isSelf = req.params.memberId === req.user._id.toString();
-    if (!isAdmin && !isSelf) {
-      return res.status(403).json({ message: 'Unauthorized' });
+    const canRemove = req.membership.role === 'owner' || req.membership.role === 'admin';
+    if (!canRemove && !isSelf) {
+      return res.status(403).json({ message: 'Unauthorized to remove this member' });
     }
     await WorkspaceMember.findOneAndDelete({ _id: req.params.memberId, workspace: req.workspace._id });
     res.json({ message: 'Member removed' });
@@ -121,31 +136,17 @@ router.delete('/:workspaceId/members/:memberId', workspaceMiddleware, async (req
 });
 
 // --- Invites ---
-router.post('/:workspaceId/invites', workspaceMiddleware, requireRole('admin'), async (req, res, next) => {
+router.post('/:workspaceId/invites', workspaceMiddleware, requirePermission('member.invite'), validateCreateInvite, async (req, res, next) => {
   try {
     const { email, role } = req.body;
     const invite = await inviteService.createInvite(req.workspace._id, req.user._id, email, role);
-    // TODO: send email to invitee with link containing token
     res.status(201).json({ invite });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/invites/accept', async (req, res, next) => {
-  try {
-    const { token } = req.body;
-    const workspace = await inviteService.acceptInvite(token, req.user._id);
-    res.json({ workspace });
-  } catch (err) {
-    next(err);
-  }
-});
-
 // --- Blind Index Search ---
-// POST /api/workspaces/:workspaceId/search
-// Zero-knowledge: server only receives a 256-bit blind hash token, never raw text.
-// Membership check is performed inside blindSearch controller.
-router.post('/:workspaceId/search', blindSearch);
+router.post('/:workspaceId/search', searchLimiter, validateWorkspaceSearch, blindSearch);
 
 module.exports = router;

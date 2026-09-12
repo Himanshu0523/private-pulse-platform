@@ -1,21 +1,143 @@
 version: '3.8'
 
 services:
-  redis:
-    image: redis:alpine
-    container_name: pulse-redis
-    restart: always
-    ports:
-      - "6379:6379"
-
+  # 1. CORE DATA & CACHE SERVICES
   mongo:
     image: mongo:latest
     container_name: pulse-mongo
-    restart: always
+    restart: unless-stopped
     ports:
       - "27017:27017"
     volumes:
       - mongo_data:/data/db
+    networks:
+      - pulse-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:alpine
+    container_name: pulse-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - pulse-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. APPLICATION SERVICES
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: pulse-backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+      - "10000-10100:10000-10100/udp"
+    environment:
+      - PORT=5000
+      - NODE_ENV=development
+      - MONGO_URI=mongodb://mongo:27017/pulse_chat
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CLIENT_URL=http://localhost:5173
+      - MEDIASOUP_LISTEN_IP=0.0.0.0
+      - MEDIASOUP_ANNOUNCED_IP=127.0.0.1
+    volumes:
+      - ./server/src:/app/src
+      - ./server/uploads:/app/uploads
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - pulse-net
+
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: pulse-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:5000/api
+      - VITE_SOCKET_URL=http://localhost:5000
+    volumes:
+      - ./client/src:/app/src
+      - ./client/public:/app/public
+    depends_on:
+      - backend
+    networks:
+      - pulse-net
+
+  # 3. FUTURE V2 SERVICES (ROADMAP - UNCOMMENT WHEN ACTIVE)
+  # qdrant:
+  #   image: qdrant/qdrant:latest
+  #   container_name: pulse-vector-db
+  #   ports:
+  #     - "6333:6333"
+  #   volumes:
+  #     - qdrant_data:/qdrant/storage
+  #   networks:
+  #     - pulse-net
+  #
+  # meilisearch:
+  #   image: getmeili/meilisearch:latest
+  #   container_name: pulse-search-engine
+  #   ports:
+  #     - "7700:7700"
+  #   environment:
+  #     - MEILI_MASTER_KEY=your_master_key
+  #   volumes:
+  #     - meili_data:/meili_data
+  #   networks:
+  #     - pulse-net
+  #
+  # nats:
+  #   image: nats:alpine
+  #   container_name: pulse-event-bus
+  #   ports:
+  #     - "4222:4222"
+  #   networks:
+  #     - pulse-net
+  #
+  # prometheus:
+  #   image: prom/prometheus:latest
+  #   container_name: pulse-prometheus
+  #   ports:
+  #     - "9090:9090"
+  #   volumes:
+  #     - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+  #   networks:
+  #     - pulse-net
+  #
+  # grafana:
+  #   image: grafana/grafana:latest
+  #   container_name: pulse-grafana
+  #   ports:
+  #     - "3000:3000"
+  #   volumes:
+  #     - grafana_data:/var/lib/grafana
+  #   networks:
+  #     - pulse-net
 
 volumes:
   mongo_data:
+  redis_data:
+
+networks:
+  pulse-net:
+    driver: bridge
