@@ -21,7 +21,14 @@ import {
   Mail,
   ShieldAlert,
   ExternalLink,
-  Layers
+  Layers,
+  ChevronDown,
+  ChevronUp,
+  ShieldCheck,
+  Video,
+  CheckCircle2,
+  Filter,
+  Info
 } from 'lucide-react';
 
 export default function NotificationHub() {
@@ -31,10 +38,12 @@ export default function NotificationHub() {
   const decrementUnread = useNotificationStore((s) => s.decrementUnread);
 
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'unread' | 'chat' | 'plugins' | 'calls' | 'friends' | 'system'
+  const [providerFilter, setProviderFilter] = useState('all'); // 'all' | 'github' | 'email_bridge' | 'sentry' | 'webhook'
   const [searchQuery, setSearchQuery] = useState('');
+  const [showPlatformGuide, setShowPlatformGuide] = useState(false);
 
   // Fetch notifications
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['notification_hub_data'],
     queryFn: () => getNotifications({ page: 1, limit: 50 }),
   });
@@ -87,20 +96,29 @@ export default function NotificationHub() {
   const filteredNotifications = useMemo(() => {
     return notifications.filter((notif) => {
       const category = getNotificationCategory(notif.type, notif.payload);
+      const provider = (notif.payload?.provider || notif.payload?.integration || (notif.type.startsWith('github') ? 'github' : '')).toLowerCase();
       const text = (notif.payload?.message || notif.payload?.title || notif.payload?.description || notif.type || '').toLowerCase();
       const sender = (notif.from?.displayName || notif.from?.email || notif.payload?.provider || notif.payload?.actor?.username || '').toLowerCase();
       const matchesSearch = text.includes(searchQuery.toLowerCase()) || sender.includes(searchQuery.toLowerCase());
 
       if (!matchesSearch) return false;
-      if (activeTab === 'unread') return !notif.read;
-      if (activeTab === 'chat') return category === 'chat';
-      if (activeTab === 'plugins') return category === 'plugins';
-      if (activeTab === 'calls') return category === 'calls';
-      if (activeTab === 'friends') return category === 'friends';
-      if (activeTab === 'system') return category === 'system';
+      if (activeTab === 'unread' && notif.read) return false;
+      if (activeTab === 'chat' && category !== 'chat') return false;
+      if (activeTab === 'plugins' && category !== 'plugins') return false;
+      if (activeTab === 'calls' && category !== 'calls') return false;
+      if (activeTab === 'friends' && category !== 'friends') return false;
+      if (activeTab === 'system' && category !== 'system') return false;
+
+      if (providerFilter !== 'all') {
+        if (providerFilter === 'github' && !provider.includes('github') && notif.type !== 'github_event') return false;
+        if (providerFilter === 'email_bridge' && !provider.includes('email')) return false;
+        if (providerFilter === 'sentry' && !provider.includes('sentry')) return false;
+        if (providerFilter === 'webhook' && !['custom_webhook', 'webhook_event'].includes(provider) && notif.type !== 'webhook_event') return false;
+      }
+
       return true;
     });
-  }, [notifications, activeTab, searchQuery]);
+  }, [notifications, activeTab, providerFilter, searchQuery]);
 
   // Statistics
   const stats = useMemo(() => {
@@ -108,8 +126,39 @@ export default function NotificationHub() {
     const mentions = notifications.filter((n) => n.type === 'mention').length;
     const requests = notifications.filter((n) => n.type === 'friend_request').length;
     const plugins = notifications.filter((n) => getNotificationCategory(n.type, n.payload) === 'plugins').length;
-    return { total: notifications.length, unread, mentions, requests, plugins };
+    const calls = notifications.filter((n) => getNotificationCategory(n.type, n.payload) === 'calls').length;
+    return { total: notifications.length, unread, mentions, requests, plugins, calls };
   }, [notifications]);
+
+  // Group notifications into Timeline sections (Today, Yesterday, Earlier)
+  const timelineGroups = useMemo(() => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const yesterday = today - 86400000;
+    const thisWeek = today - 6 * 86400000;
+
+    const groups = {
+      today: [],
+      yesterday: [],
+      thisWeek: [],
+      earlier: []
+    };
+
+    filteredNotifications.forEach(item => {
+      const time = new Date(item.createdAt).getTime();
+      if (time >= today) {
+        groups.today.push(item);
+      } else if (time >= yesterday) {
+        groups.yesterday.push(item);
+      } else if (time >= thisWeek) {
+        groups.thisWeek.push(item);
+      } else {
+        groups.earlier.push(item);
+      }
+    });
+
+    return groups;
+  }, [filteredNotifications]);
 
   // Navigation Click Handler
   const handleItemClick = (notif) => {
@@ -165,18 +214,18 @@ export default function NotificationHub() {
   // Icon Helper
   const getIcon = (notif) => {
     const type = notif.type;
-    const provider = notif.payload?.provider || notif.payload?.integration;
+    const provider = (notif.payload?.provider || notif.payload?.integration || '').toLowerCase();
 
-    if (provider === 'github' || type === 'github_event') {
+    if (provider.includes('github') || type === 'github_event') {
       return <GitPullRequest className="h-5 w-5 text-indigo-400" />;
     }
-    if (provider === 'email_bridge' || provider === 'email') {
+    if (provider.includes('email')) {
       return <Mail className="h-5 w-5 text-sky-400" />;
     }
-    if (provider === 'sentry') {
+    if (provider.includes('sentry')) {
       return <ShieldAlert className="h-5 w-5 text-rose-400" />;
     }
-    if (provider === 'custom_webhook' || type === 'webhook_event' || type === 'integration_event' || type === 'plugin_event') {
+    if (provider.includes('webhook') || ['webhook_event', 'integration_event', 'plugin_event'].includes(type)) {
       return <Plug className="h-5 w-5 text-emerald-400" />;
     }
 
@@ -200,14 +249,14 @@ export default function NotificationHub() {
 
   // Badge Helper
   const getBadge = (notif) => {
-    const provider = notif.payload?.provider || notif.payload?.integration;
-    if (provider === 'github' || notif.type === 'github_event') {
+    const provider = (notif.payload?.provider || notif.payload?.integration || '').toLowerCase();
+    if (provider.includes('github') || notif.type === 'github_event') {
       return { label: 'GITHUB', style: 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' };
     }
-    if (provider === 'email_bridge') {
+    if (provider.includes('email')) {
       return { label: 'EMAIL BRIDGE', style: 'bg-sky-500/10 text-sky-400 border border-sky-500/20' };
     }
-    if (provider === 'sentry') {
+    if (provider.includes('sentry')) {
       return { label: 'SENTRY', style: 'bg-rose-500/10 text-rose-400 border border-rose-500/20' };
     }
     if (provider || ['integration_event', 'plugin_event', 'webhook_event'].includes(notif.type)) {
@@ -225,25 +274,34 @@ export default function NotificationHub() {
   if (isLoading) return <Spinner />;
 
   return (
-    <div className="max-w-6xl mx-auto h-full flex flex-col p-3 sm:p-6 lg:p-8 space-y-4 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 min-w-0 w-full overflow-x-hidden">
+    <div className="max-w-6xl mx-auto h-full flex flex-col p-3 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 min-w-0 w-full overflow-x-hidden">
       
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
         <div>
           <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5 sm:gap-3">
             <Bell className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
-            <span>Notification Hub</span>
+            <span>Notification & Activity Hub</span>
           </h1>
-          <p className="hidden sm:block text-muted mt-1 text-sm">
-            Stay updated with messages, plugin alerts, GitHub webhooks, call logs, and network updates.
+          <p className="text-muted mt-1 text-xs sm:text-sm">
+            Live notification stream across real-time chats, developer plugins, GitHub webhooks, calls, and team presence.
           </p>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <button
+            onClick={() => setShowPlatformGuide(!showPlatformGuide)}
+            className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 inline-flex bg-surface border border-border hover:bg-surface2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-text transition-colors"
+          >
+            <Info className="h-4 w-4 text-primary shrink-0" />
+            <span>{showPlatformGuide ? 'Hide Stream Guide' : 'Stream Guide'}</span>
+            {showPlatformGuide ? <ChevronUp className="h-3.5 w-3.5 text-muted" /> : <ChevronDown className="h-3.5 w-3.5 text-muted" />}
+          </button>
+
+          <button
             onClick={() => markAllMutation.mutate()}
             disabled={markAllMutation.isPending || stats.unread === 0}
-            className="flex-1 sm:flex-none min-h-[44px] sm:min-h-0 items-center justify-center gap-1.5 sm:gap-2 inline-flex bg-primary/10 text-primary hover:bg-primary/20 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-medium transition-colors text-xs sm:text-sm disabled:opacity-50"
+            className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 inline-flex bg-primary/10 text-primary hover:bg-primary/20 px-3.5 py-2 rounded-xl font-medium transition-colors text-xs sm:text-sm disabled:opacity-50"
           >
             <CheckCheck className="h-4 w-4 shrink-0" />
             <span className="truncate">Mark All Read</span>
@@ -251,58 +309,134 @@ export default function NotificationHub() {
 
           <Link
             to="/settings/notifications"
-            className="flex-1 sm:flex-none min-h-[44px] sm:min-h-0 items-center justify-center gap-1.5 sm:gap-2 inline-flex bg-surface border border-border hover:bg-slate-100 dark:hover:bg-slate-800 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-medium transition-colors text-xs sm:text-sm text-text"
+            className="min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 inline-flex bg-surface border border-border hover:bg-surface2 px-3 py-2 rounded-xl font-medium transition-colors text-xs sm:text-sm text-text"
+            title="Notification Preferences & DND"
           >
             <Settings className="h-4 w-4 text-muted shrink-0" />
-            <span className="truncate">DND & Prefs</span>
           </Link>
         </div>
       </div>
 
-      {/* Stats Section */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="bg-surface border border-border p-3 sm:p-5 rounded-xl sm:rounded-2xl hover:border-blue-500/30 transition-all shadow-xs group min-w-0">
-          <div className="flex items-center gap-2 mb-1.5 sm:mb-3 min-w-0">
-            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-blue-500/10 text-blue-500 shrink-0 group-hover:scale-105 transition-transform">
-              <Inbox className="h-4 w-4 sm:h-5 sm:w-5" />
+      {/* Expandable Pulse Platform Stream Guide */}
+      {showPlatformGuide && (
+        <div className="bg-gradient-to-r from-primary/10 via-indigo-500/5 to-purple-500/10 border border-primary/20 rounded-2xl p-4 sm:p-5 animate-in fade-in duration-300 shadow-sm">
+          <div className="flex items-center gap-2 mb-3">
+            <Sparkles className="w-5 h-5 text-primary shrink-0" />
+            <h3 className="text-sm font-bold text-text uppercase tracking-wider">
+              Pulse Notification Classification & Activity Streams
+            </h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 bg-surface/80 rounded-xl border border-border/80">
+              <div className="flex items-center gap-1.5 font-semibold text-indigo-400 mb-1">
+                <GitPullRequest className="w-4 h-4 shrink-0" />
+                <span>Plugins & Webhooks</span>
+              </div>
+              <p className="text-muted leading-relaxed">
+                Automated events from connected GitHub repos (PRs, issues, commits), Sentry errors, and custom webhooks.
+              </p>
             </div>
+            <div className="p-3 bg-surface/80 rounded-xl border border-border/80">
+              <div className="flex items-center gap-1.5 font-semibold text-blue-400 mb-1">
+                <MessageSquare className="w-4 h-4 shrink-0" />
+                <span>Chat & E2EE Messages</span>
+              </div>
+              <p className="text-muted leading-relaxed">
+                Direct 1:1 encrypted messages, group discussions, thread replies, and direct @mentions.
+              </p>
+            </div>
+            <div className="p-3 bg-surface/80 rounded-xl border border-border/80">
+              <div className="flex items-center gap-1.5 font-semibold text-amber-400 mb-1">
+                <Phone className="w-4 h-4 shrink-0" />
+                <span>Voice & SFU Video Calls</span>
+              </div>
+              <p className="text-muted leading-relaxed">
+                Instant meeting room links, incoming video/audio calls, missed rings, and scheduled syncs.
+              </p>
+            </div>
+            <div className="p-3 bg-surface/80 rounded-xl border border-border/80">
+              <div className="flex items-center gap-1.5 font-semibold text-emerald-400 mb-1">
+                <UserPlus className="w-4 h-4 shrink-0" />
+                <span>Collaborator Presence</span>
+              </div>
+              <p className="text-muted leading-relaxed">
+                Friend requests, network connection updates, and workspace member join invites.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Stats Section */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3.5">
+        <div 
+          onClick={() => { setActiveTab('unread'); setProviderFilter('all'); }}
+          className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer shadow-xs min-w-0 ${
+            activeTab === 'unread' ? 'bg-primary/10 border-primary shadow-sm' : 'bg-surface border-border hover:border-blue-500/30'
+          }`}
+        >
+          <div className="flex items-center gap-2 mb-1 min-w-0">
+            <Inbox className="h-4 w-4 text-blue-400 shrink-0" />
             <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted truncate">Unread</span>
           </div>
-          <p className="text-xl sm:text-3xl font-extrabold text-text tracking-tight">{stats.unread}</p>
-          <p className="text-[10px] sm:text-xs text-muted/80 mt-0.5 sm:mt-1 truncate">Action items waiting</p>
+          <p className="text-lg sm:text-2xl font-extrabold text-text tracking-tight">{stats.unread}</p>
+          <p className="text-[10px] text-muted truncate">Pending action</p>
         </div>
 
-        <div className="bg-surface border border-border p-3 sm:p-5 rounded-xl sm:rounded-2xl hover:border-indigo-500/30 transition-all shadow-xs group min-w-0">
-          <div className="flex items-center gap-2 mb-1.5 sm:mb-3 min-w-0">
-            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-indigo-500/10 text-indigo-400 shrink-0 group-hover:scale-105 transition-transform">
-              <Plug className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
+        <div 
+          onClick={() => { setActiveTab('plugins'); setProviderFilter('all'); }}
+          className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer shadow-xs min-w-0 ${
+            activeTab === 'plugins' ? 'bg-indigo-500/10 border-indigo-500 shadow-sm' : 'bg-surface border-border hover:border-indigo-500/30'
+          }`}
+        >
+          <div className="flex items-center gap-2 mb-1 min-w-0">
+            <Plug className="h-4 w-4 text-indigo-400 shrink-0" />
             <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted truncate">Plugins</span>
           </div>
-          <p className="text-xl sm:text-3xl font-extrabold text-text tracking-tight">{stats.plugins}</p>
-          <p className="text-[10px] sm:text-xs text-muted/80 mt-0.5 sm:mt-1 truncate">Webhooks & Integrations</p>
+          <p className="text-lg sm:text-2xl font-extrabold text-text tracking-tight">{stats.plugins}</p>
+          <p className="text-[10px] text-muted truncate">GitHub & Webhooks</p>
         </div>
 
-        <div className="bg-surface border border-border p-3 sm:p-5 rounded-xl sm:rounded-2xl hover:border-purple-500/30 transition-all shadow-xs group min-w-0">
-          <div className="flex items-center gap-2 mb-1.5 sm:mb-3 min-w-0">
-            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-purple-500/10 text-purple-500 shrink-0 group-hover:scale-105 transition-transform">
-              <AtSign className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted truncate">Mentions</span>
+        <div 
+          onClick={() => { setActiveTab('chat'); setProviderFilter('all'); }}
+          className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer shadow-xs min-w-0 ${
+            activeTab === 'chat' ? 'bg-purple-500/10 border-purple-500 shadow-sm' : 'bg-surface border-border hover:border-purple-500/30'
+          }`}
+        >
+          <div className="flex items-center gap-2 mb-1 min-w-0">
+            <AtSign className="h-4 w-4 text-purple-400 shrink-0" />
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted truncate">Messages & @</span>
           </div>
-          <p className="text-xl sm:text-3xl font-extrabold text-text tracking-tight">{stats.mentions}</p>
-          <p className="text-[10px] sm:text-xs text-muted/80 mt-0.5 sm:mt-1 truncate">Direct @tag alerts</p>
+          <p className="text-lg sm:text-2xl font-extrabold text-text tracking-tight">{stats.mentions}</p>
+          <p className="text-[10px] text-muted truncate">Direct & tags</p>
         </div>
 
-        <div className="bg-surface border border-border p-3 sm:p-5 rounded-xl sm:rounded-2xl hover:border-slate-500/30 transition-all shadow-xs group min-w-0">
-          <div className="flex items-center gap-2 mb-1.5 sm:mb-3 min-w-0">
-            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-500/10 text-slate-500 shrink-0 group-hover:scale-105 transition-transform">
-              <Clock className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted truncate">Total History</span>
+        <div 
+          onClick={() => { setActiveTab('calls'); setProviderFilter('all'); }}
+          className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer shadow-xs min-w-0 ${
+            activeTab === 'calls' ? 'bg-amber-500/10 border-amber-500 shadow-sm' : 'bg-surface border-border hover:border-amber-500/30'
+          }`}
+        >
+          <div className="flex items-center gap-2 mb-1 min-w-0">
+            <Phone className="h-4 w-4 text-amber-400 shrink-0" />
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted truncate">Meetings</span>
           </div>
-          <p className="text-xl sm:text-3xl font-extrabold text-text tracking-tight">{stats.total}</p>
-          <p className="text-[10px] sm:text-xs text-muted/80 mt-0.5 sm:mt-1 truncate">Archived notifications</p>
+          <p className="text-lg sm:text-2xl font-extrabold text-text tracking-tight">{stats.calls}</p>
+          <p className="text-[10px] text-muted truncate">Audio/Video</p>
+        </div>
+
+        <div 
+          onClick={() => { setActiveTab('all'); setProviderFilter('all'); }}
+          className={`p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer shadow-xs min-w-0 ${
+            activeTab === 'all' && providerFilter === 'all' ? 'bg-slate-500/10 border-slate-400 shadow-sm' : 'bg-surface border-border hover:border-slate-500/30'
+          }`}
+        >
+          <div className="flex items-center gap-2 mb-1 min-w-0">
+            <Clock className="h-4 w-4 text-slate-400 shrink-0" />
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted truncate">All History</span>
+          </div>
+          <p className="text-lg sm:text-2xl font-extrabold text-text tracking-tight">{stats.total}</p>
+          <p className="text-[10px] text-muted truncate">Full timeline</p>
         </div>
       </div>
 
@@ -310,111 +444,183 @@ export default function NotificationHub() {
       <div className="flex-1 bg-surface border border-border rounded-xl sm:rounded-2xl shadow-sm flex flex-col overflow-hidden min-w-0">
         
         {/* Controls / Filter Bar */}
-        <div className="p-3 sm:p-4 border-b border-border flex flex-col lg:flex-row gap-3 lg:items-center justify-between bg-surface2/40">
+        <div className="p-3 sm:p-4 border-b border-border flex flex-col gap-3 bg-surface2/40">
           
-          {/* Horizontal Scrollable Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto w-full lg:w-auto pb-1 lg:pb-0 scrollbar-none touch-pan-x -mx-1 px-1">
-            {[
-              { id: 'all', label: 'All' },
-              { id: 'unread', label: `Unread (${stats.unread})` },
-              { id: 'chat', label: 'Messages & @' },
-              { id: 'plugins', label: `Plugins & Webhooks (${stats.plugins})` },
-              { id: 'calls', label: 'Calls' },
-              { id: 'friends', label: 'Requests' },
-              { id: 'system', label: 'System' }
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0 ${
-                  activeTab === tab.id
-                    ? 'bg-primary text-white shadow-md shadow-primary/20'
-                    : 'text-muted hover:text-text hover:bg-surface2'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          {/* Main Category Tabs */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto w-full pb-1 lg:pb-0 scrollbar-none touch-pan-x -mx-1 px-1">
+              {[
+                { id: 'all', label: 'All History' },
+                { id: 'unread', label: `Unread (${stats.unread})` },
+                { id: 'plugins', label: `Plugins & Webhooks (${stats.plugins})` },
+                { id: 'chat', label: 'Messages & @' },
+                { id: 'calls', label: 'Meetings & Calls' },
+                { id: 'friends', label: 'Requests' },
+                { id: 'system', label: 'System' }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0 ${
+                    activeTab === tab.id
+                      ? 'bg-primary text-white shadow-sm'
+                      : 'text-muted hover:text-text hover:bg-surface2'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Search Box - Full Width on Mobile */}
-          <div className="relative w-full lg:w-72 shrink-0">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search notifications..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 h-11 sm:h-10 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-xs sm:text-sm text-text placeholder:text-muted/70"
-            />
+          {/* Plugin Sub-filters & Search Bar */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1 border-t border-border/50">
+            {activeTab === 'plugins' ? (
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+                <span className="text-[11px] font-semibold text-muted uppercase tracking-wider shrink-0 flex items-center gap-1">
+                  <Filter className="w-3 h-3" /> Provider:
+                </span>
+                {[
+                  { id: 'all', label: 'All Plugins' },
+                  { id: 'github', label: 'GitHub' },
+                  { id: 'email_bridge', label: 'Email Bridge' },
+                  { id: 'sentry', label: 'Sentry' },
+                  { id: 'webhook', label: 'Custom Webhooks' }
+                ].map(p => (
+                  <button
+                    key={p.id}
+                    onClick={() => setProviderFilter(p.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs transition-all shrink-0 ${
+                      providerFilter === p.id
+                        ? 'bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/40'
+                        : 'bg-surface text-muted hover:text-text border border-border'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="text-xs text-muted flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-primary" />
+                <span>Timeline view sorted by newest events</span>
+              </div>
+            )}
+
+            {/* Search Input */}
+            <div className="relative w-full sm:w-64 shrink-0">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search events, authors, plugins..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-3 h-9 rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-xs text-text placeholder:text-muted/70"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Notifications List Container */}
-        <div className="flex-1 overflow-y-auto p-2 sm:p-3 space-y-1.5 scrollbar-thin">
+        {/* Notifications Timeline List */}
+        <div className="flex-1 overflow-y-auto p-2 sm:p-4 space-y-4 scrollbar-thin">
           {filteredNotifications.length === 0 ? (
-            <div className="py-12 flex flex-col items-center justify-center text-center p-4 space-y-2">
-              <div className="h-12 w-12 sm:h-14 sm:w-14 bg-surface2 rounded-full flex items-center justify-center">
-                <Bell className="h-6 w-6 sm:h-7 sm:w-7 text-muted" />
+            <div className="py-16 flex flex-col items-center justify-center text-center p-4 space-y-2">
+              <div className="h-14 w-14 bg-surface2 rounded-full flex items-center justify-center">
+                <Bell className="h-7 w-7 text-muted" />
               </div>
-              <h3 className="text-base sm:text-lg font-semibold text-text">No notifications found</h3>
+              <h3 className="text-base sm:text-lg font-semibold text-text">No activity found</h3>
               <p className="text-muted text-xs sm:text-sm max-w-sm">
-                {searchQuery ? "No notifications match your search query." : "You're all caught up! No recent notifications."}
+                {searchQuery ? "No notifications match your search query." : "You're all caught up! No recent notifications in this category."}
               </p>
             </div>
           ) : (
-            filteredNotifications.map((notif) => {
-              const badge = getBadge(notif);
-              const senderTitle = notif.from?.displayName || notif.from?.email || notif.payload?.provider || notif.payload?.actor?.username || (notif.type.startsWith('github') ? 'GitHub' : 'System Event');
-
-              return (
-                <div
-                  key={notif._id}
-                  onClick={() => handleItemClick(notif)}
-                  className={`p-3 sm:p-4 rounded-xl flex items-start gap-2.5 sm:gap-3.5 cursor-pointer transition-all hover:bg-surface2/80 border border-transparent hover:border-border/60 relative group ${
-                    !notif.read ? 'bg-primary/5 dark:bg-primary/10 border-primary/20' : ''
-                  }`}
-                >
-                  {/* Icon Container */}
-                  <div className="p-2 sm:p-2.5 bg-background border border-border rounded-xl shadow-xs shrink-0 mt-0.5">
-                    {getIcon(notif)}
-                  </div>
-
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-2 gap-y-0.5 mb-1 min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0 max-w-full">
-                        <h4 className="text-xs sm:text-sm font-semibold text-text truncate">
-                          {senderTitle}
-                        </h4>
-                        <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full shrink-0 ${badge.style}`}>
-                          {badge.label}
-                        </span>
-                      </div>
-                      <span className="text-[10px] sm:text-xs text-muted whitespace-nowrap shrink-0 ml-auto sm:ml-0">
-                        {new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-text/80 line-clamp-2 break-words">
-                      {notif.payload?.message || notif.payload?.title || getNotificationFallbackText(notif)}
-                    </p>
-                    {notif.payload?.url && (
-                      <div className="mt-1 flex items-center gap-1 text-[11px] text-primary hover:underline">
-                        <span>View Details</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Unread Indicator Dot */}
-                  {!notif.read && (
-                    <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 bg-primary rounded-full shrink-0 mt-2 shadow-xs shadow-primary" />
-                  )}
-                </div>
-              );
-            })
+            <>
+              {renderTimelineSection('Today', timelineGroups.today, handleItemClick, markReadMutation, getIcon, getBadge)}
+              {renderTimelineSection('Yesterday', timelineGroups.yesterday, handleItemClick, markReadMutation, getIcon, getBadge)}
+              {renderTimelineSection('This Week', timelineGroups.thisWeek, handleItemClick, markReadMutation, getIcon, getBadge)}
+              {renderTimelineSection('Earlier History', timelineGroups.earlier, handleItemClick, markReadMutation, getIcon, getBadge)}
+            </>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function renderTimelineSection(title, items, handleItemClick, markReadMutation, getIcon, getBadge) {
+  if (!items || items.length === 0) return null;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 px-1">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-muted/80">{title}</h3>
+        <div className="flex-1 h-px bg-border/60"></div>
+        <span className="text-[10px] text-muted font-mono">{items.length} {items.length === 1 ? 'event' : 'events'}</span>
+      </div>
+
+      <div className="space-y-1.5">
+        {items.map((notif) => {
+          const badge = getBadge(notif);
+          const senderTitle = notif.from?.displayName || notif.from?.email || notif.payload?.provider || notif.payload?.actor?.username || (notif.type.startsWith('github') ? 'GitHub' : 'System Event');
+
+          return (
+            <div
+              key={notif._id}
+              onClick={() => handleItemClick(notif)}
+              className={`p-3 sm:p-3.5 rounded-xl flex items-start gap-2.5 sm:gap-3.5 cursor-pointer transition-all hover:bg-surface2/80 border border-transparent hover:border-border/60 relative group ${
+                !notif.read ? 'bg-primary/5 dark:bg-primary/10 border-primary/20 shadow-xs' : 'bg-surface'
+              }`}
+            >
+              {/* Icon Container */}
+              <div className="p-2 sm:p-2.5 bg-background border border-border rounded-xl shadow-xs shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                {getIcon(notif)}
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-2 gap-y-0.5 mb-1 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0 max-w-full">
+                    <h4 className="text-xs sm:text-sm font-semibold text-text truncate">
+                      {senderTitle}
+                    </h4>
+                    <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full shrink-0 ${badge.style}`}>
+                      {badge.label}
+                    </span>
+                  </div>
+                  <span className="text-[10px] sm:text-xs text-muted whitespace-nowrap shrink-0 ml-auto sm:ml-0 font-mono">
+                    {new Date(notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-text/80 line-clamp-2 break-words">
+                  {notif.payload?.message || notif.payload?.title || getNotificationFallbackText(notif)}
+                </p>
+                {notif.payload?.url && (
+                  <div className="mt-1 flex items-center gap-1 text-[11px] text-primary hover:underline">
+                    <span>View in External Tool</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </div>
+                )}
+              </div>
+
+              {/* Unread Indicator Dot & Quick Read Action */}
+              {!notif.read && (
+                <div className="flex items-center gap-1.5 shrink-0 mt-1">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      markReadMutation.mutate(notif._id);
+                    }}
+                    title="Mark as read"
+                    className="opacity-0 group-hover:opacity-100 p-1 hover:bg-surface2 rounded text-muted hover:text-text transition-opacity text-xs"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-primary" />
+                  </button>
+                  <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 bg-primary rounded-full shadow-xs shadow-primary" />
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -447,4 +653,5 @@ function getNotificationFallbackText(notif) {
     default: return 'sent a notification';
   }
 }
+
 
