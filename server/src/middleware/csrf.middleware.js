@@ -11,7 +11,7 @@ const getCookieOptions = () => ({
 });
 
 /**
- * Ensures every incoming request has a valid CSRF cookie set.
+ * Ensures every incoming request has a valid CSRF cookie set and header exposed.
  */
 const generateCsrfToken = (req, res, next) => {
   let token = req.cookies?.[CSRF_COOKIE_NAME];
@@ -20,6 +20,7 @@ const generateCsrfToken = (req, res, next) => {
     res.cookie(CSRF_COOKIE_NAME, token, getCookieOptions());
   }
   req.csrfToken = token;
+  res.setHeader('X-CSRF-Token', token);
   next();
 };
 
@@ -32,13 +33,21 @@ const verifyCsrfToken = (req, res, next) => {
     return next();
   }
 
-  // Bypass webhooks, health checks, and metrics
+  // Bypass webhooks, health checks, metrics, and public initial auth endpoints
   const path = req.path || req.originalUrl || '';
   if (
     path.startsWith('/api/webhooks') ||
     path.startsWith('/health') ||
     path.startsWith('/metrics') ||
-    path === '/'
+    path === '/' ||
+    path === '/api/csrf-token' ||
+    path === '/api/auth/login' ||
+    path === '/api/auth/register' ||
+    path === '/api/auth/refresh' ||
+    path === '/api/auth/forgot-password' ||
+    path === '/api/auth/reset-password' ||
+    path === '/api/auth/resend-verification' ||
+    path.startsWith('/api/auth/passkeys/login-')
   ) {
     return next();
   }
@@ -48,8 +57,14 @@ const verifyCsrfToken = (req, res, next) => {
     return next();
   }
 
+  const isBearerAuth = req.headers.authorization && req.headers.authorization.startsWith('Bearer ');
   const headerToken = req.headers['x-csrf-token'] || req.headers['csrf-token'];
   const cookieToken = req.cookies?.[CSRF_COOKIE_NAME];
+
+  // Pure API clients sending explicit Bearer JWT (browsers cannot forge cross-origin Authorization headers)
+  if (isBearerAuth && !cookieToken) {
+    return next();
+  }
 
   if (!headerToken || !cookieToken) {
     return res.status(403).json({

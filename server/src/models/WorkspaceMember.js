@@ -14,14 +14,16 @@ const workspaceMemberSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['admin', 'member'],
+      enum: ['owner', 'admin', 'moderator', 'member', 'guest'],
       default: 'member',
     },
+    permissions: [{
+      type: String,
+    }],
     joinedAt: {
       type: Date,
       default: Date.now,
     },
-    // future: permissions array (strings) -  added later
   },
   { timestamps: true }
 );

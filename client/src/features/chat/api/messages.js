@@ -1,9 +1,13 @@
 import apiClient from '@/services/axios';
 
-// Get messages for a conversation (with pagination)
-export const getMessages = async (conversationId, page = 1, limit = 20) => {
+// Get messages for a conversation (with cursor or offset pagination)
+export const getMessages = async (conversationId, pageOrOptions = 1, limit = 20) => {
+  const params = typeof pageOrOptions === 'object'
+    ? pageOrOptions
+    : { page: pageOrOptions, limit };
+
   const { data } = await apiClient.get(`/messages/${conversationId}`, {
-    params: { page, limit },
+    params,
   });
   return data;
 };

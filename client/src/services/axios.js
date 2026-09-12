@@ -7,23 +7,35 @@ const apiClient = axios.create({
   withCredentials: true,
 });
 
+let cachedCsrfToken = null;
 let csrfTokenPromise = null;
 
 /**
- * Retrieves the current CSRF token from cookies or fetches from backend bootstrap route.
+ * Retrieves the current CSRF token from in-memory cache, cookies, or backend endpoint.
  */
 export const getCsrfToken = async () => {
+  if (cachedCsrfToken) {
+    return cachedCsrfToken;
+  }
+
   if (typeof document !== 'undefined') {
     const match = document.cookie.match(/(?:^|;\s*)csrfToken=([^;]+)/);
     if (match && match[1]) {
-      return decodeURIComponent(match[1]);
+      cachedCsrfToken = decodeURIComponent(match[1]);
+      return cachedCsrfToken;
     }
   }
 
   if (!csrfTokenPromise) {
     csrfTokenPromise = axios
       .get(`${API_BASE_URL}/csrf-token`, { withCredentials: true })
-      .then((res) => res.data?.csrfToken || null)
+      .then((res) => {
+        const token = res.data?.csrfToken || res.headers?.['x-csrf-token'] || null;
+        if (token) {
+          cachedCsrfToken = token;
+        }
+        return token;
+      })
       .catch(() => null)
       .finally(() => {
         csrfTokenPromise = null;
@@ -33,7 +45,12 @@ export const getCsrfToken = async () => {
   return csrfTokenPromise;
 };
 
-// Request interceptor – reads token from localStorage and attaches CSRF token on mutations
+// Auto pre-fetch CSRF token on initialization
+if (typeof window !== 'undefined') {
+  getCsrfToken().catch(() => {});
+}
+
+// Request interceptor – attaches Bearer token and CSRF token on mutations
 apiClient.interceptors.request.use(async (config) => {
   const token = getToken();
   if (token) {
@@ -42,9 +59,8 @@ apiClient.interceptors.request.use(async (config) => {
 
   const method = (config.method || 'get').toLowerCase();
   if (!['get', 'head', 'options'].includes(method)) {
-    // Look up cookie synchronously first
-    let csrf = null;
-    if (typeof document !== 'undefined') {
+    let csrf = cachedCsrfToken;
+    if (!csrf && typeof document !== 'undefined') {
       const match = document.cookie.match(/(?:^|;\s*)csrfToken=([^;]+)/);
       if (match && match[1]) csrf = decodeURIComponent(match[1]);
     }
@@ -54,6 +70,7 @@ apiClient.interceptors.request.use(async (config) => {
     }
 
     if (csrf) {
+      cachedCsrfToken = csrf;
       config.headers['X-CSRF-Token'] = csrf;
     }
   }
@@ -75,9 +92,16 @@ const processQueue = (error, token = null) => {
   failedQueue = [];
 };
 
-// Response interceptor – auto‑refresh access token and handle CSRF invalidation
+// Response interceptor – auto‑refresh access token, update CSRF token cache, and handle CSRF invalidation
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Keep cached CSRF token fresh if returned in response headers
+    const returnedCsrf = response.headers?.['x-csrf-token'];
+    if (returnedCsrf) {
+      cachedCsrfToken = returnedCsrf;
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     if (!originalRequest) return Promise.reject(error);
@@ -89,12 +113,11 @@ apiClient.interceptors.response.use(
       !originalRequest._csrfRetry
     ) {
       originalRequest._csrfRetry = true;
-      const freshCsrf = await axios
-        .get(`${API_BASE_URL}/csrf-token`, { withCredentials: true })
-        .then((res) => res.data?.csrfToken)
-        .catch(() => null);
+      cachedCsrfToken = null; // Clear stale token
+      const freshCsrf = await getCsrfToken();
 
       if (freshCsrf) {
+        cachedCsrfToken = freshCsrf;
         originalRequest.headers['X-CSRF-Token'] = freshCsrf;
         return apiClient(originalRequest);
       }

@@ -5,7 +5,7 @@ const redisUrl = process.env.REDIS_URL || `redis://${process.env.REDIS_PASSWORD 
 
 let redis;
 
-if (process.env.DISABLE_REDIS === 'true') {
+if (process.env.DISABLE_REDIS === 'true' || process.env.NODE_ENV === 'test') {
   const dummyFn = async () => null;
   redis = new Proxy({}, {
     get: function(target, prop) {
@@ -18,6 +18,10 @@ if (process.env.DISABLE_REDIS === 'true') {
       if (prop === 'hgetall') return async () => ({});
       if (prop === 'lrange') return async () => [];
       if (prop === 'lpop') return async () => [];
+      if (prop === 'del') return async () => 1;
+      if (prop === 'get') return async () => null;
+      if (prop === 'set') return async () => 'OK';
+      if (prop === 'ping') return async () => 'PONG';
       if (prop === 'on' || prop === 'defineCommand') return () => {};
       return dummyFn;
     }

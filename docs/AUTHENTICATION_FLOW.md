@@ -1,90 +1,168 @@
-# Authentication & Security Architecture Specification
+# 🔐 Authentication & Authorization Architecture Specification (Phase 3)
 
-This document details the complete end-to-end authentication, session management, WebAuthn passkey protocol, and zero-trust security architecture implemented across **Private Pulse Platform**.
+This document specifies the security protocols, session lifecycles, Role-Based Access Control (RBAC) hierarchy, and multi-tenant isolation guarantees implemented across **Pulse Platform**.
 
 ---
 
-## 1. Authentication System Architecture
+## 🏗️ Authentication Pipeline Overview
 
 ```mermaid
 flowchart TD
-    subgraph Client ["Client (React + WebAuthn API)"]
-        UserCredentials["Email + Password / Passkey"]
-        DeviceFingerprint["Device Fingerprint & IP Headers"]
-        LocalTokenStore["In-Memory Access Token + HttpOnly Cookies"]
+    subgraph Client ["Client (React SPA)"]
+        Credentials["User Credentials / Passkey"]
+        SessionStore["In-Memory Access Token + HttpOnly Refresh Cookie"]
     end
 
-    subgraph AuthPipeline ["API Gateway & Auth Controllers"]
-        RateLimiter["IP Rate Limiting & Account Lock Guard"]
-        PasswordService["Argon2id + Lazy Bcrypt Migration Engine"]
-        TokenService["JWT Rotation & Token Family Lineage Engine"]
-        PasskeyEngine["SimpleWebAuthn FIDO2 / Passkey Verifier"]
+    subgraph AuthLayer ["Authentication Layer"]
+        RateLimit["Rate Limiter & Account Lock"]
+        HashVerifier["Argon2id + Bcrypt Migration"]
+        TwoFactor["TOTP 2FA Verification"]
+        TokenRotator["JWT Rotation & Family Lineage"]
     end
 
-    subgraph Persistence ["Data & Security Layer"]
-        MongoDB[("MongoDB User & Security Documents")]
-        RedisFamily[("Redis Active Token Families & Blocklist")]
+    subgraph RBACLayer ["Authorization & Tenant Isolation"]
+        TenantExtractor["Workspace Context Extractor (Header/Param)"]
+        MemberResolver["Workspace Member & Role Resolver"]
+        PermissionChecker["RBAC & Granular Permission Validator"]
     end
 
-    UserCredentials -->|"POST /api/auth/login"| RateLimiter
-    RateLimiter --> PasswordService
-    PasswordService -->|"Verify Hash"| MongoDB
-    PasswordService -->|"Issue Tokens"| TokenService
-    TokenService -->|"Store Token Family"| RedisFamily
-    TokenService -->|"Access Token (15m) + HttpOnly Refresh (7d)"| LocalTokenStore
-    UserCredentials -->|"FIDO2 Passkey Challenge"| PasskeyEngine
-    PasskeyEngine -->|"Verify Challenge & Signature"| MongoDB
+    Credentials --> RateLimit --> HashVerifier --> TwoFactor --> TokenRotator
+    TokenRotator --> SessionStore
+    SessionStore -->|"Authenticated API Request"| TenantExtractor
+    TenantExtractor --> MemberResolver --> PermissionChecker -->|"Authorized"| TargetResource[("Target Resource")]
 ```
 
 ---
 
-## 2. Core Authentication Workflows
+## 📝 Step 3.1 — Registration Protocol
 
-### 2.1. User Registration & Password Security
-1. **Input Sanitization & Schema Validation**: Validates display name, email structure, and strong password constraints (minimum 8 characters, upper/lower/numbers/symbols).
-2. **HIBP Pwned Passwords Verification**: Checks SHA-1 prefix against the *Have I Been Pwned* range API to block known compromised passwords.
-3. **Argon2id Password Hashing**: Hashes passwords using `argon2id` (RFC 9106 recommended parameters: 19MB memory cost, 2 iterations, 1 parallelism).
-4. **Email Verification Dispatch**: Creates a cryptographically random 6-hour token and sends a formatted HTML verification email via Nodemailer on Port `587` STARTTLS.
-
-### 2.2. Login & Transparent Password Migration (Bcrypt $\rightarrow$ Argon2id)
-1. **Account Lockout Protection (`middleware/accountLock.js`)**: Tracks failed login attempts in Redis (`login:attempts:${email}`). After 5 consecutive failures, the account is temporarily locked for 15 minutes (`429 Too Many Requests`).
-2. **Dual-Algorithm Password Verification (`password.service.js`)**:
-   - If hash starts with `$argon2id$`: Verified with native Argon2id module.
-   - If hash starts with `$2a$` / `$2b$` (legacy bcrypt): Verified with bcryptjs.
-3. **Transparent Lazy Migration**: Upon successful verification of a legacy bcrypt hash, the service automatically re-hashes the plain password using Argon2id and updates the user's MongoDB record asynchronously.
-4. **Two-Factor Authentication (2FA TOTP)**: If 2FA is enabled, returns `{ requires2FA: true, tempToken }`. The user must submit a 6-digit TOTP code via `/api/auth/verify-2fa-login` before tokens are issued.
-
-### 2.3. Refresh Token Family Rotation & Reuse Detection
-1. **Access Tokens**: Short-lived JWTs (15 minutes) signed with `JWT_ACCESS_SECRET`.
-2. **Refresh Tokens**: Long-lived JWTs (7 days) signed with `JWT_REFRESH_SECRET` and stored in `HttpOnly`, `SameSite=None`, `Secure` cookies.
-3. **Family Lineage Tracking in Redis**:
-   - Every refresh operation issues a new token pair and invalidates the old refresh token.
-   - **Reuse Anomaly Detection**: If an old or already-used refresh token is presented, the system flags token theft, revokes the **entire token family**, and terminates all sessions associated with that user.
-
-### 2.4. FIDO2 / WebAuthn Biometric Passkeys
-1. **Passkey Registration (`@simplewebauthn/server`)**:
-   - Client calls `GET /api/auth/passkeys/register-options`.
-   - Server creates a cryptographic challenge stored temporarily in Redis.
-   - Browser prompts Touch ID / Face ID / Windows Hello / YubiKey.
-   - Client returns signed attestation to `/api/auth/passkeys/register-verify` to register the public key in MongoDB.
-2. **Passwordless Login**:
-   - User enters email or selects passkey login.
-   - Server returns an authentication challenge.
-   - Client cryptographically signs the challenge with the device hardware key.
-   - Server verifies signature (`/api/auth/passkeys/login-verify`) and issues session tokens without requiring passwords.
+1. **Request Intake**: `POST /api/auth/register` with `email`, `password`, `displayName`.
+2. **Schema & Strength Validation**:
+   - Email format & normalization (lowercase, trimmed).
+   - Password strength validation (min 8 chars, mixed case, numbers, symbols).
+   - **HaveIBeenPwned API check**: Blocks passwords found in public breach databases.
+3. **Password Hashing**: Uses `argon2id` (or configurable bcrypt with salt factor 10).
+4. **User Document Creation**: Initialized with `isEmailVerified: false`.
+5. **Email Verification Dispatch**: 6-hour expiring cryptographic token dispatched via Nodemailer.
+6. **Audit Trail**: Generates `REGISTER_SUCCESS` or `REGISTER_FAILED` audit log.
 
 ---
 
-## 3. Session & Security Endpoint Reference
+## 🔑 Step 3.2 — Login Protocol & 2FA
 
-| Endpoint | Method | Security Mechanisms |
+1. **Brute Force Defense (`accountLock.js`)**: Tracks consecutive failed login attempts in Redis (`login:attempts:${email}`). 5 failures trigger a 15-minute temporary lockout (`429 Too Many Requests`).
+2. **Credential Verification**:
+   - Compares plaintext password against Argon2id / Bcrypt hash.
+   - **Transparent Lazy Migration**: Automatically migrates legacy bcrypt hashes to Argon2id upon valid login.
+3. **Email Verification Enforcement**: Returns `403 EMAIL_NOT_VERIFIED` if unverified.
+4. **Two-Factor Authentication (TOTP)**:
+   - If enabled: Returns `{ requires2FA: true, tempToken }` (5-minute expiring challenge).
+   - Verified via `POST /api/auth/verify-2fa-login` with 6-digit TOTP or 8-digit emergency backup code.
+5. **Token Issuance**: Issues short-lived Access Token and sets long-lived Refresh Token in `HttpOnly`, `SameSite=None`, `Secure` cookie.
+
+---
+
+## 🔄 Step 3.3 — Password Recovery Protocol
+
+1. **Forgot Password (`POST /api/auth/forgot-password`)**:
+   - Accepts email.
+   - Generates 1-hour expiring SHA-256 password reset token.
+   - Sends password reset URL via email. Always returns a generic success message to prevent user enumeration attacks.
+2. **Reset Password (`POST /api/auth/reset-password/:token`)**:
+   - Validates token and expiration date.
+   - Updates password hash.
+   - **Invalidates all existing sessions**: Clears active token families in Redis, forcing re-authentication across all user devices.
+
+---
+
+## ⏳ Step 3.4 — Session Management & Token Rotation
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        SESSION LIFECYCLE                               │
+├──────────────────────┬─────────────────────────────────────────────────┤
+│ Access Token         │ 15 minutes TTL, stored in memory               │
+│ Refresh Token        │ 7 days TTL, HttpOnly Cookie                    │
+│ Token Family Lineage │ Redis Key: `refresh:{familyId}`                 │
+│ Reuse Anomaly Check  │ Immediate revocation of entire token family     │
+│ Sign Out Single      │ Clears current cookie & Redis family token      │
+│ Sign Out Everywhere  │ Purges all Redis families for user ID           │
+└──────────────────────┴─────────────────────────────────────────────────┘
+```
+
+---
+
+## 🛡️ Step 3.5 — Role-Based Access Control (RBAC)
+
+Authorization resolves hierarchically: **User $\rightarrow$ Workspace Membership $\rightarrow$ Role $\rightarrow$ Permissions**.
+
+### 👑 Role Hierarchy Table
+
+| Role | Hierarchy Level | Key Responsibilities |
 | :--- | :---: | :--- |
-| `/api/auth/register` | `POST` | HIBP Check, Argon2id Hash, Rate Limited |
-| `/api/auth/login` | `POST` | Brute-force Lockout (5 attempts/15m), Anomaly Detection |
-| `/api/auth/refresh-token` | `POST` | Token Family Rotation, Instant Reuse Revocation |
-| `/api/auth/logout` | `POST` | Token Family Deletion, Cookie Erasure |
-| `/api/auth/signout-everywhere` | `POST` | Complete Redis User Session Family Purge |
-| `/api/auth/2fa/setup` | `POST` | Speakeasy TOTP Key Generation, QR Code Generation |
-| `/api/auth/2fa/verify` | `POST` | 6-digit TOTP Verification, Emergency Backup Codes (8 digits) |
-| `/api/auth/passkeys/register-options`| `GET` | WebAuthn FIDO2 Challenge Generation |
-| `/api/auth/passkeys/login-verify` | `POST` | WebAuthn Cryptographic Signature Verification |
+| **`owner`** | Level 5 | Workspace creator, billing, ownership transfer, all permissions (`*`) |
+| **`admin`** | Level 4 | Manages members, roles, channels, integrations, knowledge bases |
+| **`moderator`** | Level 3 | Manages rooms, moderates messages, deletes flagged content, manages calls |
+| **`member`** | Level 2 | Reads/sends messages, creates rooms, uploads files, initiates calls |
+| **`guest`** | Level 1 | Read-only or single-channel restricted access |
+
+### 📋 Granular Permission Matrix
+
+```javascript
+const DEFAULT_ROLE_PERMISSIONS = {
+  owner: ['*'],
+  admin: [
+    'workspace.read', 'workspace.update',
+    'member.invite', 'member.remove', 'member.role.update',
+    'room.create', 'room.update', 'room.delete',
+    'message.create', 'message.update', 'message.delete',
+    'file.upload', 'file.delete',
+    'call.start', 'call.manage',
+    'integration.manage', 'knowledge.manage'
+  ],
+  moderator: [
+    'workspace.read',
+    'member.invite',
+    'room.create', 'room.update',
+    'message.create', 'message.update', 'message.delete',
+    'file.upload', 'file.delete',
+    'call.start', 'call.manage',
+    'knowledge.manage'
+  ],
+  member: [
+    'workspace.read',
+    'member.invite',
+    'room.create',
+    'message.create', 'message.update',
+    'file.upload',
+    'call.start'
+  ],
+  guest: [
+    'workspace.read',
+    'message.create',
+    'file.upload'
+  ]
+};
+```
+
+---
+
+## 🏢 Step 3.6 — Strict Tenant Isolation
+
+Tenant isolation guarantees that data from one workspace can never leak into another.
+
+### Isolation Rules:
+1. **Explicit Scoping**: All workspace-level database queries must explicitly include `workspaceId`.
+2. **Never Trust Client Workspace Claims**: Client-provided workspace parameters (`req.headers['x-workspace-id']`, `req.params.workspaceId`) are never trusted directly.
+3. **Mandatory Resolution Pipeline**:
+```
+Authenticated User (JWT)
+       ↓
+Lookup WorkspaceMember { workspace: workspaceId, user: req.user._id }
+       ↓
+Set req.membership & req.workspace
+       ↓
+Evaluate requirePermission('resource.action')
+       ↓
+Execute Controller Query scoped to req.workspace._id
+```

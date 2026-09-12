@@ -1,180 +1,208 @@
-# Private Pulse Platform — Database Design & Data Modeling
+# 🗄️ Database Architecture & Data Modeling Specification (Phase 2)
 
-This document outlines the data architecture, entity relationships, indexing strategies, and caching models implemented in **Private Pulse Platform**.
+This document provides the exhaustive specification of the **MongoDB Schema Architecture** designed for high throughput, sub-millisecond querying, and seamless long-term coexistence / migration to relational stores (PostgreSQL) in V2.
 
 ---
 
-## 1. High-Level Entity-Relationship Concept (ERD)
+## 🏛️ Entity Relationship Diagram (ERD)
 
 ```mermaid
 erDiagram
-    USER ||--o{ MESSAGE : sends
+    USER ||--o{ WORKSPACE_MEMBER : has
     USER ||--o{ CONVERSATION : participates
-    USER ||--o{ WORKSPACE : belongs_to
-    CONVERSATION ||--|{ MESSAGE : contains
-    MESSAGE ||--o{ THREAD_REPLY : has
-    MESSAGE ||--o{ ATTACHMENT : includes
-    WORKSPACE ||--o{ CONVERSATION : scopes
-    WORKSPACE ||--o{ WORKSPACE_INTEGRATION : connects
+    USER ||--o{ MESSAGE : authors
+    USER ||--o{ FRIEND : connects
     USER ||--o{ USER_INTEGRATION_CREDENTIAL : owns
+    USER ||--o{ AUDIT_LOG : generates
+
+    WORKSPACE ||--|{ WORKSPACE_MEMBER : contains
+    WORKSPACE ||--o{ WORKSPACE_INVITE : issues
+    WORKSPACE ||--o{ ROOM : houses
+    WORKSPACE ||--o{ WORKSPACE_INTEGRATION : installs
+    WORKSPACE ||--o{ KNOWLEDGE_ARTICLE : indexes
+
+    ROOM ||--o{ MESSAGE : contains
+    CONVERSATION ||--o{ MESSAGE : contains
+    MESSAGE ||--o{ THREAD_PARTICIPANT : subscribes
+    MESSAGE ||--o{ POLL : contains
+    MESSAGE ||--o| MESSAGE_SUMMARY : summarized_by
+
     WORKSPACE_INTEGRATION ||--o{ INTEGRATION_EVENT : ingests
-    WORKSPACE_INTEGRATION ||--o{ INTEGRATION_ROUTING_RULE : configures
-    INTEGRATION_EVENT ||--o| MESSAGE : renders_as
-
-    USER {
-        string _id PK
-        string email UK
-        string username
-        string passwordHash
-        string passwordHashAlgo "bcrypt | argon2id"
-        string avatarUrl
-        string status
-        date lastSeen
-    }
-
-    CONVERSATION {
-        string _id PK
-        string type "direct | group | workspace"
-        string workspaceId FK
-        array participants FK
-        date updatedAt
-    }
-
-    MESSAGE {
-        string _id PK
-        string conversationId FK
-        string senderId FK
-        string senderType "USER | INTEGRATION | SYSTEM"
-        string encryptedContent
-        object integrationMeta
-        string integrationEventId FK
-        array attachments
-        boolean isThreadParent
-        date createdAt
-    }
-
-    THREAD_REPLY {
-        string _id PK
-        string parentMessageId FK
-        string senderId FK
-        string encryptedContent
-        date createdAt
-    }
-
-    WORKSPACE_INTEGRATION {
-        string _id PK
-        string workspaceId FK
-        string integrationKey FK
-        string status "ACTIVE | INACTIVE | PAUSED | ERROR"
-        object config
-        date createdAt
-    }
-
-    USER_INTEGRATION_CREDENTIAL {
-        string _id PK
-        string userId FK
-        string provider
-        string credentialType "OAUTH2_TOKEN | API_KEY | WEBHOOK_SECRET"
-        string encryptedData "AES-256-GCM cipher"
-        string iv
-        string tag
-        date createdAt
-    }
-
-    INTEGRATION_EVENT {
-        string _id PK
-        string workspaceIntegrationId FK
-        string idempotencyKey UK
-        string eventType
-        string provider
-        object payload
-        string status "PENDING | PROCESSED | FAILED"
-        date createdAt
-    }
-
-    INTEGRATION_ROUTING_RULE {
-        string _id PK
-        string workspaceId FK
-        string repository
-        string eventType
-        string targetChannelId FK
-        boolean enabled
-        date createdAt
-    }
+    WORKSPACE_INTEGRATION ||--o{ INTEGRATION_ROUTING_RULE : routes
+    INTEGRATION_CATALOG ||--o{ WORKSPACE_INTEGRATION : templates
 ```
 
 ---
 
-## 2. Key Collection Schema Patterns
+## 📋 Step 2.1 — User Model (`User.js`)
 
-### `users` Collection
-- `email` (indexed, unique): Account authentication identifier.
-- `username` (indexed): Display handle.
-- `passwordHashAlgo`: `'bcrypt'` or `'argon2id'` for lazy hashing migration.
-- `status`: Online presence state (`'online'`, `'away'`, `'offline'`).
+The `User` schema is segmented into 7 distinct conceptual modules:
 
-### `messages` Collection
-- **Compound Index**: `{ conversationId: 1, createdAt: -1 }` (Optimized for instant reverse-chronological message paging).
-- `senderType`: `'USER'`, `'INTEGRATION'`, or `'SYSTEM'`.
-- `integrationMeta`: Stores normalized title, summary, actionUrl, repository, author metadata for GitHub / webhook cards.
-- `integrationEvent`: Reference to `IntegrationEvent` document.
+```javascript
+{
+  // 1. Identity
+  email: { type: String, required: true, unique: true, lowercase: true, index: true },
+  username: { type: String, sparse: true, index: true },
+  displayName: { type: String, required: true, trim: true },
 
-### `workspace_integrations` Collection
-- **Index**: `{ workspaceId: 1, integrationKey: 1 }` (Unique compound per workspace).
-- Encapsulates workspace integration state, enabled status, and provider configuration.
+  // 2. Authentication
+  password: { type: String, select: false },
+  passwordHashAlgo: { type: String, enum: ['argon2id', 'bcrypt'], default: 'argon2id' },
+  isEmailVerified: { type: Boolean, default: false },
+  emailVerificationToken: { type: String, select: false },
+  emailVerificationExpires: { type: Date, select: false },
+  resetPasswordToken: { type: String, select: false },
+  resetPasswordExpires: { type: Date, select: false },
 
-### `user_integration_credentials` Collection
-- **Index**: `{ userId: 1, provider: 1 }`
-- `encryptedData`, `iv`, `tag`: AES-256-GCM cipher data protecting access tokens, OAuth tokens, and secrets.
+  // 3. Profile
+  avatar: { type: String, default: null },
+  bio: { type: String, maxlength: 250 },
+  customStatus: {
+    text: { type: String, maxlength: 100 },
+    emoji: { type: String },
+    expiresAt: { type: Date }
+  },
 
-### `integration_events` Collection
-- **Unique Index**: `{ idempotencyKey: 1 }` (Guarantees zero duplicate event ingestions).
-- **Compound Index**: `{ workspaceIntegrationId: 1, createdAt: -1 }`
+  // 4. Status
+  status: { type: String, enum: ['online', 'offline', 'away', 'dnd'], default: 'offline' },
+  lastSeen: { type: Date, default: Date.now },
 
-### `integration_routing_rules` Collection
-- **Compound Index**: `{ workspaceId: 1, repository: 1, eventType: 1 }`
+  // 5. Preferences
+  preferences: {
+    theme: { type: String, enum: ['light', 'dark', 'system'], default: 'dark' },
+    notificationsEnabled: { type: Boolean, default: true },
+    soundEnabled: { type: Boolean, default: true }
+  },
+
+  // 6. Security Metadata
+  twoFactorEnabled: { type: Boolean, default: false },
+  twoFactorSecret: { type: String, select: false },
+  twoFactorBackupCodes: [{ type: String, select: false }],
+  passkeyCredentials: [{
+    id: String,
+    publicKey: String,
+    counter: Number,
+    transports: [String]
+  }],
+  refreshTokens: [{ type: String, select: false }],
+
+  // 7. Timestamps
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+}
+```
 
 ---
 
-## 3. Caching & Memory Layer (Redis Topology)
+## 🏢 Step 2.2 — Workspace Model & Memberships
+
+### 1. `Workspace.js`
+- `name`: Workspace display name.
+- `slug`: Unique URL identifier.
+- `owner`: Reference `ObjectId -> User`.
+- `settings`: Notification defaults, retention rules, allowed auth domains.
+
+### 2. `WorkspaceMember.js`
+- `workspace`: Reference `ObjectId -> Workspace` (Compound Indexed).
+- `user`: Reference `ObjectId -> User` (Compound Indexed).
+- `role`: **`owner` | `admin` | `moderator` | `member` | `guest`**.
+- `permissions`: Custom granular permission override array (`['room.create', 'integration.manage']`).
+- `joinedAt`: Date joined.
+
+### 3. `WorkspaceInvite.js`
+- `workspace`: Reference `ObjectId -> Workspace`.
+- `email`: Target invitee email (optional for public links).
+- `token`: Cryptographic unique invite hash.
+- `role`: Role assigned upon joining (default: `'member'`).
+- `expiresAt`: Expiration timestamp.
+- `maxUses` / `usesCount`: Usage quota limits.
+
+---
+
+## 💬 Step 2.3 — Conversation Architecture
+
+The chat domain strictly differentiates 4 conversation typologies:
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    Upstash Redis Cluster                    │
-├──────────────────────────────┬──────────────────────────────┤
-│      Presence Caching        │      BullMQ Worker Queues    │
-│                              │                              │
-│  Key: user:presence:{id}     │  Queue: integration:ingest   │
-│  TTL: 60s (heartbeat check)  │  Queue: integration:process  │
-├──────────────────────────────┼──────────────────────────────┤
-│      Session & Lineage       │      Socket.IO Adapter       │
-│                              │                              │
-│  Key: refresh:{familyId}     │  Pub/Sub Channel: socket.io  │
-│  Key: sessions:{userId}      │  Cross-node event sync       │
-└──────────────────────────────┴──────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────┐
+│                        CONVERSATION TYPES                              │
+├───────────────────┬────────────────────────────────────────────────────┤
+│ 1. DM             │ 1-on-1 direct message between two users            │
+│ 2. GROUP_DM       │ Ad-hoc multi-user private direct conversation      │
+│ 3. CHANNEL (ROOM) │ Workspace-scoped persistent text/voice/video room  │
+│ 4. THREAD         │ Scoped reply stream anchored to a parent message   │
+└───────────────────┴────────────────────────────────────────────────────┘
 ```
 
-1. **User Online Status Cache**:
-   - `HSET user:presence:<userId> status "online" timestamp <epoch>`
-   - Prevents database read saturation when 100s of users view active member lists.
-
-2. **Refresh Token Lineage**:
-   - `refresh:<familyId>` tracks token lineage family validity. Reuse detection purges entire family instantly.
-
-3. **BullMQ Integration Processing**:
-   - Manages asynchronous webhook job queues (`integration:ingest`, `integration:process`, `integration:deliver`, `integration:retry`).
+### Models:
+1. **`Conversation.js`**:
+   - `type`: `'direct'` | `'group'`.
+   - `participants`: `[ObjectId -> User]`.
+   - `lastMessage`: Reference `ObjectId -> Message`.
+   - `updatedAt`: Compound indexed for active chat sorting.
+2. **`Room.js`**:
+   - `workspace`: Reference `ObjectId -> Workspace`.
+   - `name`: Channel slug (e.g. `'general'`, `'engineering'`).
+   - `type`: `'text'` | `'audio'` | `'video'`.
+   - `isPrivate`: Access control flag.
+   - `members`: Allowed member ID array for private rooms.
+3. **`Message.js`**:
+   - `conversationId`: Reference `ObjectId -> Conversation` (Optional).
+   - `roomId`: Reference `ObjectId -> Room` (Optional).
+   - `sender`: Reference `ObjectId -> User`.
+   - `senderType`: `'USER'` | `'INTEGRATION'` | `'SYSTEM'`.
+   - `content` / `encryptedContent`: Text payload.
+   - `attachments`: Array of file metadata objects.
+   - `reactions`: Array of `{ emoji, users: [ObjectId -> User] }`.
+   - `threadParent`: Reference `ObjectId -> Message` (Null for top-level messages).
+   - `replyCount`: Counter cache of thread replies.
+   - `isPinned`: Boolean flag.
+   - `isEdited`: Boolean flag + `editedAt`.
+   - `isDeleted`: Soft deletion flag.
+4. **`ThreadParticipant.js`**:
+   - `parentMessage`: Reference `ObjectId -> Message`.
+   - `user`: Reference `ObjectId -> User`.
+   - `lastReadAt`: Unread thread counter tracker.
+5. **`MessageSummary.js`**:
+   - `targetId`: Reference to `Message` (Thread) or `Room` (Channel slice).
+   - `summary`: AI-generated concise overview.
+   - `actionItems`: Extracted action bullets.
 
 ---
 
-## 4. Database Performance & Indexing Strategy
+## 🛠️ Step 2.4 — Supporting Models
 
-- **`messages`**: `{ conversationId: 1, createdAt: -1 }`, `{ senderType: 1 }`
-- **`conversations`**: `{ participants: 1, updatedAt: -1 }`
-- **`users`**: `{ email: 1 }` (Unique), `{ username: 1 }`
-- **`integration_events`**: `{ idempotencyKey: 1 }` (Unique), `{ workspaceIntegrationId: 1, createdAt: -1 }`
-- **`integration_routing_rules`**: `{ workspaceId: 1, repository: 1, eventType: 1 }`
-- **`user_integration_credentials`**: `{ userId: 1, provider: 1 }`
+- **`Reaction`**: Embedded sub-document within `Message` for low overhead and atomic `$addToSet` / `$pull` operations.
+- **`Poll.js`**: `question`, `options: [{ text, votes: [UserId] }]`, `isMultiSelect`, `isClosed`, `expiresAt`.
+- **`ScheduledMessage.js`**: `workspaceId`, `targetType` (`'room'` | `'conversation'`), `targetId`, `sender`, `content`, `scheduledFor`, `status` (`'pending'` | `'sent'` | `'cancelled'`).
+- **`File.js`**: `filename`, `mimeType`, `sizeBytes`, `url`, `storageProvider` (`'local'` | `'cloudinary'` | `'s3'`), `uploadedBy`.
+- **`Notification.js`**: `recipient`, `sender`, `type` (`'mention'`, `'reaction'`, `'invite'`, `'call'`), `resourceId`, `isRead`.
+- **`Friend.js`**: `requester`, `recipient`, `status` (`'pending'` | `'accepted'` | `'blocked'`).
 
 ---
 
-*Architected and maintained by Himanshu (`https://github.com/Himanshu0523`).*
+## 🛡️ Step 2.5 — Security & Compliance Models
+
+- **`AuditLog.js`**: Records immutable security events (`userId`, `action`, `ipAddress`, `userAgent`, `metadata`, `success`, `timestamp`).
+- **`ComplianceLog.js`**: Tracks GDPR deletion receipts, data export archives, and retention policy executions.
+
+---
+
+## 🔌 Step 2.6 — Integrations Models
+
+- **`IntegrationCatalog.js`**: Available connector specifications (`id`, `name`, `category`, `authType`, `eventTypes`).
+- **`WorkspaceIntegration.js`**: Workspace instance configuration (`workspaceId`, `integrationKey`, `status`, `config`).
+- **`IntegrationEvent.js`**: Ingested webhook event payloads with **`idempotencyKey`** to prevent duplicate delivery.
+- **`IntegrationRoutingRule.js`**: Rules directing incoming webhook events to designated channels (`repository`, `eventType`, `targetChannelId`).
+- **`UserIntegrationCredential.js`**: AES-256-GCM encrypted OAuth tokens & API keys.
+- **`ChannelEmailAddress.js`**: Dedicated inbound email bridge addresses linked to rooms.
+
+---
+
+## 🧠 Step 2.7 — AI Models
+
+- **`KnowledgeArticle.js`**: Workspace knowledge documents with vector embedding pointers.
+- **`KnowledgeQuota.js`**: Per-workspace AI token consumption tracking.
+- **`SearchQuery.js`**: Semantic query history and latency metrics.
+- **`ActionItem.js`**: AI-extracted tasks (`task`, `assignee`, `sourceMessageId`, `status`).
+- **`Transcript.js`**: Real-time meeting audio speech-to-text streams.

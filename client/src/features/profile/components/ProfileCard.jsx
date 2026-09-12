@@ -1,13 +1,14 @@
+import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useSendFriendRequest } from '@/features/friends/hooks/useSendFriendRequest'
 import { useCreateConversation } from '@/features/chat/hooks/useCreateConversation'
-
-
+import CustomStatusModal from './CustomStatusModal'
 
 export default function ProfileCard({ user, isOwn = false }) {
   const navigate = useNavigate()
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false)
 
   const {
     mutate: sendFriendRequest,
@@ -62,19 +63,22 @@ export default function ProfileCard({ user, isOwn = false }) {
           </p>
 
           <div className="flex items-center justify-center gap-2 mt-2">
-
             <span
               className={`w-2 h-2 rounded-full ${statusColor[status]}`}
             />
-
-            <span className="capitalize">
+            <span className="capitalize text-sm font-medium text-slate-300">
               {status}
             </span>
-
           </div>
 
+          {user.customStatus && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-slate-800/80 border border-slate-700/60 text-xs text-slate-200">
+              <span>{user.customStatus}</span>
+            </div>
+          )}
+
           {user.bio && (
-            <p className="mt-3">
+            <p className="mt-3 text-sm text-slate-400">
               {user.bio}
             </p>
           )}
@@ -82,14 +86,15 @@ export default function ProfileCard({ user, isOwn = false }) {
         </div>
 
         {isOwn ? (
-          <div className="flex gap-3">
-
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <Button variant="outline" size="sm" onClick={() => setIsStatusModalOpen(true)}>
+              {user.customStatus ? 'Edit Status' : 'Set Status'}
+            </Button>
             <Link to="/profile/edit">
-              <Button>Edit Profile</Button>
+              <Button size="sm">Edit Profile</Button>
             </Link>
-
             <Link to="/settings">
-              <Button variant="outline">
+              <Button variant="outline" size="sm">
                 Settings
               </Button>
             </Link>
@@ -118,6 +123,13 @@ export default function ProfileCard({ user, isOwn = false }) {
           </div>
         )}
       </div>
+
+      {isOwn && (
+        <CustomStatusModal
+          isOpen={isStatusModalOpen}
+          onClose={() => setIsStatusModalOpen(false)}
+        />
+      )}
     </Card>
   )
 }

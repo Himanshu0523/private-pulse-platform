@@ -137,13 +137,13 @@ exports.sendMessage = async (req, res) => {
   }
 };
 
-// Get messages for a conversation (with pagination)
+// Get messages for a conversation (with cursor and offset pagination)
 exports.getMessages = async (req, res) => {
   try {
     const currentUserId = req.user._id;
     const { convId } = req.params;
-    const { page = 1, limit = 20 } = req.query;
-    const skip = (page - 1) * limit;
+    const { page, limit = 20, before, after } = req.query;
+    const cap = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 100);
 
     // SECURITY FIX: Verify user is actually in this conversation before returning messages
     const conv = await Conversation.findById(convId);
@@ -157,24 +157,59 @@ exports.getMessages = async (req, res) => {
       deletedFor: { $not: { $elemMatch: { user: currentUserId } } },
     };
 
-    const messages = await Message.find(query)
-      .sort({ createdAt: -1 }) // Get newest first to apply limit
-      .skip(skip)
-      .limit(Number(limit))
-      .populate('sender', 'displayName email avatar')
-      .populate('replyTo')
-      .lean();
+    // Cursor-based filter
+    if (before || after) {
+      query._id = {};
+      if (before) query._id.$lt = before;
+      if (after) query._id.$gt = after;
+    }
 
-    // BUG FIX: The total count must use the exact same query, otherwise pagination breaks!
-    const total = await Message.countDocuments(query);
+    let messages;
+    let hasMore = false;
+
+    if (before || after) {
+      // Fetch 1 extra to check hasMore
+      const raw = await Message.find(query)
+        .sort({ _id: before ? -1 : 1 })
+        .limit(cap + 1)
+        .populate('sender', 'displayName email avatar')
+        .populate('replyTo')
+        .lean();
+
+      hasMore = raw.length > cap;
+      if (hasMore) raw.pop();
+      messages = before ? raw.reverse() : raw;
+    } else {
+      // Fallback to offset pagination
+      const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+      const skip = (pageNum - 1) * cap;
+
+      messages = await Message.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(cap)
+        .populate('sender', 'displayName email avatar')
+        .populate('replyTo')
+        .lean();
+
+      messages = messages.reverse();
+    }
+
+    const total = await Message.countDocuments({
+      conversation: convId,
+      deletedFor: { $not: { $elemMatch: { user: currentUserId } } },
+    });
 
     res.status(200).json({
-      messages: messages.reverse(),  // Flip them back so oldest is first for the UI
+      messages,
       pagination: { 
-        page: Number(page), 
-        limit: Number(limit), 
-        totalPages: Math.ceil(total / Number(limit)), 
-        total 
+        page: parseInt(page, 10) || 1, 
+        limit: cap, 
+        totalPages: Math.ceil(total / cap), 
+        total,
+        hasMore,
+        nextCursor: messages.length > 0 ? messages[messages.length - 1]._id : null,
+        prevCursor: messages.length > 0 ? messages[0]._id : null,
       },
     });
   } catch (err) {

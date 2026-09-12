@@ -1,74 +1,18 @@
-// import {
-//   MicrophoneIcon,
-//   VideoCameraIcon,
-//   PhoneXMarkIcon,
-//   ChatBubbleLeftRightIcon,
-//   UserGroupIcon,
-//   FaceSmileIcon,
-//   Cog6ToothIcon,
-//   ArrowUpTrayIcon,
-//   PencilSquareIcon,
-// } from '@heroicons/react/24/outline';
-
-// export default function ControlBar({
-//   isMuted,
-//   toggleMute,
-//   isVideoOff,
-//   toggleVideo,
-//   onEndCall,
-//   onToggleChat,
-//   unreadChats,
-//   onToggleParticipants,
-//   onToggleReactions,
-//   onShareScreen,
-//   onWhiteboard,
-//   onMore,
-// }) {
-//   const btnClass = (active) =>
-//     `p-3 rounded-full ${active ? 'bg-red-500 text-white' : 'bg-gray-700 text-white hover:bg-gray-600'}`;
-
-//   return (
-//     <div className="absolute bottom-0 left-0 right-0 flex justify-center pb-4">
-//       <div className="flex items-center gap-3 bg-gray-900/80 backdrop-blur-sm px-4 py-2 rounded-full">
-//         <button onClick={toggleMute} className={btnClass(isMuted)} title="Toggle mute">
-//           <MicrophoneIcon className="h-6 w-6" />
-//         </button>
-//         <button onClick={toggleVideo} className={btnClass(isVideoOff)} title="Toggle video">
-//           <VideoCameraIcon className="h-6 w-6" />
-//         </button>
-//         <button onClick={onShareScreen} className="bg-gray-700 text-white p-3 rounded-full hover:bg-gray-600" title="Share screen">
-//           <ArrowUpTrayIcon className="h-6 w-6" />
-//         </button>
-//         <button onClick={onWhiteboard} className="bg-gray-700 text-white p-3 rounded-full hover:bg-gray-600" title="Whiteboard">
-//           <PencilSquareIcon className="h-6 w-6" />
-//         </button>
-//         <button onClick={onToggleChat} className="bg-gray-700 text-white p-3 rounded-full hover:bg-gray-600 relative" title="Chat">
-//           <ChatBubbleLeftRightIcon className="h-6 w-6" />
-//           {unreadChats > 0 && (
-//             <span className="absolute -top-1 -right-1 bg-red-500 text-xs rounded-full w-4 h-4 flex items-center justify-center">
-//               {unreadChats}
-//             </span>
-//           )}
-//         </button>
-//         <button onClick={onToggleParticipants} className="bg-gray-700 text-white p-3 rounded-full hover:bg-gray-600" title="Participants">
-//           <UserGroupIcon className="h-6 w-6" />
-//         </button>
-//         <button onClick={onToggleReactions} className="bg-gray-700 text-white p-3 rounded-full hover:bg-gray-600" title="Reactions">
-//           <FaceSmileIcon className="h-6 w-6" />
-//         </button>
-//         <button onClick={onMore} className="bg-gray-700 text-white p-3 rounded-full hover:bg-gray-600" title="More">
-//           <Cog6ToothIcon className="h-6 w-6" />
-//         </button>
-//         <button onClick={onEndCall} className="bg-red-600 text-white p-3 rounded-full hover:bg-red-700" title="Leave">
-//           <PhoneXMarkIcon className="h-6 w-6" />
-//         </button>
-//       </div>
-//     </div>
-//   );
-// }
-
-
-import { Mic, MicOff, Video, VideoOff, MessageSquare, Users, PhoneOff } from 'lucide-react';
+import {
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  MonitorUp,
+  PenTool,
+  MessageSquare,
+  Users,
+  FolderLock,
+  FileText,
+  Smile,
+  Disc,
+  PhoneOff,
+} from 'lucide-react';
 import { clsx } from 'clsx';
 
 export default function ControlBar({
@@ -77,65 +21,183 @@ export default function ControlBar({
   isVideoOff,
   toggleVideo,
   onEndCall,
+  unreadChats = 0,
+  chatOpen = false,
   onToggleChat,
+  participantsOpen = false,
   onToggleParticipants,
-  unreadChats
+  filesOpen = false,
+  onToggleFiles,
+  notesOpen = false,
+  onToggleNotes,
+  isSharingScreen = false,
+  onShareScreen,
+  isWhiteboardActive = false,
+  onWhiteboard,
+  isRecording = false,
+  onRecord,
+  onToggleReactions,
 }) {
-  
-  // Reusable button style using your semantic tokens
-  const btnBase = "relative flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full transition-all duration-200";
-  const btnDefault = "bg-surface2 text-text hover:bg-border";
-  const btnActive = "bg-red-500/15 text-red-500 hover:bg-red-500/25";
+  const btnBase =
+    'relative flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl transition-all duration-200 border';
+  const btnDefault =
+    'bg-slate-800/80 border-slate-700/60 text-slate-300 hover:text-white hover:bg-slate-700/80 hover:border-slate-600 hover:scale-105';
+  const btnActive =
+    'bg-rose-500/20 border-rose-500/40 text-rose-400 hover:bg-rose-500/30';
+  const btnHighlighted =
+    'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/30';
 
   return (
-    <div className="flex w-full items-center justify-center border-t border-border bg-surface p-4 sm:p-6">
-      <div className="flex items-center gap-3 sm:gap-4">
-        
+    <div className="flex w-full items-center justify-center border-t border-slate-800 bg-slate-900/95 backdrop-blur-xl p-3 sm:p-4 z-40">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
         {/* Audio Toggle */}
-        <button 
-          onClick={toggleMute} 
+        <button
+          onClick={toggleMute}
+          title={isMuted ? 'Unmute microphone' : 'Mute microphone'}
           className={clsx(btnBase, isMuted ? btnActive : btnDefault)}
         >
-          {isMuted ? <MicOff className="h-5 w-5 sm:h-6 sm:w-6" /> : <Mic className="h-5 w-5 sm:h-6 sm:w-6" />}
-        </button>
-
-        {/* Video Toggle */}
-        <button 
-          onClick={toggleVideo} 
-          className={clsx(btnBase, isVideoOff ? btnActive : btnDefault)}
-        >
-          {isVideoOff ? <VideoOff className="h-5 w-5 sm:h-6 sm:w-6" /> : <Video className="h-5 w-5 sm:h-6 sm:w-6" />}
-        </button>
-
-        {/* Participants */}
-        <button 
-          onClick={onToggleParticipants} 
-          className={clsx(btnBase, btnDefault)}
-        >
-          <Users className="h-5 w-5 sm:h-6 sm:w-6" />
-        </button>
-
-        {/* Chat */}
-        <button 
-          onClick={onToggleChat} 
-          className={clsx(btnBase, btnDefault)}
-        >
-          <MessageSquare className="h-5 w-5 sm:h-6 sm:w-6" />
-          {unreadChats > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white shadow-md">
-              {unreadChats > 9 ? '9+' : unreadChats}
-            </span>
+          {isMuted ? (
+            <MicOff className="h-5 w-5" />
+          ) : (
+            <Mic className="h-5 w-5" />
           )}
         </button>
 
-        {/* Leave Meeting (Always red) */}
-        <button 
-          onClick={onEndCall} 
-          className={clsx(btnBase, "ml-2 bg-red-500 text-white shadow-lg shadow-red-500/30 hover:bg-red-600 hover:scale-105")}
+        {/* Video Toggle */}
+        <button
+          onClick={toggleVideo}
+          title={isVideoOff ? 'Start camera' : 'Stop camera'}
+          className={clsx(btnBase, isVideoOff ? btnActive : btnDefault)}
         >
-          <PhoneOff className="h-5 w-5 sm:h-6 sm:w-6" />
+          {isVideoOff ? (
+            <VideoOff className="h-5 w-5" />
+          ) : (
+            <Video className="h-5 w-5" />
+          )}
         </button>
 
+        <div className="hidden sm:block h-6 w-px bg-slate-800 mx-0.5" />
+
+        {/* Screen Share */}
+        {onShareScreen && (
+          <button
+            onClick={onShareScreen}
+            title={isSharingScreen ? 'Stop screen share' : 'Share screen'}
+            className={clsx(
+              btnBase,
+              isSharingScreen ? btnHighlighted : btnDefault
+            )}
+          >
+            <MonitorUp className="h-5 w-5" />
+          </button>
+        )}
+
+        {/* Whiteboard */}
+        {onWhiteboard && (
+          <button
+            onClick={onWhiteboard}
+            title="Collaborative Whiteboard"
+            className={clsx(
+              btnBase,
+              isWhiteboardActive ? btnHighlighted : btnDefault
+            )}
+          >
+            <PenTool className="h-5 w-5" />
+          </button>
+        )}
+
+        {/* Chat */}
+        {onToggleChat && (
+          <button
+            onClick={onToggleChat}
+            title="In-meeting Chat"
+            className={clsx(btnBase, chatOpen ? btnHighlighted : btnDefault)}
+          >
+            <MessageSquare className="h-5 w-5" />
+            {unreadChats > 0 && !chatOpen && (
+              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500 text-[10px] font-bold text-white shadow-md animate-pulse">
+                {unreadChats > 9 ? '9+' : unreadChats}
+              </span>
+            )}
+          </button>
+        )}
+
+        {/* Participants */}
+        {onToggleParticipants && (
+          <button
+            onClick={onToggleParticipants}
+            title="Participants"
+            className={clsx(
+              btnBase,
+              participantsOpen ? btnHighlighted : btnDefault
+            )}
+          >
+            <Users className="h-5 w-5" />
+          </button>
+        )}
+
+        {/* Shared Files */}
+        {onToggleFiles && (
+          <button
+            onClick={onToggleFiles}
+            title="Meeting Files"
+            className={clsx(btnBase, filesOpen ? btnHighlighted : btnDefault)}
+          >
+            <FolderLock className="h-5 w-5" />
+          </button>
+        )}
+
+        {/* Meeting Notes */}
+        {onToggleNotes && (
+          <button
+            onClick={onToggleNotes}
+            title="Shared Meeting Notes"
+            className={clsx(btnBase, notesOpen ? btnHighlighted : btnDefault)}
+          >
+            <FileText className="h-5 w-5" />
+          </button>
+        )}
+
+        {/* Reactions Emoji Picker */}
+        {onToggleReactions && (
+          <button
+            onClick={onToggleReactions}
+            title="Reactions"
+            className={clsx(btnBase, btnDefault)}
+          >
+            <Smile className="h-5 w-5" />
+          </button>
+        )}
+
+        {/* Recording Toggle */}
+        {onRecord && (
+          <button
+            onClick={onRecord}
+            title={isRecording ? 'Recording active' : 'Record meeting'}
+            className={clsx(
+              btnBase,
+              isRecording
+                ? 'bg-rose-600 border-rose-500 text-white shadow-lg shadow-rose-600/40 animate-pulse'
+                : btnDefault
+            )}
+          >
+            <Disc className="h-5 w-5" />
+          </button>
+        )}
+
+        <div className="hidden sm:block h-6 w-px bg-slate-800 mx-0.5" />
+
+        {/* Leave / End Meeting */}
+        <button
+          onClick={onEndCall}
+          title="Leave Meeting"
+          className={clsx(
+            btnBase,
+            'bg-rose-600 hover:bg-rose-500 border-rose-500 text-white shadow-lg shadow-rose-600/30 hover:scale-105'
+          )}
+        >
+          <PhoneOff className="h-5 w-5" />
+        </button>
       </div>
     </div>
   );

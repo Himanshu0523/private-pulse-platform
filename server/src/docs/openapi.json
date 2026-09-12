@@ -1,0 +1,238 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Pulse Chat Platform API",
+    "version": "1.0.0",
+    "description": "Comprehensive REST and Real-Time event API specification for Pulse Chat Platform."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000",
+      "description": "Local Development Server"
+    },
+    {
+      "url": "https://pulse-chat-api.onrender.com",
+      "description": "Production Server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "requestId": { "type": "string" },
+          "timestamp": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string" },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string" },
+              "message": { "type": "string" },
+              "details": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "requestId": { "type": "string" },
+          "timestamp": { "type": "string", "format": "date-time" }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "displayName": { "type": "string" },
+          "avatar": { "type": "string" },
+          "status": { "type": "string", "enum": ["online", "offline", "away", "busy"] },
+          "twoFactorEnabled": { "type": "boolean" }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "conversation": { "type": "string" },
+          "sender": { "$ref": "#/components/schemas/User" },
+          "text": { "type": "string" },
+          "type": { "type": "string", "enum": ["text", "image", "file", "video", "audio"] },
+          "fileUrl": { "type": "string" },
+          "isPinned": { "type": "boolean" },
+          "replyTo": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register a new user account",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password", "displayName"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string", "minLength": 8 },
+                  "displayName": { "type": "string", "minLength": 2, "maxLength": 60 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "User created, verification email sent" },
+          "400": { "description": "Validation error" },
+          "409": { "description": "User already exists" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Authenticate with email and password",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string" },
+                  "password": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Authenticated or 2FA required" },
+          "401": { "description": "Invalid credentials" }
+        }
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Rotate refresh token family and issue new access token",
+        "security": [],
+        "responses": {
+          "200": { "description": "Token refreshed" },
+          "401": { "description": "Token expired or reuse detected" }
+        }
+      }
+    },
+    "/api/workspaces": {
+      "post": {
+        "tags": ["Workspaces"],
+        "summary": "Create a new workspace",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": { "type": "string", "minLength": 2 },
+                  "logo": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Workspace created" },
+          "400": { "description": "Validation error" }
+        }
+      },
+      "get": {
+        "tags": ["Workspaces"],
+        "summary": "List all workspaces for the authenticated user",
+        "responses": {
+          "200": { "description": "List of workspaces" }
+        }
+      }
+    },
+    "/api/messages": {
+      "post": {
+        "tags": ["Messages"],
+        "summary": "Send a message with optional media and E2EE payload",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["conversationId"],
+                "properties": {
+                  "conversationId": { "type": "string" },
+                  "text": { "type": "string", "maxLength": 4000 },
+                  "type": { "type": "string", "enum": ["text", "image", "file", "video", "audio"] },
+                  "fileUrl": { "type": "string" },
+                  "replyTo": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Message created and dispatched" }
+        }
+      }
+    },
+    "/api/messages/{convId}": {
+      "get": {
+        "tags": ["Messages"],
+        "summary": "Retrieve messages with cursor and offset pagination",
+        "parameters": [
+          { "name": "convId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "before", "in": "query", "schema": { "type": "string" } },
+          { "name": "after", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "Paginated list of messages" }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Full system health check (MongoDB and Redis status)",
+        "security": [],
+        "responses": {
+          "200": { "description": "All dependencies healthy" },
+          "503": { "description": "One or more services degraded" }
+        }
+      }
+    }
+  }
+}

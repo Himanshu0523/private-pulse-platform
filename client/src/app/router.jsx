@@ -173,6 +173,7 @@ export function AppRouter() {
           <Route element={<MeetingLayout />}>
             <Route path="/calls/incoming" element={<IncomingCallPage />} />
             <Route path="/calls/:callId" element={<CallScreenPage />} />
+            <Route path="/whiteboard" element={<WhiteboardPage />} />
             <Route path="/whiteboard/:whiteboardId" element={<WhiteboardPage />} />
           </Route>
 

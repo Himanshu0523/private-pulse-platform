@@ -1,8 +1,4 @@
-import axios from 'axios';
+import apiClient, { getCsrfToken } from '@/services/axios';
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
-  withCredentials: true, // Crucial for cookies/sessions
-});
-
-export default api;
+export { getCsrfToken };
+export default apiClient;

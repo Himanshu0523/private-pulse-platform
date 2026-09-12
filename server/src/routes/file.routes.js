@@ -2,24 +2,37 @@ const express = require('express');
 const router = express.Router();
 const authMiddleware = require('../middleware/auth.middleware');
 const fileController = require('../controllers/file.controller');
-
 const chatUpload = require('../middleware/chatUpload.middleware');
+const { validateFileContent } = require('../middleware/fileValidation.middleware');
+const { fileLimiter } = require('../middleware/rateLimiter');
+const {
+  validateUploadFile,
+  validateGetUploadUrl,
+  validateConfirmUpload,
+  validateFileId,
+} = require('../validators/file.validator');
 
 router.use(authMiddleware);
 
 // Direct upload
-router.post('/upload', chatUpload.single('file'), fileController.uploadFile);
+router.post('/upload',
+  fileLimiter,
+  chatUpload.single('file'),
+  validateFileContent,
+  validateUploadFile,
+  fileController.uploadFile
+);
 
-// New upload flow: get URL, then confirm after upload
-router.post('/upload-url', fileController.getUploadUrl);
-router.post('/confirm-upload', fileController.confirmUpload);
+// Presigned upload URL flow
+router.post('/upload-url', fileLimiter, validateGetUploadUrl, fileController.getUploadUrl);
+router.post('/confirm-upload', validateConfirmUpload, fileController.confirmUpload);
 
-// Download/Preview: return URLs
-router.get('/:fileId/download-url', fileController.getDownloadUrl);
-router.get('/:fileId/preview-url', fileController.getPreviewUrl);
+// Download/Preview
+router.get('/:fileId/download-url', validateFileId, fileController.getDownloadUrl);
+router.get('/:fileId/preview-url', validateFileId, fileController.getPreviewUrl);
 
 // Delete
-router.delete('/:fileId', fileController.deleteFile);
+router.delete('/:fileId', validateFileId, fileController.deleteFile);
 
 // List
 router.get('/my-files', fileController.getMyFiles);

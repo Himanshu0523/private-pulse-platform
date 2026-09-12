@@ -56,6 +56,7 @@ app.use(
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'x-csrf-token'],
+    exposedHeaders: ['X-CSRF-Token', 'x-csrf-token', 'X-Request-Id'],
   })
 );
 
@@ -115,6 +116,7 @@ app.get('/api/csrf-token', (req, res) => {
 app.use("/api/auth", authModule.routes);
 app.use('/api/webhooks', webhooksModule.routes);
 app.use('/api/integrations', require('./routes/integrationCatalog.routes'));
+app.use('/api/docs', require('./routes/docs.routes'));
 
 app.use('/api', authMiddleware, auditMiddleware);
 
