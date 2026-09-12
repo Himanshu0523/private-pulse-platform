@@ -1,77 +1,58 @@
-// import { useState, useEffect } from 'react';
-// import { ClockIcon, SignalIcon } from '@heroicons/react/24/outline';
-
-// export default function TopBar({ roomCode, isRecording, meetingTitle }) {
-//   const [elapsed, setElapsed] = useState(0);
-
-//   useEffect(() => {
-//     const timer = setInterval(() => setElapsed((prev) => prev + 1), 1000);
-//     return () => clearInterval(timer);
-//   }, []);
-
-//   const formatTime = (seconds) => {
-//     const h = Math.floor(seconds / 3600);
-//     const m = Math.floor((seconds % 3600) / 60);
-//     const s = seconds % 60;
-//     return `${h ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-//   };
-
-//   return (
-//     <div className="flex items-center justify-between bg-gray-900 text-white px-4 py-2">
-//       <div className="flex items-center gap-3">
-//         <span className="text-sm font-medium">{meetingTitle || roomCode}</span>
-//       </div>
-//       <div className="flex items-center gap-4">
-//         {isRecording && (
-//           <div className="flex items-center gap-1 text-red-400">
-//             <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-//             <span className="text-xs">REC</span>
-//           </div>
-//         )}
-//         <div className="flex items-center gap-1 text-gray-300">
-//           <ClockIcon className="h-4 w-4" />
-//           <span className="text-sm">{formatTime(elapsed)}</span>
-//         </div>
-//         <SignalIcon className="h-4 w-4 text-green-400" />
-//       </div>
-//     </div>
-//   );
-// }
-
-
+import { useState, useEffect } from 'react';
 import { Shield, Clock } from 'lucide-react';
-import RecordingIndicator from '../Recording/RecordingIndicator'; // Import the new component
+import RecordingIndicator from '../Recording/RecordingIndicator';
 
 export default function TopBar({ roomCode, meetingTitle, isRecording, recordingDuration }) {
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setElapsed((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatElapsed = (totalSeconds) => {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    if (hours > 0) {
+      return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  };
+
   return (
-    <div className="flex h-16 w-full items-center justify-between border-b border-border bg-surface px-4 shadow-sm sm:px-6">
-      
+    <div className="flex h-16 w-full items-center justify-between border-b border-slate-800 bg-slate-900/90 px-4 shadow-sm backdrop-blur-md sm:px-6 z-30 text-white">
       {/* Left: Meeting Info */}
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
           <Shield className="h-5 w-5" />
         </div>
         <div className="flex flex-col">
-          <h2 className="text-sm font-semibold text-text sm:text-base">{meetingTitle}</h2>
-          <span className="text-xs font-medium text-muted">Room: {roomCode}</span>
+          <h2 className="text-sm font-semibold text-slate-100 sm:text-base">
+            {meetingTitle || 'Pulse Meeting'}
+          </h2>
+          <span className="text-xs font-mono font-medium text-slate-400">
+            Room: {roomCode}
+          </span>
         </div>
       </div>
 
       {/* Right: Status Indicators */}
       <div className="flex items-center gap-3">
-        
-        {/* INJECTED: The new recording pill will naturally appear here when active */}
-        <RecordingIndicator 
-          isRecording={isRecording} 
-          duration={recordingDuration} 
+        {/* Recording pill */}
+        <RecordingIndicator
+          isRecording={isRecording}
+          duration={recordingDuration}
         />
 
-        <div className="flex items-center gap-2 rounded-lg bg-surface2 px-3 py-1.5 text-sm font-medium text-text">
-          <Clock className="h-4 w-4 text-muted" />
-          <span>00:00</span>
+        {/* Live Elapsed Meeting Timer */}
+        <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-800/80 px-3 py-1.5 text-xs font-mono font-medium text-slate-300 shadow-inner">
+          <Clock className="h-3.5 w-3.5 text-indigo-400" />
+          <span>{formatElapsed(elapsed)}</span>
         </div>
       </div>
-
     </div>
   );
 }

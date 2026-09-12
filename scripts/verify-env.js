@@ -7,6 +7,33 @@
 const fs = require('fs');
 const path = require('path');
 
+// Auto-load env file if present
+const possibleEnvPaths = [
+  path.join(__dirname, '../server/.env'),
+  path.join(__dirname, '../.env'),
+];
+
+for (const envPath of possibleEnvPaths) {
+  if (fs.existsSync(envPath)) {
+    const content = fs.readFileSync(envPath, 'utf8');
+    content.split(/\r?\n/).forEach((line) => {
+      const trimmed = line.trim();
+      if (trimmed && !trimmed.startsWith('#') && trimmed.includes('=')) {
+        const idx = trimmed.indexOf('=');
+        const k = trimmed.substring(0, idx).trim();
+        let v = trimmed.substring(idx + 1).trim();
+        // remove inline comments and surrounding quotes
+        if (v.startsWith('"') && v.endsWith('"')) v = v.slice(1, -1);
+        else if (v.startsWith("'") && v.endsWith("'")) v = v.slice(1, -1);
+        else if (v.includes('#')) v = v.split('#')[0].trim();
+        if (!process.env[k]) {
+          process.env[k] = v;
+        }
+      }
+    });
+  }
+}
+
 const envCategories = {
   DATABASE: [
     { key: 'MONGO_URI', required: true, example: 'mongodb://localhost:27017/pulse_chat' }

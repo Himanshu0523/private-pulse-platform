@@ -14,12 +14,18 @@ const loginSchema = Joi.object({
   password: Joi.string().required(),
 });
 
-const twoFactorVerifySchema = Joi.object({
+const twoFactorVerifySetupSchema = Joi.object({
   token: Joi.string().trim().required().messages({
-    'any.required': '2FA verification code or backup code is required',
+    'any.required': '2FA verification code is required',
   }),
-  tempToken: Joi.string().trim().optional(),
 });
+
+const twoFactorVerifyLoginSchema = Joi.object({
+  tempToken: Joi.string().trim().required(),
+  code: Joi.string().trim().optional(),
+  token: Joi.string().trim().optional(),
+  isBackupCode: Joi.boolean().optional(),
+}).or('code', 'token');
 
 const resendVerificationSchema = Joi.object({
   email: Joi.string().email().required().trim().lowercase(),
@@ -32,11 +38,13 @@ const passkeyLoginOptionsSchema = Joi.object({
 module.exports = {
   registerSchema,
   loginSchema,
-  twoFactorVerifySchema,
+  twoFactorVerifySetupSchema,
+  twoFactorVerifyLoginSchema,
   resendVerificationSchema,
   passkeyLoginOptionsSchema,
   validateRegister: validate(registerSchema),
   validateLogin: validate(loginSchema),
-  validateTwoFactorVerify: validate(twoFactorVerifySchema),
+  validateTwoFactorVerifySetup: validate(twoFactorVerifySetupSchema),
+  validateTwoFactorVerifyLogin: validate(twoFactorVerifyLoginSchema),
   validateResendVerification: validate(resendVerificationSchema),
 };

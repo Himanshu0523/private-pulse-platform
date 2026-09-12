@@ -20,6 +20,8 @@ import WhiteboardView from "@/components/Meetings/Whiteboard/WhiteboardView";
 import ChatDrawer from "@/components/Meetings/Chat/ChatDrawer";
 import ParticipantsDrawer from "@/components/Meetings/Participants/ParticipantsDrawer";
 import FilesDrawer from "@/components/Meetings/Files/FileDrawer";
+import NotesDrawer from "@/components/Meetings/Notes/NotesDrawer";
+import ReactionsPanel from "@/components/Meetings/Reactions/ReactionsPanel";
 import ScreenShareModal from "@/components/Meetings/ScreenShare/ScreenShareModal";
 import ScreenShareControls from "@/components/Meetings/ScreenShare/ScreenShareControls";
 import RecordingModal from "@/components/Meetings/Recording/RecordingModal";
@@ -30,7 +32,6 @@ export default function ActiveRoom() {
   const { user } = useAuth();
 
   // ─── SFU WEBRTC (via Mediasoup) ──────────────────────────────────────────────
-  // useWebRTC is now a wrapper around useMediasoup + callStore
   const {
     localStream,
     remoteStreams,   // { [producerId]: { stream, isScreen, socketId, userId, user } }
@@ -47,7 +48,7 @@ export default function ActiveRoom() {
   // ─── CHAT ────────────────────────────────────────────────────────────────────
   const { messages, sendMessage } = useMeetingChat(roomCode);
 
-  // ─── PARTICIPANTS (room roster from DB + socket updates) ─────────────────────
+  // ─── PARTICIPANTS ─────────────────────────────────────────────────────────────
   const { participants, hostId, muteParticipant, removeParticipant, muteAll } =
     useParticipants(roomCode);
 
@@ -66,6 +67,9 @@ export default function ActiveRoom() {
   const [chatOpen, setChatOpen] = useState(false);
   const [participantsOpen, setParticipantsOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [reactionsOpen, setReactionsOpen] = useState(false);
+  const [floatingReactions, setFloatingReactions] = useState([]);
 
   const [screenShareModalOpen, setScreenShareModalOpen] = useState(false);
   const [recordingModalOpen, setRecordingModalOpen] = useState(false);
@@ -100,20 +104,29 @@ export default function ActiveRoom() {
     ]);
   };
 
+  const handleSendReaction = (emoji) => {
+    const newReaction = {
+      id: Date.now() + Math.random(),
+      emoji,
+      left: Math.floor(Math.random() * 60 + 20), // 20% to 80% horizontal offset
+    };
+    setFloatingReactions((prev) => [...prev, newReaction]);
+    setTimeout(() => {
+      setFloatingReactions((prev) => prev.filter((r) => r.id !== newReaction.id));
+    }, 2800);
+  };
+
   // ─── LOADING GUARD ────────────────────────────────────────────────────────────
   if (!localStream) {
     return <MeetingLoading status="Connecting to room…" />;
   }
 
   // ─── BUILD VIDEO TILE LIST ────────────────────────────────────────────────────
-  // remoteStreams from callStore: { [producerId]: { stream, isScreen, socketId, userId, user } }
-  // Group by socketId so each participant shows ONE tile (video preferred over audio-only)
   const remoteEntries = Object.entries(remoteStreams || {});
-  // Deduplicate: one tile per socketId (pick first video, or first entry)
   const seenSockets = new Set();
   const remoteTiles = [];
   for (const [producerId, data] of remoteEntries) {
-    if (data.isScreen) continue; // Screen share handled separately in PresentationView
+    if (data.isScreen) continue;
     if (!seenSockets.has(data.socketId)) {
       seenSockets.add(data.socketId);
       remoteTiles.push({ producerId, ...data });
@@ -124,7 +137,7 @@ export default function ActiveRoom() {
 
   // ─── MAIN RENDER ─────────────────────────────────────────────────────────────
   return (
-    <div className="relative flex h-screen flex-col overflow-hidden bg-background text-text">
+    <div className="relative flex h-screen flex-col overflow-hidden bg-slate-950 text-white select-none">
 
       {/* 1. TOP BAR */}
       <TopBar
@@ -138,6 +151,7 @@ export default function ActiveRoom() {
       {isWhiteboardActive ? (
 
         <WhiteboardView
+          roomCode={roomCode}
           localStream={localStream}
           remoteStreams={remoteStreams}
           onCloseWhiteboard={() => setIsWhiteboardActive(false)}
@@ -156,7 +170,7 @@ export default function ActiveRoom() {
       ) : (
 
         /* ── Gallery View ── */
-        <div className="flex flex-1 items-center justify-center overflow-hidden p-4 sm:p-6">
+        <div className="flex flex-1 items-center justify-center overflow-hidden p-4 sm:p-6 bg-slate-950">
           <div
             className="grid h-full w-full max-w-7xl auto-rows-fr gap-4"
             style={{
@@ -200,6 +214,26 @@ export default function ActiveRoom() {
         />
       )}
 
+      {/* Floating Animated Reactions */}
+      <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+        {floatingReactions.map((r) => (
+          <div
+            key={r.id}
+            style={{ left: `${r.left}%` }}
+            className="absolute bottom-20 text-4xl animate-bounce drop-shadow-xl transition-all duration-1000"
+          >
+            {r.emoji}
+          </div>
+        ))}
+      </div>
+
+      {/* Reactions Selector Popup */}
+      <ReactionsPanel
+        isOpen={reactionsOpen}
+        onSelect={handleSendReaction}
+        onClose={() => setReactionsOpen(false)}
+      />
+
       {/* 3. BOTTOM CONTROL BAR */}
       <ControlBar
         isMuted={isMuted}
@@ -208,12 +242,27 @@ export default function ActiveRoom() {
         toggleVideo={toggleVideo}
         onEndCall={handleLeave}
         unreadChats={messages.length}
+        chatOpen={chatOpen}
         onToggleChat={() => setChatOpen(!chatOpen)}
+        participantsOpen={participantsOpen}
         onToggleParticipants={() => setParticipantsOpen(!participantsOpen)}
+        filesOpen={filesOpen}
         onToggleFiles={() => setFilesOpen(!filesOpen)}
-        onShareScreen={() => setScreenShareModalOpen(true)}
+        notesOpen={notesOpen}
+        onToggleNotes={() => setNotesOpen(!notesOpen)}
+        isSharingScreen={layout === "Presentation"}
+        onShareScreen={() => {
+          if (layout === "Presentation") {
+            handleStopScreenShare();
+          } else {
+            setScreenShareModalOpen(true);
+          }
+        }}
+        isWhiteboardActive={isWhiteboardActive}
         onWhiteboard={() => setIsWhiteboardActive(!isWhiteboardActive)}
+        isRecording={isRecording}
         onRecord={() => setRecordingModalOpen(true)}
+        onToggleReactions={() => setReactionsOpen(!reactionsOpen)}
       />
 
       {/* 4. DRAWERS */}
@@ -248,6 +297,12 @@ export default function ActiveRoom() {
         onClose={() => setFilesOpen(false)}
         files={sharedFiles}
         onUpload={handleFileUpload}
+      />
+
+      <NotesDrawer
+        isOpen={notesOpen}
+        onClose={() => setNotesOpen(false)}
+        roomCode={roomCode}
       />
 
       {/* 5. MODALS */}

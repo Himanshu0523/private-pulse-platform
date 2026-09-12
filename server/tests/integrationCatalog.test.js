@@ -6,6 +6,7 @@ describe('Integration Catalog', () => {
     if (mongoose.connection.readyState === 0) {
       await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/pulse_test_db');
     }
+    await IntegrationCatalog.init();
   });
 
   afterAll(async () => {
@@ -81,15 +82,15 @@ describe('Integration Catalog', () => {
 
   it('rejects custom webhook and oauth combined capability', async () => {
     const item = new IntegrationCatalog({
-      key: 'custom-oauth-conflict',
-      name: 'Conflict Item',
-      description: 'Desc',
-      provider: 'custom',
+      key: 'invalid-combo',
+      name: 'Invalid Combo',
+      description: 'Test combo',
+      provider: 'test',
       icon: '/icon.png',
       category: 'CUSTOM',
       status: 'ACTIVE',
       capabilities: { customWebhookSupported: true, oauthSupported: true },
-      authType: 'OAUTH2',
+      authType: 'API_KEY',
     });
     await expect(item.save()).rejects.toThrow('Custom webhook and OAuth are mutually exclusive');
   });

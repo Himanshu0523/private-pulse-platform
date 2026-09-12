@@ -6,7 +6,8 @@ const authMiddleware = require("../middleware/auth.middleware");
 const {
   validateRegister,
   validateLogin,
-  validateTwoFactorVerify,
+  validateTwoFactorVerifySetup,
+  validateTwoFactorVerifyLogin,
   validateResendVerification,
 } = require("../validators/auth.validator");
 const {
@@ -33,10 +34,10 @@ router.post('/passkeys/login-verify', loginLimiter, authController.verifyPasskey
 
 // 2FA Routes
 router.post('/2fa/setup', authMiddleware, twoFactorController.setup2FA);
-router.post('/2fa/verify-setup', authMiddleware, validateTwoFactorVerify, twoFactorController.verifySetup2FA);
-router.post('/2fa/verify-login', loginLimiter, validateTwoFactorVerify, twoFactorController.verify2FALogin);
+router.post('/2fa/verify-setup', authMiddleware, validateTwoFactorVerifySetup, twoFactorController.verifySetup2FA);
+router.post('/2fa/verify-login', loginLimiter, validateTwoFactorVerifyLogin, twoFactorController.verify2FALogin);
 router.post('/2fa/backup', authMiddleware, twoFactorController.regenerateBackupCodes);
-router.post('/2fa/disable', authMiddleware, validateTwoFactorVerify, twoFactorController.disable2FA);
+router.post('/2fa/disable', authMiddleware, validateTwoFactorVerifySetup, twoFactorController.disable2FA);
 
 // Email Verification Routes
 router.get('/verify-email/:token', emailVerificationController.verifyEmail);
