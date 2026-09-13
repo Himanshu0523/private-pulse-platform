@@ -19,3 +19,23 @@ export const markAllAsRead = async () => {
   const { data } = await apiClient.patch('/notifications/mark-all-read')
   return data
 }
+
+export const toggleNotificationRead = async (notificationId) => {
+  const { data } = await apiClient.patch(`/notifications/${notificationId}/toggle-read`)
+  return data
+}
+
+export const deleteNotification = async (notificationId) => {
+  const { data } = await apiClient.delete(`/notifications/${notificationId}`)
+  return data
+}
+
+export const clearNotifications = async (filter = 'all') => {
+  const { data } = await apiClient.delete('/notifications', { params: { filter } })
+  return data
+}
+
+export const createTestNotification = async (payload) => {
+  const { data } = await apiClient.post('/notifications/test', payload)
+  return data
+}

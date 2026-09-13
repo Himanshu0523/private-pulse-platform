@@ -114,7 +114,7 @@ class NotificationService {
     return await Notification.countDocuments({ recipient: userId, read: false });
   }
 
-  async getUserNotifications(userId, page = 1, limit = 20) {
+  async getUserNotifications(userId, page = 1, limit = 50) {
     const skip = (page - 1) * limit;
     const [notifications, total] = await Promise.all([
       Notification.find({ recipient: userId })
@@ -127,6 +127,30 @@ class NotificationService {
       Notification.countDocuments({ recipient: userId }),
     ]);
     return { notifications, total, page, limit, pages: Math.ceil(total / limit) };
+  }
+
+  async deleteNotification(notificationId, userId) {
+    const notification = await Notification.findOneAndDelete({ _id: notificationId, recipient: userId });
+    if (!notification) throw new Error('Notification not found or unauthorized');
+    return { success: true, message: 'Notification deleted.' };
+  }
+
+  async clearNotifications(userId, filter = 'all') {
+    const query = { recipient: userId };
+    if (filter === 'read') {
+      query.read = true;
+    }
+    await Notification.deleteMany(query);
+    return { success: true, message: `All ${filter} notifications cleared.` };
+  }
+
+  async toggleNotificationRead(notificationId, userId) {
+    const notification = await Notification.findOne({ _id: notificationId, recipient: userId });
+    if (!notification) throw new Error('Notification not found or unauthorized');
+    notification.read = !notification.read;
+    notification.readAt = notification.read ? new Date() : null;
+    await notification.save();
+    return notification;
   }
 }
 

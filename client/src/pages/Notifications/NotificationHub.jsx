@@ -1,8 +1,17 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { getNotifications, markAsRead, markAllAsRead } from '@/features/notifications/api/notifications';
+import {
+  getNotifications,
+  markAsRead,
+  markAllAsRead,
+  toggleNotificationRead,
+  deleteNotification,
+  clearNotifications,
+  createTestNotification
+} from '@/features/notifications/api/notifications';
 import { useNotificationStore } from '@/features/notifications/store/notificationStore';
+import { useNotificationSocket } from '@/features/notifications/hooks/useNotificationSocket';
 import Spinner from '@/components/ui/Spinner';
 import {
   Bell,
@@ -25,7 +34,12 @@ import {
   ChevronUp,
   CheckCircle2,
   Filter,
-  Info
+  Info,
+  Trash2,
+  PlusCircle,
+  RefreshCw,
+  X,
+  Code2
 } from 'lucide-react';
 
 export default function NotificationHub() {
@@ -34,20 +48,32 @@ export default function NotificationHub() {
   const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
   const decrementUnread = useNotificationStore((s) => s.decrementUnread);
 
+  // Hook into live Socket.IO notification stream
+  useNotificationSocket();
+
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'unread' | 'chat' | 'plugins' | 'calls' | 'friends' | 'system'
   const [providerFilter, setProviderFilter] = useState('all'); // 'all' | 'github' | 'email_bridge' | 'sentry' | 'webhook'
   const [searchQuery, setSearchQuery] = useState('');
   const [showPlatformGuide, setShowPlatformGuide] = useState(false);
+  const [showTestModal, setShowTestModal] = useState(false);
+  const [selectedPayload, setSelectedPayload] = useState(null);
 
-  // Fetch notifications
-  const { data, isLoading } = useQuery({
+  // Test event form state
+  const [testType, setTestType] = useState('github_event');
+  const [testTitle, setTestTitle] = useState('Pull Request #42 opened: Add biometric MFA authentication');
+  const [testMessage, setTestMessage] = useState('feat(auth): add passkey and biometric MFA authentication provider');
+  const [testUrl, setTestUrl] = useState('https://github.com/Himanshu0523/private-pulse-platform/pull/42');
+
+  // Fetch real notifications from database
+  const { data, isLoading, isRefetching, refetch } = useQuery({
     queryKey: ['notification_hub_data'],
-    queryFn: () => getNotifications({ page: 1, limit: 50 }),
+    queryFn: () => getNotifications({ page: 1, limit: 100 }),
+    refetchInterval: 15000, // Background polling safety net in addition to WebSockets
   });
 
   const notifications = useMemo(() => data?.notifications || [], [data?.notifications]);
 
-  // Sync global unread store count with fetched notifications
+  // Sync global unread store count with real fetched notifications
   useEffect(() => {
     if (data?.notifications) {
       const count = data.notifications.filter((n) => !n.read).length;
@@ -55,7 +81,7 @@ export default function NotificationHub() {
     }
   }, [data?.notifications, setUnreadCount]);
 
-  // Mutations
+  // Real Mutations
   const markReadMutation = useMutation({
     mutationFn: (id) => markAsRead(id),
     onSuccess: () => {
@@ -65,12 +91,45 @@ export default function NotificationHub() {
     },
   });
 
+  const toggleReadMutation = useMutation({
+    mutationFn: (id) => toggleNotificationRead(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notification_hub_data'] });
+      queryClient.invalidateQueries({ queryKey: ['unreadCount'] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => deleteNotification(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notification_hub_data'] });
+      queryClient.invalidateQueries({ queryKey: ['unreadCount'] });
+    },
+  });
+
+  const clearReadMutation = useMutation({
+    mutationFn: () => clearNotifications('read'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notification_hub_data'] });
+      queryClient.invalidateQueries({ queryKey: ['unreadCount'] });
+    },
+  });
+
   const markAllMutation = useMutation({
     mutationFn: markAllAsRead,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notification_hub_data'] });
       queryClient.invalidateQueries({ queryKey: ['unreadCount'] });
       setUnreadCount(0);
+    },
+  });
+
+  const testNotificationMutation = useMutation({
+    mutationFn: (payload) => createTestNotification(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notification_hub_data'] });
+      queryClient.invalidateQueries({ queryKey: ['unreadCount'] });
+      setShowTestModal(false);
     },
   });
 
@@ -89,7 +148,7 @@ export default function NotificationHub() {
     return 'other';
   };
 
-  // Filtered Notifications
+  // Filtered Real Notifications
   const filteredNotifications = useMemo(() => {
     return notifications.filter((notif) => {
       const category = getNotificationCategory(notif.type, notif.payload);
@@ -120,7 +179,7 @@ export default function NotificationHub() {
   // Statistics
   const stats = useMemo(() => {
     const unread = notifications.filter((n) => !n.read).length;
-    const mentions = notifications.filter((n) => n.type === 'mention').length;
+    const mentions = notifications.filter((n) => n.type === 'mention' || n.type === 'new_message').length;
     const requests = notifications.filter((n) => n.type === 'friend_request').length;
     const plugins = notifications.filter((n) => getNotificationCategory(n.type, n.payload) === 'plugins').length;
     const calls = notifications.filter((n) => getNotificationCategory(n.type, n.payload) === 'calls').length;
@@ -268,6 +327,17 @@ export default function NotificationHub() {
     return { label: 'ALERT', style: 'bg-surface2 text-muted' };
   };
 
+  const handleCreateTestEvent = (e) => {
+    e.preventDefault();
+    testNotificationMutation.mutate({
+      type: testType,
+      title: testTitle,
+      message: testMessage,
+      url: testUrl,
+      provider: testType === 'github_event' ? 'github' : testType === 'integration_event' ? 'custom_webhook' : undefined
+    });
+  };
+
   if (isLoading) return <Spinner />;
 
   return (
@@ -281,20 +351,43 @@ export default function NotificationHub() {
             <span>Notification & Activity Hub</span>
           </h1>
           <p className="text-muted mt-1 text-xs sm:text-sm">
-            Live notification stream across real-time chats, developer plugins, GitHub webhooks, calls, and team presence.
+            Live real-time notification stream connecting encrypted messaging, developer plugins, GitHub events, and audio/video calls.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+          {/* Refresh Button */}
+          <button
+            onClick={() => refetch()}
+            disabled={isRefetching}
+            className="p-2 sm:px-3 sm:py-2 bg-surface border border-border hover:bg-surface2 rounded-xl text-xs sm:text-sm font-medium text-text transition-colors flex items-center gap-1.5"
+            title="Refresh Notification Feed"
+          >
+            <RefreshCw className={`h-4 w-4 text-muted ${isRefetching ? 'animate-spin text-primary' : ''}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+
+          {/* Test Event Simulator */}
+          <button
+            onClick={() => setShowTestModal(true)}
+            className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 inline-flex bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 border border-indigo-500/20 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors"
+            title="Simulate / Trigger Live Activity Event"
+          >
+            <PlusCircle className="h-4 w-4 shrink-0" />
+            <span>Simulate Event</span>
+          </button>
+
+          {/* Platform Guide Toggle */}
           <button
             onClick={() => setShowPlatformGuide(!showPlatformGuide)}
             className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 inline-flex bg-surface border border-border hover:bg-surface2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-text transition-colors"
           >
             <Info className="h-4 w-4 text-primary shrink-0" />
-            <span>{showPlatformGuide ? 'Hide Stream Guide' : 'Stream Guide'}</span>
+            <span>{showPlatformGuide ? 'Hide Guide' : 'Guide'}</span>
             {showPlatformGuide ? <ChevronUp className="h-3.5 w-3.5 text-muted" /> : <ChevronDown className="h-3.5 w-3.5 text-muted" />}
           </button>
 
+          {/* Mark All Read */}
           <button
             onClick={() => markAllMutation.mutate()}
             disabled={markAllMutation.isPending || stats.unread === 0}
@@ -302,6 +395,17 @@ export default function NotificationHub() {
           >
             <CheckCheck className="h-4 w-4 shrink-0" />
             <span className="truncate">Mark All Read</span>
+          </button>
+
+          {/* Clear Read Notifications */}
+          <button
+            onClick={() => clearReadMutation.mutate()}
+            disabled={clearReadMutation.isPending || (stats.total - stats.unread === 0)}
+            className="p-2 sm:px-3 sm:py-2 bg-surface border border-border hover:bg-rose-500/10 hover:border-rose-500/30 hover:text-rose-400 rounded-xl text-xs sm:text-sm font-medium text-muted transition-colors flex items-center gap-1.5 disabled:opacity-40"
+            title="Clear already read notifications"
+          >
+            <Trash2 className="h-4 w-4 shrink-0" />
+            <span className="hidden sm:inline">Clear Read</span>
           </button>
 
           <Link
@@ -500,7 +604,7 @@ export default function NotificationHub() {
             ) : (
               <div className="text-xs text-muted flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-primary" />
-                <span>Timeline view sorted by newest events</span>
+                <span>Timeline view sorted by live database timestamp</span>
               </div>
             )}
 
@@ -518,33 +622,191 @@ export default function NotificationHub() {
           </div>
         </div>
 
-        {/* Notifications Timeline List */}
+        {/* Real Notifications Timeline List */}
         <div className="flex-1 overflow-y-auto p-2 sm:p-4 space-y-4 scrollbar-thin">
           {filteredNotifications.length === 0 ? (
-            <div className="py-16 flex flex-col items-center justify-center text-center p-4 space-y-2">
+            <div className="py-16 flex flex-col items-center justify-center text-center p-4 space-y-3">
               <div className="h-14 w-14 bg-surface2 rounded-full flex items-center justify-center">
                 <Bell className="h-7 w-7 text-muted" />
               </div>
-              <h3 className="text-base sm:text-lg font-semibold text-text">No activity found</h3>
+              <h3 className="text-base sm:text-lg font-semibold text-text">No real activity found</h3>
               <p className="text-muted text-xs sm:text-sm max-w-sm">
-                {searchQuery ? "No notifications match your search query." : "You're all caught up! No recent notifications in this category."}
+                {searchQuery
+                  ? "No notifications match your search query."
+                  : "You're all caught up! No recent notifications in this category. You can trigger a live simulation event below."}
               </p>
+              <button
+                onClick={() => setShowTestModal(true)}
+                className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 bg-primary/10 text-primary hover:bg-primary/20 rounded-xl text-xs font-semibold transition-colors"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Simulate Real Notification</span>
+              </button>
             </div>
           ) : (
             <>
-              {renderTimelineSection('Today', timelineGroups.today, handleItemClick, markReadMutation, getIcon, getBadge)}
-              {renderTimelineSection('Yesterday', timelineGroups.yesterday, handleItemClick, markReadMutation, getIcon, getBadge)}
-              {renderTimelineSection('This Week', timelineGroups.thisWeek, handleItemClick, markReadMutation, getIcon, getBadge)}
-              {renderTimelineSection('Earlier History', timelineGroups.earlier, handleItemClick, markReadMutation, getIcon, getBadge)}
+              {renderTimelineSection('Today', timelineGroups.today, handleItemClick, toggleReadMutation, deleteMutation, setSelectedPayload, getIcon, getBadge)}
+              {renderTimelineSection('Yesterday', timelineGroups.yesterday, handleItemClick, toggleReadMutation, deleteMutation, setSelectedPayload, getIcon, getBadge)}
+              {renderTimelineSection('This Week', timelineGroups.thisWeek, handleItemClick, toggleReadMutation, deleteMutation, setSelectedPayload, getIcon, getBadge)}
+              {renderTimelineSection('Earlier History', timelineGroups.earlier, handleItemClick, toggleReadMutation, deleteMutation, setSelectedPayload, getIcon, getBadge)}
             </>
           )}
         </div>
       </div>
+
+      {/* Test / Simulation Modal */}
+      {showTestModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-surface border border-border rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-indigo-400" />
+                <h3 className="text-base font-bold text-text">Simulate Live Real Notification</h3>
+              </div>
+              <button
+                onClick={() => setShowTestModal(false)}
+                className="p-1 text-muted hover:text-text rounded-lg hover:bg-surface2"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-muted">
+              Creates a live notification document in MongoDB and immediately emits it over Socket.IO to test the real-time event pipeline.
+            </p>
+
+            <form onSubmit={handleCreateTestEvent} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-medium text-text mb-1">Notification Event Type</label>
+                <select
+                  value={testType}
+                  onChange={(e) => {
+                    setTestType(e.target.value);
+                    if (e.target.value === 'github_event') {
+                      setTestTitle('Pull Request #42 opened: Add biometric MFA');
+                      setTestMessage('feat(auth): add passkey and biometric MFA authentication provider');
+                      setTestUrl('https://github.com/Himanshu0523/private-pulse-platform/pull/42');
+                    } else if (e.target.value === 'new_message') {
+                      setTestTitle('Alex Turner');
+                      setTestMessage('Hey, have you reviewed the new security audit report?');
+                      setTestUrl('/chat');
+                    } else if (e.target.value === 'incoming_call') {
+                      setTestTitle('Team Sync Room');
+                      setTestMessage('Sarah started a video meeting in Frontend Engineering');
+                      setTestUrl('/calls/history');
+                    } else if (e.target.value === 'friend_request') {
+                      setTestTitle('Connection Request');
+                      setTestMessage('David sent you a connection request.');
+                      setTestUrl('/friends/requests');
+                    } else {
+                      setTestTitle('Security Alert');
+                      setTestMessage('New API token generated for workspace deployment.');
+                      setTestUrl('/notifications');
+                    }
+                  }}
+                  className="w-full h-9 px-3 rounded-xl border border-border bg-background text-text focus:ring-2 focus:ring-primary/20 outline-none"
+                >
+                  <option value="github_event">GitHub Event (PR / Issue)</option>
+                  <option value="integration_event">Developer Webhook Event</option>
+                  <option value="new_message">Direct Message / Mention</option>
+                  <option value="incoming_call">Voice / Video Meeting Call</option>
+                  <option value="friend_request">Friend / Collaborator Request</option>
+                  <option value="system">System & Security Alert</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-medium text-text mb-1">Title / Sender</label>
+                <input
+                  type="text"
+                  required
+                  value={testTitle}
+                  onChange={(e) => setTestTitle(e.target.value)}
+                  className="w-full h-9 px-3 rounded-xl border border-border bg-background text-text focus:ring-2 focus:ring-primary/20 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-text mb-1">Message Content</label>
+                <textarea
+                  rows={2}
+                  required
+                  value={testMessage}
+                  onChange={(e) => setTestMessage(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-border bg-background text-text focus:ring-2 focus:ring-primary/20 outline-none resize-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-text mb-1">Target Deep Link / URL</label>
+                <input
+                  type="text"
+                  value={testUrl}
+                  onChange={(e) => setTestUrl(e.target.value)}
+                  className="w-full h-9 px-3 rounded-xl border border-border bg-background text-text focus:ring-2 focus:ring-primary/20 outline-none font-mono text-[11px]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setShowTestModal(false)}
+                  className="px-3.5 py-2 rounded-xl bg-surface2 hover:bg-surface2/80 text-text font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={testNotificationMutation.isPending}
+                  className="px-4 py-2 rounded-xl bg-primary text-white hover:bg-primary/90 font-medium inline-flex items-center gap-1.5"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{testNotificationMutation.isPending ? 'Emitting...' : 'Emit Notification'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* JSON Payload Inspection Modal */}
+      {selectedPayload && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-surface border border-border rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Code2 className="w-5 h-5 text-indigo-400" />
+                <h3 className="text-base font-bold text-text">Notification Event Payload</h3>
+              </div>
+              <button
+                onClick={() => setSelectedPayload(null)}
+                className="p-1 text-muted hover:text-text rounded-lg hover:bg-surface2"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <pre className="p-3 bg-background border border-border rounded-xl text-[11px] font-mono text-text overflow-x-auto max-h-72 scrollbar-thin">
+              {JSON.stringify(selectedPayload, null, 2)}
+            </pre>
+
+            <div className="flex justify-end">
+              <button
+                onClick={() => setSelectedPayload(null)}
+                className="px-4 py-1.5 rounded-xl bg-surface2 hover:bg-surface2/80 text-text font-medium text-xs"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
 
-function renderTimelineSection(title, items, handleItemClick, markReadMutation, getIcon, getBadge) {
+function renderTimelineSection(title, items, handleItemClick, toggleReadMutation, deleteMutation, setSelectedPayload, getIcon, getBadge) {
   if (!items || items.length === 0) return null;
 
   return (
@@ -591,30 +853,59 @@ function renderTimelineSection(title, items, handleItemClick, markReadMutation, 
                 <p className="text-xs sm:text-sm text-text/80 line-clamp-2 break-words">
                   {notif.payload?.message || notif.payload?.title || getNotificationFallbackText(notif)}
                 </p>
-                {notif.payload?.url && (
-                  <div className="mt-1 flex items-center gap-1 text-[11px] text-primary hover:underline">
-                    <span>View in External Tool</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </div>
-                )}
+                <div className="mt-1 flex items-center gap-3">
+                  {notif.payload?.url && (
+                    <div className="flex items-center gap-1 text-[11px] text-primary hover:underline">
+                      <span>{String(notif.payload.url).startsWith('http') ? 'View in External Tool' : 'Go to Target'}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </div>
+                  )}
+                  {notif.payload && Object.keys(notif.payload).length > 0 && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedPayload(notif.payload);
+                      }}
+                      className="text-[10px] text-muted hover:text-text font-mono inline-flex items-center gap-0.5"
+                    >
+                      <Code2 className="w-3 h-3" />
+                      <span>Data</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {/* Unread Indicator Dot & Quick Read Action */}
-              {!notif.read && (
-                <div className="flex items-center gap-1.5 shrink-0 mt-1">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      markReadMutation.mutate(notif._id);
-                    }}
-                    title="Mark as read"
-                    className="opacity-0 group-hover:opacity-100 p-1 hover:bg-surface2 rounded text-muted hover:text-text transition-opacity text-xs"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-primary" />
-                  </button>
-                  <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 bg-primary rounded-full shadow-xs shadow-primary" />
-                </div>
-              )}
+              {/* Actions on Item: Toggle Read, Delete, Indicator */}
+              <div className="flex items-center gap-1.5 shrink-0 mt-1">
+                {/* Toggle Read */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleReadMutation.mutate(notif._id);
+                  }}
+                  title={notif.read ? "Mark as unread" : "Mark as read"}
+                  className="p-1 hover:bg-surface2 rounded text-muted hover:text-text transition-all text-xs opacity-80 sm:opacity-0 group-hover:opacity-100"
+                >
+                  <CheckCircle2 className={`w-4 h-4 ${notif.read ? 'text-muted' : 'text-primary'}`} />
+                </button>
+
+                {/* Delete */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    deleteMutation.mutate(notif._id);
+                  }}
+                  title="Delete notification"
+                  className="p-1 hover:bg-rose-500/10 rounded text-muted hover:text-rose-400 transition-all text-xs opacity-80 sm:opacity-0 group-hover:opacity-100"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+
+                {/* Unread indicator */}
+                {!notif.read && (
+                  <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 bg-primary rounded-full shadow-xs shadow-primary shrink-0" />
+                )}
+              </div>
             </div>
           );
         })}
@@ -650,5 +941,3 @@ function getNotificationFallbackText(notif) {
     default: return 'sent a notification';
   }
 }
-
-
