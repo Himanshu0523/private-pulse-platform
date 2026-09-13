@@ -21,11 +21,8 @@ import {
   Mail,
   ShieldAlert,
   ExternalLink,
-  Layers,
   ChevronDown,
   ChevronUp,
-  ShieldCheck,
-  Video,
   CheckCircle2,
   Filter,
   Info
@@ -48,7 +45,7 @@ export default function NotificationHub() {
     queryFn: () => getNotifications({ page: 1, limit: 50 }),
   });
 
-  const notifications = data?.notifications || [];
+  const notifications = useMemo(() => data?.notifications || [], [data?.notifications]);
 
   // Sync global unread store count with fetched notifications
   useEffect(() => {
