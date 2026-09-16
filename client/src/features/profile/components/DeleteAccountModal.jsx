@@ -1,8 +1,9 @@
 
 import { useState, useCallback } from 'react';
-import axios from '@/services/axios';
+import apiClient from '@/services/axios';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useAuthStore } from '@/store/authStore';
 
 export default function DeleteAccountModal({ isOpen, onClose }) {
   const [step, setStep] = useState(1); // 1: warning, 2: password, 3: processing, 4: done
@@ -17,7 +18,7 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
     setStep(3);
     setError('');
     try {
-      const res = await axios.delete('/users/me/delete-account', {
+      const res = await apiClient.delete('/users/me/delete-account', {
         data: { password },
       });
       setDeletedCounts(res.data.deletedCounts);
@@ -32,6 +33,7 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
   }, [password]);
 
   const handleFinish = useCallback(() => {
+    useAuthStore.getState().clearAuth();
     if (logout) logout();
     navigate('/', { replace: true });
     onClose();
@@ -273,7 +275,7 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
                   boxSizing: 'border-box',
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && password.length >= 8) {
+                  if (e.key === 'Enter' && password.trim().length >= 6) {
                     handleDelete();
                   }
                 }}
@@ -301,22 +303,22 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
               </button>
               <button
                 onClick={handleDelete}
-                disabled={password.length < 8}
+                disabled={password.trim().length < 6}
                 style={{
                   flex: 1,
                   padding: '10px',
                   borderRadius: '8px',
                   border: 'none',
                   background:
-                    password.length >= 8
+                    password.trim().length >= 6
                       ? '#dc2626'
                       : 'rgba(220,38,38,0.3)',
                   color: '#ffffff',
                   cursor:
-                    password.length >= 8 ? 'pointer' : 'not-allowed',
+                    password.trim().length >= 6 ? 'pointer' : 'not-allowed',
                   fontSize: '14px',
                   fontWeight: '600',
-                  opacity: password.length >= 8 ? 1 : 0.5,
+                  opacity: password.trim().length >= 6 ? 1 : 0.5,
                 }}
               >
                 Delete Permanently
