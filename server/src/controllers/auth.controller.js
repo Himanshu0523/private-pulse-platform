@@ -63,6 +63,9 @@ exports.register = async (req, res) => {
       });
     }
 
+    const requireEmailVerification = process.env.REQUIRE_EMAIL_VERIFICATION === 'true';
+    const isVerified = !requireEmailVerification;
+
     const verificationToken = crypto.randomBytes(32).toString('hex');
     const verificationExpires = new Date(Date.now() + 6 * 60 * 60 * 1000); // 6 hours
 
@@ -70,22 +73,24 @@ exports.register = async (req, res) => {
       email,
       password,
       displayName,
-      isEmailVerified: false,
-      emailVerificationToken: verificationToken,
-      emailVerificationExpires: verificationExpires,
+      isEmailVerified: isVerified,
+      emailVerificationToken: isVerified ? null : verificationToken,
+      emailVerificationExpires: isVerified ? null : verificationExpires,
     });
 
     const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
     const verificationUrl = `${clientUrl}/verify-email/${verificationToken}`;
 
     // Non-blocking: email failure should NOT prevent successful registration
-    emailService.sendVerificationEmail({
-      to: user.email,
-      displayName: user.displayName,
-      verificationUrl,
-    }).catch((emailErr) => {
-      console.error('[Register] Verification email failed (non-fatal):', emailErr.message);
-    });
+    if (requireEmailVerification) {
+      emailService.sendVerificationEmail({
+        to: user.email,
+        displayName: user.displayName,
+        verificationUrl,
+      }).catch((emailErr) => {
+        console.error('[Register] Verification email failed (non-fatal):', emailErr.message);
+      });
+    }
 
     // ✅ Log success
     await logAction (
@@ -96,16 +101,44 @@ exports.register = async (req, res) => {
       true
     );
 
-    return res.status (201).json ({
+    if (requireEmailVerification) {
+      return res.status (201).json ({
+        success: true,
+        requiresEmailVerification: true,
+        message: 'Registration successful! A verification link has been sent to your email address.',
+        devVerificationUrl: process.env.NODE_ENV !== 'production' ? verificationUrl : undefined,
+        user: {
+          id: user._id,
+          email: user.email,
+          displayName: user.displayName,
+          isEmailVerified: false,
+        },
+      });
+    }
+
+    // Auto-login upon registration
+    const accessToken = jwtUtils.createAccessToken(user._id);
+
+    try {
+      const fingerprint = anomalyService.computeFingerprint(req);
+      const { familyId, tokenId } = await tokenFamilyService.createTokenFamily(user._id, fingerprint);
+      const refreshTokenCookie = `${familyId}:${tokenId}`;
+      res.cookie('refreshToken', refreshTokenCookie, cookieOptions);
+    } catch (tokenErr) {
+      console.warn('[Register] Token family create notice:', tokenErr.message);
+    }
+
+    return res.status(201).json({
       success: true,
-      requiresEmailVerification: true,
-      message: 'Registration successful! A verification link has been sent to your email address.',
-      devVerificationUrl: process.env.NODE_ENV !== 'production' ? verificationUrl : undefined,
+      requiresEmailVerification: false,
+      message: 'Account created successfully!',
+      accessToken,
       user: {
         id: user._id,
         email: user.email,
         displayName: user.displayName,
-        isEmailVerified: false,
+        isEmailVerified: true,
+        twoFactorEnabled: false,
       },
     });
   } catch (error) {
@@ -182,15 +215,23 @@ exports.login = async (req, res) => {
     // Reset attempts on successful password match
     await accountLock.resetLoginAttempts (email, user);
 
-    // If email is not verified, block sign-in with 403
+    // If email is not verified, only block if REQUIRE_EMAIL_VERIFICATION is explicitly set to true
     if (user.isEmailVerified === false) {
-      logAction(user._id, 'LOGIN_BLOCKED_UNVERIFIED', req, { email: user.email }, false).catch(() => {});
-      return res.status(403).json({
-        success: false,
-        code: 'EMAIL_NOT_VERIFIED',
-        message: 'Please verify your email address before signing in. Check your inbox or request a new verification link.',
-        email: user.email,
-      });
+      if (process.env.REQUIRE_EMAIL_VERIFICATION === 'true') {
+        logAction(user._id, 'LOGIN_BLOCKED_UNVERIFIED', req, { email: user.email }, false).catch(() => {});
+        return res.status(403).json({
+          success: false,
+          code: 'EMAIL_NOT_VERIFIED',
+          message: 'Please verify your email address before signing in. Check your inbox or request a new verification link.',
+          email: user.email,
+        });
+      } else {
+        // Automatically verify user on successful login
+        user.isEmailVerified = true;
+        user.emailVerificationToken = null;
+        user.emailVerificationExpires = null;
+        await user.save().catch(() => {});
+      }
     }
 
     // If 2FA is enabled, return 2FA challenge with a signed 5-minute tempToken
