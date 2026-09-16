@@ -1,4 +1,41 @@
 const nodemailer = require('nodemailer');
+const https = require('https');
+
+/**
+ * Sends an email via Resend HTTP API (no extra package needed).
+ */
+async function sendViaResend(apiKey, { from, to, subject, html, text }) {
+  return new Promise((resolve, reject) => {
+    const payload = JSON.stringify({ from, to, subject, html: html || text });
+    const options = {
+      hostname: 'api.resend.com',
+      port: 443,
+      path: '/emails',
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(payload),
+      },
+    };
+
+    const req = https.request(options, (res) => {
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          resolve({ messageId: JSON.parse(data)?.id || 'resend-ok' });
+        } else {
+          reject(new Error(`Resend API error ${res.statusCode}: ${data}`));
+        }
+      });
+    });
+
+    req.on('error', reject);
+    req.write(payload);
+    req.end();
+  });
+}
 
 const isPlaceholder = (val) => {
   if (!val || typeof val !== 'string') return true;
@@ -17,7 +54,7 @@ const isPlaceholder = (val) => {
 class EmailService {
   constructor() {
     this.transporter = null;
-    this.fromAddress = process.env.EMAIL_FROM || '"Pulse Chat" <noreply@pulse.app>';
+    this.fromAddress = process.env.EMAIL_FROM || '"Pulse Chat" <onboarding@resend.dev>';
     this.isInitialized = false;
   }
 
@@ -27,7 +64,24 @@ class EmailService {
   async getTransporter() {
     if (this.transporter) return this.transporter;
 
-    if (process.env.SENDGRID_API_KEY && !isPlaceholder(process.env.SENDGRID_API_KEY)) {
+    if (process.env.RESEND_API_KEY && !isPlaceholder(process.env.RESEND_API_KEY)) {
+      // Resend HTTP API — no SMTP port issues, works on all platforms
+      const apiKey = process.env.RESEND_API_KEY;
+      const fromAddress = this.fromAddress;
+      this.transporter = {
+        sendMail: async (mailOptions) => {
+          const result = await sendViaResend(apiKey, {
+            from: mailOptions.from || fromAddress,
+            to: mailOptions.to,
+            subject: mailOptions.subject,
+            html: mailOptions.html,
+            text: mailOptions.text,
+          });
+          return result;
+        },
+      };
+      console.log('✅ Email service: Configured Resend API');
+    } else if (process.env.SENDGRID_API_KEY && !isPlaceholder(process.env.SENDGRID_API_KEY)) {
       // SendGrid SMTP Relay
       this.transporter = nodemailer.createTransport({
         host: 'smtp.sendgrid.net',
