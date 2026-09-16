@@ -22,9 +22,13 @@ const cookieOptions = {
 
 exports.register = async (req, res) => {
   try {
+    console.log('[Register] Incoming body keys:', Object.keys(req.body || {}));
+    console.log('[Register] email:', req.body?.email, '| displayName:', req.body?.displayName, '| password length:', req.body?.password?.length);
+
     let {email, password, displayName} = req.body;
 
     if (!email || !password || !displayName) {
+      console.warn('[Register] Missing fields — email:', !!email, 'password:', !!password, 'displayName:', !!displayName);
       return res.status (400).json ({
         success: false,
         message: 'All fields are required.',
@@ -74,10 +78,13 @@ exports.register = async (req, res) => {
     const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
     const verificationUrl = `${clientUrl}/verify-email/${verificationToken}`;
 
-    await emailService.sendVerificationEmail({
+    // Non-blocking: email failure should NOT prevent successful registration
+    emailService.sendVerificationEmail({
       to: user.email,
       displayName: user.displayName,
       verificationUrl,
+    }).catch((emailErr) => {
+      console.error('[Register] Verification email failed (non-fatal):', emailErr.message);
     });
 
     // ✅ Log success

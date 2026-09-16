@@ -15,6 +15,7 @@ const validate = (schema, target = 'body') => {
 
     if (error) {
       const details = error.details.map((detail) => detail.message.replace(/['"]/g, ''));
+      console.warn('[Validation] Failed on', req.method, req.originalUrl, '| Errors:', details.join('; '));
       return res.status(400).json({
         success: false,
         message: details[0] || 'Validation failed',
