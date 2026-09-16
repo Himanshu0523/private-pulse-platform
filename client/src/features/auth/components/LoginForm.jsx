@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { loginSchema } from '../validation/loginSchema'
@@ -9,13 +9,24 @@ import { useLogin } from '../hooks/useLogin'
 import Login2FAScreen from './Login2FAScreen'
 
 export default function LoginForm() {
+  const location = useLocation()
   const [twoFactorData, setTwoFactorData] = useState(null)
   const [savedPassword, setSavedPassword] = useState('')
   const [unverifiedEmail, setUnverifiedEmail] = useState(null)
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, setValue, formState: { errors } } = useForm({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: location.state?.email || '',
+      password: '',
+    },
   })
+
+  useEffect(() => {
+    if (location.state?.email) {
+      setValue('email', location.state.email)
+    }
+  }, [location.state?.email, setValue])
 
   const loginMutation = useLogin({
     onRequires2FA: (data) => {

@@ -36,8 +36,19 @@ export function useRegister() {
       showToast('Registration successful')
       navigate('/dashboard')
     },
-    onError: (error) => {
-      showToast(error.response?.data?.message || 'Registration failed', 'error')
+    onError: (error, variables) => {
+      const status = error.response?.status;
+      const message = error.response?.data?.message || 'Registration failed';
+
+      if (status === 409 || message.toLowerCase().includes('already registered')) {
+        showToast('This email is already registered. Redirecting to login...', 'info');
+        setTimeout(() => {
+          navigate('/login', { state: { email: variables?.email } });
+        }, 1200);
+        return;
+      }
+
+      showToast(message, 'error');
     },
   })
 }
