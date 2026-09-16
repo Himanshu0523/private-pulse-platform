@@ -336,7 +336,7 @@ exports.refreshToken = async (req, res) => {
 exports.logout = async (req, res) => {
   try {
     if (req.user) {
-      await User.findByIdAndUpdate(req.user.id, { refreshTokens: [] });
+      await User.findByIdAndUpdate(req.user._id, { refreshTokens: [] });
     }
     res.clearCookie('refreshToken', cookieOptions);
     return res.status(200).json({ success: true, message: 'Logged out successfully.' });
@@ -349,7 +349,7 @@ exports.logout = async (req, res) => {
 
 exports.signOutEverywhere = async (req, res) => {
   try {
-    const userId = req.user.id || req.user._id;
+    const userId = req.user._id;
     const count = await tokenFamilyService.signOutEverywhere(userId);
     await User.findByIdAndUpdate(userId, { refreshTokens: [] });
     res.clearCookie('refreshToken', cookieOptions);
@@ -370,7 +370,7 @@ exports.signOutEverywhere = async (req, res) => {
 
 exports.getPasskeyRegistrationOptions = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id || req.user._id);
+    const user = await User.findById(req.user._id);
     const options = await webauthnService.getRegistrationOptions(user);
     return res.json({ success: true, options });
   } catch (err) {
@@ -382,7 +382,7 @@ exports.getPasskeyRegistrationOptions = async (req, res) => {
 exports.verifyPasskeyRegistration = async (req, res) => {
   try {
     const { attestationResponse } = req.body;
-    const userId = req.user.id || req.user._id;
+    const userId = req.user._id;
 
     const challenge = await webauthnService.getChallenge(userId, 'challenge');
     const user = await User.findById(userId);
@@ -447,5 +447,138 @@ exports.verifyPasskeyAuth = async (req, res) => {
   } catch (err) {
     console.error('Passkey Auth Verification Error:', err);
     return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// ==================== Forgot / Reset Password ==================== //
+
+exports.forgotPassword = async (req, res) => {
+  try {
+    let { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email is required.',
+      });
+    }
+
+    email = String(email).trim().toLowerCase();
+
+    const user = await User.findOne({ email });
+
+    // Anti-enumeration: always return 200 even if user not found
+    if (!user) {
+      return res.status(200).json({
+        success: true,
+        message: 'If an account exists with that email, a password reset link has been sent.',
+      });
+    }
+
+    // Generate secure reset token + 1-hour expiry
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    user.passwordResetToken = resetToken;
+    user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    await user.save();
+
+    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const resetUrl = `${clientUrl}/reset-password/${resetToken}`;
+
+    // Send password reset email (non-blocking fallback)
+    try {
+      await emailService.sendPasswordResetEmail({
+        to: user.email,
+        displayName: user.displayName,
+        resetUrl,
+      });
+    } catch (emailErr) {
+      console.error('[ForgotPassword] Email send error:', emailErr.message);
+    }
+
+    logAction(user._id, 'PASSWORD_RESET_REQUESTED', req, { email: user.email }, true).catch(() => {});
+
+    return res.status(200).json({
+      success: true,
+      message: 'If an account exists with that email, a password reset link has been sent.',
+      devResetUrl: process.env.NODE_ENV !== 'production' ? resetUrl : undefined,
+    });
+  } catch (error) {
+    console.error('Forgot Password Error:', error);
+    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
+  }
+};
+
+exports.resetPassword = async (req, res) => {
+  try {
+    const { token, password } = req.body;
+
+    if (!token || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Reset token and new password are required.',
+      });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters long.',
+      });
+    }
+
+    // HaveIBeenPwned breach check on new password
+    try {
+      const isBreached = await isPasswordBreached(password);
+      if (isBreached) {
+        return res.status(400).json({
+          success: false,
+          message: 'This password has appeared in public security breaches. Please choose a stronger password.',
+        });
+      }
+    } catch (breachErr) {
+      // Non-critical — continue if breach API is unreachable
+      console.warn('[ResetPassword] Breach check error:', breachErr.message);
+    }
+
+    const user = await User.findOne({
+      passwordResetToken: token,
+      passwordResetExpires: { $gt: new Date() },
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password reset link is invalid or has expired. Please request a new one.',
+      });
+    }
+
+    // Update password (pre-save hook will hash it)
+    user.password = password;
+    user.passwordResetToken = null;
+    user.passwordResetExpires = null;
+    await user.save();
+
+    // Invalidate all existing sessions for security
+    await tokenFamilyService.signOutEverywhere(user._id);
+    user.refreshTokens = [];
+    await user.save();
+
+    logAction(user._id, 'PASSWORD_RESET_SUCCESS', req, { email: user.email }, true).catch(() => {});
+
+    // Send confirmation email (non-blocking)
+    emailService.sendSecurityAlert({
+      to: user.email,
+      displayName: user.displayName,
+      title: 'Password Changed',
+      message: 'Your Pulse password was successfully reset. If you did not make this change, please contact support immediately.',
+    }).catch((err) => console.error('[ResetPassword] Security alert email error:', err.message));
+
+    return res.status(200).json({
+      success: true,
+      message: 'Password reset successfully. You can now log in with your new password.',
+    });
+  } catch (error) {
+    console.error('Reset Password Error:', error);
+    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
   }
 };

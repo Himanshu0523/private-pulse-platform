@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/context/ToastContext'
 import { Lock, ArrowLeft, CheckCircle2 } from 'lucide-react'
+import apiClient from '@/services/axios'
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate()
+  const { token } = useParams()
   const { showToast } = useToast()
 
   const [password, setPassword] = useState('')
@@ -20,8 +22,8 @@ export default function ResetPasswordPage() {
       showToast('Please fill in all fields', 'error')
       return
     }
-    if (password.length < 6) {
-      showToast('Password must be at least 6 characters', 'error')
+    if (password.length < 8) {
+      showToast('Password must be at least 8 characters', 'error')
       return
     }
     if (password !== confirmPassword) {
@@ -29,12 +31,21 @@ export default function ResetPasswordPage() {
       return
     }
 
+    if (!token) {
+      showToast('Invalid reset link. Please request a new password reset.', 'error')
+      return
+    }
+
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
+    try {
+      const { data } = await apiClient.post('/auth/reset-password', { token, password })
       setSuccess(true)
-      showToast('Password reset successfully!', 'success')
-    }, 1200)
+      showToast(data.message || 'Password reset successfully!', 'success')
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to reset password. The link may have expired.', 'error')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -66,27 +77,43 @@ export default function ResetPasswordPage() {
           </Button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-          <Input
-            label="New Password"
-            type="password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <Input
-            label="Confirm New Password"
-            type="password"
-            placeholder="••••••••"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            required
-          />
-          <Button type="submit" className="w-full h-11 text-base" disabled={loading}>
-            {loading ? 'Resetting...' : 'Reset Password'}
-          </Button>
-        </form>
+        <>
+          {!token && (
+            <div className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200">
+              <p className="font-semibold text-amber-300">Invalid Reset Link</p>
+              <p className="mt-1 text-amber-200/80">
+                This password reset link appears to be invalid. Please request a new one from the forgot password page.
+              </p>
+              <Link
+                to="/forgot-password"
+                className="mt-2 inline-flex items-center text-xs font-semibold text-amber-300 underline hover:text-amber-100 transition-colors"
+              >
+                Request new reset link →
+              </Link>
+            </div>
+          )}
+          <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+            <Input
+              label="New Password"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <Input
+              label="Confirm New Password"
+              type="password"
+              placeholder="••••••••"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+            <Button type="submit" className="w-full h-11 text-base" disabled={loading || !token}>
+              {loading ? 'Resetting...' : 'Reset Password'}
+            </Button>
+          </form>
+        </>
       )}
 
       <div className="mt-6 text-center">

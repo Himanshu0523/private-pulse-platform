@@ -100,6 +100,18 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
+    passwordResetToken: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    passwordResetExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
     dataRegion: {
       type: String,
       enum: ['us', 'eu', 'apac'],
@@ -147,6 +159,18 @@ const userSchema = new mongoose.Schema(
     },
 
     emailVerificationExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
+    passwordResetToken: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    passwordResetExpires: {
       type: Date,
       default: null,
       select: false,

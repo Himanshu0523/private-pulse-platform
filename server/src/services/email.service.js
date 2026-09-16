@@ -219,6 +219,34 @@ class EmailService {
 
     return this.sendMail({ to, subject, html });
   }
+
+  /**
+   * Send password reset link email
+   */
+  async sendPasswordResetEmail({ to, displayName = 'Pulse User', resetUrl }) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`\n🔗 [DEV PASSWORD RESET LINK] For ${to}: ${resetUrl}\n`);
+    }
+    const subject = 'Reset your password — Pulse';
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
+        <h2 style="color: #6366f1; margin-bottom: 16px;">Password Reset Request</h2>
+        <p>Hi <strong>${displayName}</strong>,</p>
+        <p>We received a request to reset the password for your Pulse account. Click the button below to set a new password:</p>
+        <div style="margin: 28px 0; text-align: center;">
+          <a href="${resetUrl}" style="background-color: #6366f1; color: #ffffff; padding: 12px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+            Reset Password
+          </a>
+        </div>
+        <p style="font-size: 13px; color: #64748b;">If the button above does not work, copy and paste this link into your browser:</p>
+        <p style="font-size: 12px; word-break: break-all; color: #6366f1;">${resetUrl}</p>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+        <p style="font-size: 12px; color: #94a3b8;">This link will expire in 1 hour. If you did not request a password reset, you can safely ignore this email — your account is still secure.</p>
+      </div>
+    `;
+
+    return this.sendMail({ to, subject, html });
+  }
 }
 
 module.exports = new EmailService();

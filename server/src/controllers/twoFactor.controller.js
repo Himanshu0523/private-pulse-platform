@@ -5,12 +5,14 @@ const emailService = require('../services/email.service');
 const jwtUtils = require('../utils/jwt');
 const logAction = require('../utils/logAction');
 const accountLock = require('../middleware/accountLock');
+const tokenFamilyService = require('../services/tokenFamily.service');
+const anomalyService = require('../services/anomalyDetection.service');
 
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
-  maxAge: 7 * 24 * 60 * 60 * 1000,
+  maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days family TTL (matching auth.controller.js)
   path: '/',
 };
 
@@ -132,7 +134,9 @@ exports.verifySetup2FA = async (req, res) => {
  */
 exports.verify2FALogin = async (req, res) => {
   try {
-    const { tempToken, code, isBackupCode } = req.body;
+    const { tempToken, isBackupCode } = req.body;
+    // Bug 7 fix: Normalize code from both 'code' and 'token' fields (matches Joi .or('code', 'token'))
+    const code = req.body.code || req.body.token;
 
     if (!tempToken || !code) {
       return res.status(400).json({
@@ -189,10 +193,11 @@ exports.verify2FALogin = async (req, res) => {
       });
     }
 
-    // Success: Issue active tokens
+    // Success: Issue active tokens using Token Family system (Bug 2 fix)
     const accessToken = jwtUtils.createAccessToken(user._id);
-    const refreshToken = jwtUtils.createRefreshToken(user._id);
-    res.cookie('refreshToken', refreshToken, cookieOptions);
+    const fingerprint = anomalyService.computeFingerprint(req);
+    const { familyId, tokenId } = await tokenFamilyService.createTokenFamily(user._id, fingerprint);
+    res.cookie('refreshToken', `${familyId}:${tokenId}`, cookieOptions);
 
     await accountLock.resetLoginAttempts(user.email, user);
     await logAction(user._id, '2FA_LOGIN_SUCCESS', req, { usedBackupCode }, true);

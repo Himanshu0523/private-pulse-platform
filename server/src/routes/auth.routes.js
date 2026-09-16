@@ -25,6 +25,8 @@ router.get('/me', authMiddleware, authController.getMe);
 router.post('/logout', authMiddleware, authController.logout);
 router.post('/signout-everywhere', authMiddleware, authController.signOutEverywhere);
 router.post('/refresh', authController.refreshToken);
+router.post('/forgot-password', passwordResetLimiter, authController.forgotPassword);
+router.post('/reset-password', passwordResetLimiter, authController.resetPassword);
 
 // WebAuthn / Passkeys Routes
 router.post('/passkeys/register-options', authMiddleware, authController.getPasskeyRegistrationOptions);
