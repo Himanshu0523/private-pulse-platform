@@ -63,9 +63,6 @@ exports.register = async (req, res) => {
       });
     }
 
-    const requireEmailVerification = process.env.REQUIRE_EMAIL_VERIFICATION === 'true';
-    const isVerified = !requireEmailVerification;
-
     const verificationToken = crypto.randomBytes(32).toString('hex');
     const verificationExpires = new Date(Date.now() + 6 * 60 * 60 * 1000); // 6 hours
 
@@ -73,24 +70,22 @@ exports.register = async (req, res) => {
       email,
       password,
       displayName,
-      isEmailVerified: isVerified,
-      emailVerificationToken: isVerified ? null : verificationToken,
-      emailVerificationExpires: isVerified ? null : verificationExpires,
+      isEmailVerified: false,
+      emailVerificationToken: verificationToken,
+      emailVerificationExpires: verificationExpires,
     });
 
     const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
     const verificationUrl = `${clientUrl}/verify-email/${verificationToken}`;
 
     // Non-blocking: email failure should NOT prevent successful registration
-    if (requireEmailVerification) {
-      emailService.sendVerificationEmail({
-        to: user.email,
-        displayName: user.displayName,
-        verificationUrl,
-      }).catch((emailErr) => {
-        console.error('[Register] Verification email failed (non-fatal):', emailErr.message);
-      });
-    }
+    emailService.sendVerificationEmail({
+      to: user.email,
+      displayName: user.displayName,
+      verificationUrl,
+    }).catch((emailErr) => {
+      console.error('[Register] Verification email failed (non-fatal):', emailErr.message);
+    });
 
     // ✅ Log success
     await logAction (
@@ -101,22 +96,7 @@ exports.register = async (req, res) => {
       true
     );
 
-    if (requireEmailVerification) {
-      return res.status (201).json ({
-        success: true,
-        requiresEmailVerification: true,
-        message: 'Registration successful! A verification link has been sent to your email address.',
-        devVerificationUrl: process.env.NODE_ENV !== 'production' ? verificationUrl : undefined,
-        user: {
-          id: user._id,
-          email: user.email,
-          displayName: user.displayName,
-          isEmailVerified: false,
-        },
-      });
-    }
-
-    // Auto-login upon registration
+    // Issue tokens for basic access upon registration
     const accessToken = jwtUtils.createAccessToken(user._id);
 
     try {
@@ -131,13 +111,14 @@ exports.register = async (req, res) => {
     return res.status(201).json({
       success: true,
       requiresEmailVerification: false,
-      message: 'Account created successfully!',
+      message: 'Account created successfully! A verification email has been sent to your inbox.',
+      devVerificationUrl: process.env.NODE_ENV !== 'production' ? verificationUrl : undefined,
       accessToken,
       user: {
         id: user._id,
         email: user.email,
         displayName: user.displayName,
-        isEmailVerified: true,
+        isEmailVerified: false,
         twoFactorEnabled: false,
       },
     });

@@ -36,32 +36,68 @@ flowchart TD
 
 ## 📝 Step 3.1 — Registration Protocol
 
+```
+POST /api/auth/register
+   ↓
+Rate limit by IP (registerLimiter)
+   ↓
+Validate email + password (min 6-8 chars) + HaveIBeenPwned breach check
+   ↓
+Hash with Argon2id (pre-save hook with transparent algo tagging)
+   ↓
+Create user: isEmailVerified = false
+   ↓
+Issue tokens (immediate basic access via JWT + HttpOnly Cookie)
+   ↓
+Send verification email (Resend HTTP API / SMTP Relay)
+   ↓
+[Sensitive actions gated by requireVerifiedEmail]
+```
+
 1. **Request Intake**: `POST /api/auth/register` with `email`, `password`, `displayName`.
 2. **Schema & Strength Validation**:
    - Email format & normalization (lowercase, trimmed).
-   - Password validation: Minimum 6 characters.
-   - **HaveIBeenPwned API check**: Optional leak check (`ENABLE_PWNED_CHECK=true`) with fail-open security.
+   - Password validation: Minimum 6-8 characters.
+   - **HaveIBeenPwned API check**: Optional leak check (`ENABLE_PWNED_CHECK=true`) with fail-open resilience.
 3. **Password Hashing**: Uses `argon2id` (or configurable bcrypt with salt factor 10).
-4. **User Document Creation & Verification Policy**:
-   - By default, `isEmailVerified` is automatically set to `true` and users are instantly issued access & refresh tokens to provide seamless onboarding.
-   - When `REQUIRE_EMAIL_VERIFICATION=true` is enabled in production, a 6-hour cryptographic token is dispatched via Resend HTTP API or Nodemailer SMTP.
-5. **Audit Trail**: Generates `REGISTER_SUCCESS` or `REGISTER_FAILED` audit log in the compliance ledger.
+4. **User Document Creation & Verification**:
+   - User document is initialized with `isEmailVerified: false`.
+   - Dispatches a 6-hour cryptographic token via Resend HTTP API or Nodemailer SMTP.
+5. **Instant Token Issuance**:
+   - Issues short-lived Access Token & sets HttpOnly Refresh Cookie so the user gains immediate baseline app access without friction.
+   - Gated/sensitive capabilities require email verification.
+6. **Audit Trail**: Generates `REGISTER_SUCCESS` or `REGISTER_FAILED` audit log in the compliance ledger.
 
 ---
 
 ## 🔑 Step 3.2 — Login Protocol & 2FA
 
+```
+POST /api/auth/login
+   ↓
+Rate limit by IP + email combo (exponential backoff & Redis lockout)
+   ↓
+Verify password hash (generic error either way to prevent user enumeration)
+   ↓
+If 2FA enabled → issue tempToken (5 min, rate-limited verify, single-use)
+   ↓
+Issue access token (15m) + refresh token (7d, rotating, absolute 30d ceiling)
+   ↓
+Log device/session, inspect anomaly detection & notify on new device
+```
+
 1. **Brute Force Defense (`accountLock.js`)**: Tracks consecutive failed login attempts in Redis (`login:attempts:${email}`). 5 failures trigger a 15-minute temporary lockout (`429 Too Many Requests`) with automated lockout alert emails.
 2. **Credential Verification**:
    - Compares plaintext password against Argon2id / Bcrypt hash.
    - **Transparent Lazy Migration**: Automatically migrates legacy bcrypt hashes to Argon2id upon valid login.
-3. **Email Verification Policy**:
+3. **Email Verification Handling**:
    - If `REQUIRE_EMAIL_VERIFICATION=true` and unverified: Returns `403 EMAIL_NOT_VERIFIED`.
    - In standard mode: Auto-verifies unverified legacy accounts upon successful password verification.
 4. **Two-Factor Authentication (TOTP)**:
    - If enabled: Returns `{ requires2FA: true, tempToken }` (5-minute expiring challenge).
    - Verified via `POST /api/auth/2fa/verify-login` with 6-digit TOTP or 8-digit emergency backup code.
 5. **Token Issuance**: Issues short-lived Access Token (15m) and sets long-lived Refresh Token in `HttpOnly`, `SameSite=None` (production) / `SameSite=Strict` (development), `Secure` cookie.
+6. **Device Intelligence**: Evaluates device fingerprint against known device list and triggers new device security notifications.
 
 ---
 
@@ -150,9 +186,26 @@ const DEFAULT_ROLE_PERMISSIONS = {
 
 ---
 
-## 🏢 Step 3.6 — Strict Tenant Isolation
+## 🏢 Step 3.6 — Strict Tenant Isolation & Resource Pipeline
 
 Tenant isolation guarantees that data from one workspace can never leak into another.
+
+### 🛡️ Resource Execution Pipeline
+```
+Authenticated Request → Resource Action
+   ↓
+Resolve req.user, req.membership, req.workspace
+   ↓
+requirePermission('resource.action')
+   ↓
+Fetch target resource by ID
+   ↓
+Assert resource.workspaceId === req.workspace._id
+   ↓
+If action is destructive/high-risk → require step-up re-auth
+   ↓
+Execute Controller Action
+```
 
 ### Isolation Rules:
 1. **Explicit Scoping**: All workspace-level database queries must explicitly include `workspaceId`.
@@ -166,6 +219,8 @@ Lookup WorkspaceMember { workspace: workspaceId, user: req.user._id }
 Set req.membership & req.workspace
        ↓
 Evaluate requirePermission('resource.action')
+       ↓
+Fetch target resource & assert resource.workspaceId === req.workspace._id
        ↓
 Execute Controller Query scoped to req.workspace._id
 ```
