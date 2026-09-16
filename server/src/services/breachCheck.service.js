@@ -11,8 +11,8 @@ const crypto = require('crypto');
 async function isPasswordBreached(password) {
   if (!password || typeof password !== 'string') return false;
 
-  // Allow disabling breach check via environment variable (e.g. for staging/testing)
-  if (process.env.ENABLE_PWNED_CHECK === 'false' || process.env.DISABLE_BREACH_CHECK === 'true') {
+  // Only perform breach check if explicitly enabled via environment variable
+  if (process.env.ENABLE_PWNED_CHECK !== 'true') {
     return false;
   }
 

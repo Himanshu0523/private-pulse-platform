@@ -3,8 +3,8 @@ const { validate } = require('./validate');
 
 const registerSchema = Joi.object({
   email: Joi.string().email().required().trim().lowercase(),
-  password: Joi.string().min(8).max(128).required().messages({
-    'string.min': 'Password must be at least 8 characters long',
+  password: Joi.string().min(6).max(128).required().messages({
+    'string.min': 'Password must be at least 6 characters long',
   }),
   displayName: Joi.string().min(2).max(60).trim().required(),
 }).unknown(true);

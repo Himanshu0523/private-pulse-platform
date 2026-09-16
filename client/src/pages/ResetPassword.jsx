@@ -22,8 +22,8 @@ export default function ResetPasswordPage() {
       showToast('Please fill in all fields', 'error')
       return
     }
-    if (password.length < 8) {
-      showToast('Password must be at least 8 characters', 'error')
+    if (password.length < 6) {
+      showToast('Password must be at least 6 characters', 'error')
       return
     }
     if (password !== confirmPassword) {
