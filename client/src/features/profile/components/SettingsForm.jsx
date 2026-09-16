@@ -262,31 +262,60 @@ export default function SettingsForm() {
       {/* TAB 1: General & Appearance */}
       {activeTab === 'general' && (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 animate-in fade-in duration-150">
-          <Card className="p-4 sm:p-5">
-            <div className="flex items-center gap-2.5 mb-3">
-              <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
-                <Sun className="w-4 h-4" />
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card className="p-4 sm:p-5 flex flex-col justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-text">Appearance & Theme</h3>
-                <p className="text-xs text-muted">Customize the visual theme of your workspace</p>
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
+                    <Sun className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-text">Appearance & Theme</h3>
+                    <p className="text-xs text-muted">Customize the visual theme of your workspace</p>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
-              <select
-                {...register('theme')}
-                className="w-full sm:w-auto border rounded-xl px-3.5 py-2 text-xs bg-background text-text border-border/80 focus:outline-none focus:ring-2 focus:ring-primary/40"
-              >
-                <option value="light">Light Theme</option>
-                <option value="dark">Dark Theme</option>
-              </select>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-border/40">
+                <select
+                  {...register('theme')}
+                  className="w-full sm:w-auto border rounded-xl px-3.5 py-2 text-xs bg-background text-text border-border/80 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                >
+                  <option value="light">Light Theme</option>
+                  <option value="dark">Dark Theme</option>
+                </select>
 
-              <Button type="button" variant="outline" size="sm" onClick={toggleTheme} className="w-full sm:w-auto justify-center">
-                <Moon className="w-3.5 h-3.5 mr-1.5" /> Toggle Theme
-              </Button>
-            </div>
-          </Card>
+                <Button type="button" variant="outline" size="sm" onClick={toggleTheme} className="w-full sm:w-auto justify-center">
+                  <Moon className="w-3.5 h-3.5 mr-1.5" /> Toggle Theme
+                </Button>
+              </div>
+            </Card>
+
+            <Card className="p-4 sm:p-5 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 shrink-0">
+                    <Eye className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-text">Profile Privacy</h3>
+                    <p className="text-xs text-muted">Control who can view your profile & information</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-border/40">
+                <select
+                  {...register('profileVisibility')}
+                  className="w-full border rounded-xl px-3.5 py-2 text-xs bg-background text-text border-border/80 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                >
+                  <option value="public">Public (Everyone in workspace)</option>
+                  <option value="friends">Friends only</option>
+                  <option value="private">Private (Only you)</option>
+                </select>
+              </div>
+            </Card>
+          </div>
 
           <Card className="p-4 sm:p-5">
             <div className="flex items-center gap-2.5 mb-3">
@@ -295,7 +324,7 @@ export default function SettingsForm() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-text">Notification Preferences</h3>
-                <p className="text-xs text-muted">Choose how you want to be alerted for new messages</p>
+                <p className="text-xs text-muted">Choose how you want to be alerted for new messages & activity</p>
               </div>
             </div>
 
@@ -306,7 +335,7 @@ export default function SettingsForm() {
                   {...register('emailNotifications')}
                   className="rounded border-border text-primary focus:ring-primary/40"
                 />
-                <span>Email notifications for important mentions and digests</span>
+                <span>Email notifications for important mentions and daily digests</span>
               </label>
 
               <label className="flex items-center gap-2.5 text-xs text-text cursor-pointer">
@@ -318,27 +347,6 @@ export default function SettingsForm() {
                 <span>In-app and browser desktop push notifications</span>
               </label>
             </div>
-          </Card>
-
-          <Card className="p-4 sm:p-5">
-            <div className="flex items-center gap-2.5 mb-3">
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 shrink-0">
-                <Eye className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-text">Profile Privacy</h3>
-                <p className="text-xs text-muted">Control who can view your profile and contact information</p>
-              </div>
-            </div>
-
-            <select
-              {...register('profileVisibility')}
-              className="w-full border rounded-xl px-3.5 py-2 text-xs bg-background text-text border-border/80 focus:outline-none focus:ring-2 focus:ring-primary/40"
-            >
-              <option value="public">Public (Everyone in workspace)</option>
-              <option value="friends">Friends only</option>
-              <option value="private">Private (Only you)</option>
-            </select>
           </Card>
 
           <Button type="submit" className="w-full py-2.5 text-xs font-semibold" disabled={updateMutation.isPending}>
