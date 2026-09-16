@@ -68,9 +68,11 @@ export default function DeleteAccountModal({ isOpen, onClose }) {
         style={{
           background: '#1e1e2e',
           borderRadius: '16px',
-          padding: '32px',
+          padding: '24px 20px',
           maxWidth: '480px',
-          width: '90%',
+          width: '92%',
+          maxHeight: '90vh',
+          overflowY: 'auto',
           border: '1px solid rgba(239,68,68,0.3)',
           boxShadow: '0 24px 48px rgba(0,0,0,0.4)',
         }}

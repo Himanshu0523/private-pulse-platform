@@ -106,46 +106,49 @@ export default function SettingsForm() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Settings Navigation Tabs */}
-      <div className="flex items-center gap-1.5 p-1 bg-surface2/60 border border-border/70 rounded-2xl">
+    <div className="space-y-4 sm:space-y-6 w-full">
+      {/* Responsive Settings Navigation Tabs */}
+      <div className="flex items-center gap-1 p-1 bg-surface2/70 border border-border/80 rounded-2xl overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => setActiveTab('general')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all flex-1 justify-center ${
+          className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all flex-1 justify-center whitespace-nowrap min-w-0 ${
             activeTab === 'general'
               ? 'bg-primary text-white shadow-md shadow-primary/25'
               : 'text-muted hover:text-text hover:bg-surface/50'
           }`}
         >
-          <Sliders className="w-3.5 h-3.5" />
-          General & Appearance
+          <Sliders className="w-3.5 h-3.5 shrink-0" />
+          <span className="hidden xs:inline sm:inline">General & Appearance</span>
+          <span className="xs:hidden sm:hidden">General</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('security')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all flex-1 justify-center ${
+          className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all flex-1 justify-center whitespace-nowrap min-w-0 ${
             activeTab === 'security'
               ? 'bg-primary text-white shadow-md shadow-primary/25'
               : 'text-muted hover:text-text hover:bg-surface/50'
           }`}
         >
-          <Shield className="w-3.5 h-3.5" />
-          Security & 2FA
+          <Shield className="w-3.5 h-3.5 shrink-0" />
+          <span className="hidden xs:inline sm:inline">Security & 2FA</span>
+          <span className="xs:hidden sm:hidden">Security</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('privacy')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all flex-1 justify-center ${
+          className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all flex-1 justify-center whitespace-nowrap min-w-0 ${
             activeTab === 'privacy'
               ? 'bg-primary text-white shadow-md shadow-primary/25'
               : 'text-muted hover:text-text hover:bg-surface/50'
           }`}
         >
-          <FileText className="w-3.5 h-3.5" />
-          Privacy & Data
+          <FileText className="w-3.5 h-3.5 shrink-0" />
+          <span className="hidden xs:inline sm:inline">Privacy & Data</span>
+          <span className="xs:hidden sm:hidden">Privacy</span>
         </button>
       </div>
 
@@ -259,9 +262,9 @@ export default function SettingsForm() {
       {/* TAB 1: General & Appearance */}
       {activeTab === 'general' && (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 animate-in fade-in duration-150">
-          <Card className="p-5">
+          <Card className="p-4 sm:p-5">
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
                 <Sun className="w-4 h-4" />
               </div>
               <div>
@@ -270,24 +273,24 @@ export default function SettingsForm() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2">
               <select
                 {...register('theme')}
-                className="border rounded-xl px-3.5 py-2 text-xs bg-background text-text border-border/80 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="w-full sm:w-auto border rounded-xl px-3.5 py-2 text-xs bg-background text-text border-border/80 focus:outline-none focus:ring-2 focus:ring-primary/40"
               >
                 <option value="light">Light Theme</option>
                 <option value="dark">Dark Theme</option>
               </select>
 
-              <Button type="button" variant="outline" size="sm" onClick={toggleTheme}>
+              <Button type="button" variant="outline" size="sm" onClick={toggleTheme} className="w-full sm:w-auto justify-center">
                 <Moon className="w-3.5 h-3.5 mr-1.5" /> Toggle Theme
               </Button>
             </div>
           </Card>
 
-          <Card className="p-5">
+          <Card className="p-4 sm:p-5">
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500">
+              <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500 shrink-0">
                 <Bell className="w-4 h-4" />
               </div>
               <div>
@@ -317,9 +320,9 @@ export default function SettingsForm() {
             </div>
           </Card>
 
-          <Card className="p-5">
+          <Card className="p-4 sm:p-5">
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 shrink-0">
                 <Eye className="w-4 h-4" />
               </div>
               <div>
@@ -348,20 +351,20 @@ export default function SettingsForm() {
       {activeTab === 'security' && (
         <div className="space-y-4 animate-in fade-in duration-150">
           {/* Two-Factor Authentication Security Card */}
-          <Card className="p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2.5">
-                <div className={`p-2 rounded-xl border ${twoFactorActive ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-amber-500/10 text-amber-500 border-amber-500/20'}`}>
+          <Card className="p-4 sm:p-5">
+            <div className="flex items-start sm:items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className={`p-2 rounded-xl border shrink-0 ${twoFactorActive ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-amber-500/10 text-amber-500 border-amber-500/20'}`}>
                   {twoFactorActive ? <ShieldCheck className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
                 </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-text">Two-Factor Authentication (2FA)</h3>
-                  <p className="text-xs text-muted">
-                    {twoFactorActive ? 'Active and protecting your account' : 'Strongly recommended for account protection'}
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-text truncate">Two-Factor Auth (2FA)</h3>
+                  <p className="text-xs text-muted truncate">
+                    {twoFactorActive ? 'Active and protecting account' : 'Recommended for protection'}
                   </p>
                 </div>
               </div>
-              <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium border ${twoFactorActive ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'bg-slate-200 dark:bg-slate-800 text-muted border-border/80'}`}>
+              <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium shrink-0 border ${twoFactorActive ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'bg-slate-200 dark:bg-slate-800 text-muted border-border/80'}`}>
                 {twoFactorActive ? 'Enabled' : 'Disabled'}
               </span>
             </div>
@@ -372,12 +375,12 @@ export default function SettingsForm() {
                 : 'Secure your login by requiring a verification code from Google Authenticator, Authy, or 1Password in addition to your password.'}
             </p>
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 pt-1">
               {!twoFactorActive ? (
                 <Button
                   type="button"
                   onClick={() => setIsSetupOpen(true)}
-                  className="flex items-center gap-1.5 text-xs py-2"
+                  className="flex items-center justify-center gap-1.5 text-xs py-2 w-full sm:w-auto"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   Set Up 2FA
@@ -388,16 +391,16 @@ export default function SettingsForm() {
                     type="button"
                     variant="outline"
                     onClick={() => setPasswordPromptAction('regenerate')}
-                    className="flex items-center gap-1.5 text-xs py-2"
+                    className="flex items-center justify-center gap-1.5 text-xs py-2 w-full sm:w-auto"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    Regenerate Backup Codes
+                    Regenerate Codes
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
                     onClick={() => setPasswordPromptAction('disable')}
-                    className="text-xs py-2 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+                    className="text-xs py-2 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 w-full sm:w-auto justify-center"
                   >
                     Disable 2FA
                   </Button>
@@ -407,10 +410,10 @@ export default function SettingsForm() {
           </Card>
 
           {/* WebAuthn / Passkeys Security Card */}
-          <Card className="p-5">
+          <Card className="p-4 sm:p-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+                <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 shrink-0">
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
@@ -424,7 +427,7 @@ export default function SettingsForm() {
               Passkeys allow you to sign in with biometric authentication directly from your device without needing a password.
             </p>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5">
               <Button
                 type="button"
                 variant="outline"
@@ -454,10 +457,10 @@ export default function SettingsForm() {
                     setActionLoading(false);
                   }
                 }}
-                className="flex items-center gap-1.5 text-xs py-2"
+                className="flex items-center justify-center gap-1.5 text-xs py-2 w-full sm:w-auto"
               >
                 <KeyRound className="w-3.5 h-3.5 text-indigo-500" />
-                {actionLoading ? 'Registering...' : 'Register Device Passkey'}
+                {actionLoading ? 'Registering...' : 'Register Passkey'}
               </Button>
 
               <Button
@@ -474,7 +477,7 @@ export default function SettingsForm() {
                     }
                   }
                 }}
-                className="text-xs py-2 text-amber-500 hover:text-amber-600 hover:bg-amber-500/10"
+                className="text-xs py-2 text-amber-500 hover:text-amber-600 hover:bg-amber-500/10 w-full sm:w-auto justify-center"
               >
                 Sign Out Everywhere
               </Button>
@@ -486,7 +489,7 @@ export default function SettingsForm() {
       {/* TAB 3: Privacy, Data & Danger Zone */}
       {activeTab === 'privacy' && (
         <div className="space-y-4 animate-in fade-in duration-150">
-          <Card className="p-5">
+          <Card className="p-4 sm:p-5">
             <h3 className="text-sm font-semibold text-text mb-1 flex items-center gap-2">
               <Download size={16} className="text-primary" />
               Data Portability (GDPR Export)
@@ -497,7 +500,7 @@ export default function SettingsForm() {
             <DataExportButton />
           </Card>
 
-          <Card className="p-5">
+          <Card className="p-4 sm:p-5">
             <h3 className="text-sm font-semibold text-text mb-1 flex items-center gap-2">
               <Blocks size={16} className="text-indigo-400" />
               Workspace Integrations
@@ -505,15 +508,15 @@ export default function SettingsForm() {
             <p className="text-xs text-muted mb-4">
               Connect external tools, GitHub repositories, Jira issues, and alerting webhooks.
             </p>
-            <Link to="/integrations">
-              <Button variant="outline" size="sm" className="text-xs">
+            <Link to="/integrations" className="inline-block w-full sm:w-auto">
+              <Button variant="outline" size="sm" className="text-xs w-full sm:w-auto justify-center">
                 Open Integrations Directory →
               </Button>
             </Link>
           </Card>
 
           {/* Danger Zone Card */}
-          <Card className="p-5 border-rose-500/25 bg-rose-500/5">
+          <Card className="p-4 sm:p-5 border-rose-500/25 bg-rose-500/5">
             <h4 className="text-sm font-semibold mb-1.5 flex items-center gap-1.5 text-rose-500">
               <Trash2 size={16} />
               Danger Zone
@@ -524,7 +527,7 @@ export default function SettingsForm() {
             <button
               type="button"
               onClick={() => setShowDeleteModal(true)}
-              className="px-4 py-2 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-semibold transition-colors"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-semibold transition-colors text-center"
             >
               Delete My Account
             </button>
