@@ -40,13 +40,13 @@ const verifyCsrfToken = (req, res, next) => {
     path.startsWith('/health') ||
     path.startsWith('/metrics') ||
     path === '/' ||
-    path === '/api/csrf-token' ||
-    path === '/api/auth/login' ||
-    path === '/api/auth/register' ||
-    path === '/api/auth/refresh' ||
-    path === '/api/auth/forgot-password' ||
-    path === '/api/auth/reset-password' ||
-    path === '/api/auth/resend-verification' ||
+    path.startsWith('/api/csrf-token') ||
+    path.startsWith('/api/auth/login') ||
+    path.startsWith('/api/auth/register') ||
+    path.startsWith('/api/auth/refresh') ||
+    path.startsWith('/api/auth/forgot-password') ||
+    path.startsWith('/api/auth/reset-password') ||
+    path.startsWith('/api/auth/resend-verification') ||
     path.startsWith('/api/auth/passkeys/login-')
   ) {
     return next();
