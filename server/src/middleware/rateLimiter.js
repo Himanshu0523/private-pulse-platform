@@ -19,17 +19,17 @@ const createLimiter = (options) =>
 module.exports = {
   loginLimiter: createLimiter({
     windowMs: 15 * 60 * 1000,
-    max: 10,
-    message: 'Too many login attempts. Please try again in 15 minutes.',
+    max: 60,
+    message: 'Too many login attempts. Please try again in a few minutes.',
   }),
   registerLimiter: createLimiter({
-    windowMs: 60 * 60 * 1000,
-    max: 5,
-    message: 'Too many registration requests from this IP. Please try again in an hour.',
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    message: 'Too many registration requests. Please try again in a few minutes.',
   }),
   passwordResetLimiter: createLimiter({
-    windowMs: 60 * 60 * 1000,
-    max: 5,
+    windowMs: 15 * 60 * 1000,
+    max: 30,
     message: 'Too many password reset attempts. Please try again later.',
   }),
   messageLimiter: createLimiter({
