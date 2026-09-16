@@ -6,17 +6,20 @@ export default function SettingsPage() {
   const navigate = useNavigate()
 
   return (
-    <div className="py-8 max-w-lg mx-auto">
-      <div className="flex items-center gap-4 mb-6">
+    <div className="py-6 max-w-xl mx-auto px-4 sm:px-0 animate-in fade-in duration-150">
+      <div className="flex items-center gap-3.5 mb-6">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="p-2 rounded-xl border border-border hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          className="p-2 rounded-xl border border-border/80 bg-surface2/50 hover:bg-surface2 transition-colors"
           title="Go Back"
         >
-          <ArrowLeft className="h-5 w-5 text-text" />
+          <ArrowLeft className="h-4 w-4 text-text" />
         </button>
-        <h1 className="text-2xl font-bold">Settings</h1>
+        <div>
+          <h1 className="text-xl font-bold text-text">Workspace Settings</h1>
+          <p className="text-xs text-muted">Manage your appearance, security, notifications, and data privacy</p>
+        </div>
       </div>
       <SettingsForm />
     </div>
