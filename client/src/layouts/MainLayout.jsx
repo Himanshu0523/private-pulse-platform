@@ -1,14 +1,12 @@
 import { Outlet } from 'react-router-dom';
 import Navbar from '@/components/common/Navbar';
 import Footer from '@/components/common/Footer';
-import AppVideoBackground from '@/components/common/AppVideoBackground';
 import GatewayRecoveryBanner from '@/components/common/GatewayRecoveryBanner';
 
 export default function MainLayout() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-background/30 text-text">
+    <div className="relative flex min-h-screen flex-col bg-background text-text">
       <GatewayRecoveryBanner />
-      <AppVideoBackground speed={0.4} opacity="opacity-80 dark:opacity-60" />
       
       {/* 2. Global Navigation */}
       <Navbar />

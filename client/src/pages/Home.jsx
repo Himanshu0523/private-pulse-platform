@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
-import { ChevronRight, ChevronDown, Server, Layers, Cloud, Cpu, Terminal, Database } from "lucide-react";
+import { ChevronRight, ChevronDown, Server, Layers, Cloud, Terminal } from "lucide-react";
 import { STYLES } from "@/constants/styles";
 import veoVideoLoader from "@/asserts/The_Veo_Generation_Prompt__A.mp4";
 import aiSummarizeImg from "@/asserts/home/ai_summarize.png";

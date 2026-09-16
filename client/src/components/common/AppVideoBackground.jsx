@@ -8,7 +8,7 @@ const PUBLIC_VIDEO = '/bgImage.mp4';
  * Plays background video continuously on an infinite loop at slow speed (default 0.5x),
  * with a light/ambient overlay to ensure excellent readability across all pages.
  */
-export default function AppVideoBackground({ speed = 0.5, opacity = "opacity-75 dark:opacity-55" }) {
+export default function AppVideoBackground({ speed = 0.5, opacity = "opacity-90 dark:opacity-75" }) {
   const videoRef = useRef(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -52,8 +52,8 @@ export default function AppVideoBackground({ speed = 0.5, opacity = "opacity-75 
         <source src={bgVideo} type="video/mp4" />
       </video>
 
-      {/* Subtle translucent overlay for text contrast while keeping background video vivid */}
-      <div className="absolute inset-0 bg-white/40 dark:bg-slate-950/60" />
+      {/* Transparent overlay allowing video/artwork to shine through with high clarity */}
+      <div className="absolute inset-0 bg-white/15 dark:bg-slate-950/30 backdrop-blur-[1px]" />
     </div>
   );
 }

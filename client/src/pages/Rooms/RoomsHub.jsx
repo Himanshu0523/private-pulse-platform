@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createInstantRoom, joinRoom, getOrCreatePersonalRoom } from '@/features/rooms/api/rooms';
 import { useToast } from '@/context/ToastContext';
@@ -35,7 +36,14 @@ export default function RoomsHub() {
   const [personalRoom, setPersonalRoom] = useState(null);
   const [copied, setCopied] = useState(false);
   const [inviteCopied, setInviteCopied] = useState(false);
-  const [recentRooms, setRecentRooms] = useState([]);
+  const [recentRooms, setRecentRooms] = useState(() => {
+    try {
+      const saved = localStorage.getItem('recent_rooms');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState({
     create: false,
@@ -66,33 +74,41 @@ export default function RoomsHub() {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  // Fetch personal room on mount & retrieve recent rooms from localStorage
-  useEffect(() => {
-    fetchPersonalRoom();
-    const saved = localStorage.getItem('recent_rooms');
-    if (saved) {
+  const saveRecentRoom = useCallback((code) => {
+    if (!code) return;
+    setRecentRooms((prev) => {
+      const updated = [code, ...prev.filter((c) => c !== code)].slice(0, 5);
       try {
-        setRecentRooms(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
+        localStorage.setItem('recent_rooms', JSON.stringify(updated));
+      } catch {
+        // ignore storage errors
       }
-    }
+      return updated;
+    });
   }, []);
 
-  const saveRecentRoom = (code) => {
-    const updated = [code, ...recentRooms.filter((c) => c !== code)].slice(0, 5);
-    setRecentRooms(updated);
-    localStorage.setItem('recent_rooms', JSON.stringify(updated));
-  };
-
-  const fetchPersonalRoom = async () => {
+  const fetchPersonalRoom = useCallback(async () => {
     try {
       const { room } = await getOrCreatePersonalRoom();
       setPersonalRoom(room);
     } catch (err) {
       console.error('Failed to load personal room', err);
     }
-  };
+  }, []);
+
+  // Fetch personal room on mount
+  useEffect(() => {
+    let isMounted = true;
+    const timer = setTimeout(() => {
+      if (isMounted) {
+        fetchPersonalRoom();
+      }
+    }, 0);
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [fetchPersonalRoom]);
 
   // Open Wizard modal
   const handleOpenWizard = () => {
@@ -241,13 +257,13 @@ export default function RoomsHub() {
       {/* Quick Action Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         {/* Instant Meeting Card */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-border/60 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="h-12 w-12 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
               <Zap className="h-6 w-6" />
             </div>
-            <h2 className="text-xl font-bold">Instant Meeting</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <h2 className="text-xl font-bold text-text">Instant Meeting</h2>
+            <p className="text-xs text-muted">
               Configure & create an encrypted live video room with passcode, waiting room, or entry rules.
             </p>
           </div>
@@ -262,21 +278,21 @@ export default function RoomsHub() {
         </div>
 
         {/* Personal Room Card */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-border/60 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="h-12 w-12 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
               <Home className="h-6 w-6" />
             </div>
-            <h2 className="text-xl font-bold">Personal Room</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <h2 className="text-xl font-bold text-text">Personal Room</h2>
+            <p className="text-xs text-muted">
               Your dedicated 24/7 meeting space. Always available at your personal room code.
             </p>
             {personalRoom && (
-              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800/60 text-xs font-mono">
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-surface2 text-xs font-mono text-text border border-border/60">
                 <span className="truncate">Code: {personalRoom.roomCode}</span>
                 <button
                   onClick={copyPersonalLink}
-                  className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                  className="p-1 rounded hover:bg-surface text-muted hover:text-text transition-colors"
                   title="Copy link"
                 >
                   {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
@@ -295,13 +311,13 @@ export default function RoomsHub() {
         </div>
 
         {/* Join Room Card */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-border/60 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="h-12 w-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
               <LogIn className="h-6 w-6" />
             </div>
-            <h2 className="text-xl font-bold">Join Meeting</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <h2 className="text-xl font-bold text-text">Join Meeting</h2>
+            <p className="text-xs text-muted">
               Enter an 8-character meeting code provided by your host to join directly.
             </p>
           </div>
@@ -312,7 +328,7 @@ export default function RoomsHub() {
               onChange={(e) => setRoomCodeInput(e.target.value)}
               placeholder="e.g. ABC123XY"
               maxLength={10}
-              className="w-full py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono uppercase tracking-widest text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full py-2.5 px-3 rounded-xl border border-border bg-surface2 text-center font-mono uppercase tracking-widest text-sm text-text focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <button
               type="submit"
@@ -333,52 +349,52 @@ export default function RoomsHub() {
       )}
 
       {/* Collaboration Tools Quick Navigation Bar */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
-        <h2 className="text-lg font-bold flex items-center gap-2">
+      <div className="rounded-2xl border border-border/60 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl p-6 shadow-sm space-y-4">
+        <h2 className="text-lg font-bold flex items-center gap-2 text-text">
           <Layers className="h-5 w-5 text-indigo-500" /> Collaboration & Room Tools
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <button
             onClick={() => navigate('/settings/calls')}
-            className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 hover:bg-indigo-500/10 dark:hover:bg-indigo-500/20 hover:border-indigo-500/30 transition-all text-left space-y-2 group"
+            className="p-4 rounded-xl border border-border bg-surface2 hover:bg-indigo-500/10 hover:border-indigo-500/30 transition-all text-left space-y-2 group"
           >
             <Settings className="h-5 w-5 text-indigo-500 group-hover:scale-110 transition-transform" />
             <div>
-              <p className="text-sm font-semibold">Device Settings</p>
-              <p className="text-xs text-slate-500">Mic, Cam & Speaker test</p>
+              <p className="text-sm font-semibold text-text">Device Settings</p>
+              <p className="text-xs text-muted">Mic, Cam & Speaker test</p>
             </div>
           </button>
 
           <button
             onClick={() => navigate('/calls/scheduled')}
-            className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 hover:bg-purple-500/10 dark:hover:bg-purple-500/20 hover:border-purple-500/30 transition-all text-left space-y-2 group"
+            className="p-4 rounded-xl border border-border bg-surface2 hover:bg-purple-500/10 hover:border-purple-500/30 transition-all text-left space-y-2 group"
           >
             <Calendar className="h-5 w-5 text-purple-500 group-hover:scale-110 transition-transform" />
             <div>
-              <p className="text-sm font-semibold">Scheduled Calls</p>
-              <p className="text-xs text-slate-500">Upcoming calendar meetings</p>
+              <p className="text-sm font-semibold text-text">Scheduled Calls</p>
+              <p className="text-xs text-muted">Upcoming calendar meetings</p>
             </div>
           </button>
 
           <button
             onClick={() => navigate('/whiteboard')}
-            className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 hover:bg-pink-500/10 dark:hover:bg-pink-500/20 hover:border-pink-500/30 transition-all text-left space-y-2 group"
+            className="p-4 rounded-xl border border-border bg-surface2 hover:bg-pink-500/10 hover:border-pink-500/30 transition-all text-left space-y-2 group"
           >
             <Presentation className="h-5 w-5 text-pink-500 group-hover:scale-110 transition-transform" />
             <div>
-              <p className="text-sm font-semibold">Live Whiteboard</p>
-              <p className="text-xs text-slate-500">Realtime canvas drawing</p>
+              <p className="text-sm font-semibold text-text">Live Whiteboard</p>
+              <p className="text-xs text-muted">Realtime canvas drawing</p>
             </div>
           </button>
 
           <button
             onClick={() => navigate('/files')}
-            className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 hover:bg-emerald-500/10 dark:hover:bg-emerald-500/20 hover:border-emerald-500/30 transition-all text-left space-y-2 group"
+            className="p-4 rounded-xl border border-border bg-surface2 hover:bg-emerald-500/10 hover:border-emerald-500/30 transition-all text-left space-y-2 group"
           >
             <Layers className="h-5 w-5 text-emerald-500 group-hover:scale-110 transition-transform" />
             <div>
-              <p className="text-sm font-semibold">File Hub</p>
-              <p className="text-xs text-slate-500">Shared room attachments</p>
+              <p className="text-sm font-semibold text-text">File Hub</p>
+              <p className="text-xs text-muted">Shared room attachments</p>
             </div>
           </button>
         </div>
@@ -386,17 +402,17 @@ export default function RoomsHub() {
 
       {/* Recent Rooms Section */}
       {recentRooms.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
-          <h2 className="text-lg font-bold flex items-center gap-2">
+        <div className="rounded-2xl border border-border/60 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl p-6 shadow-sm space-y-4">
+          <h2 className="text-lg font-bold flex items-center gap-2 text-text">
             <Clock className="h-5 w-5 text-purple-500" /> Recent Rooms
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {recentRooms.map((code) => (
               <div
                 key={code}
-                className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="flex items-center justify-between p-3 rounded-xl border border-border bg-surface2 hover:bg-surface transition-colors"
               >
-                <span className="font-mono text-sm font-semibold">Code: {code}</span>
+                <span className="font-mono text-sm font-semibold text-text">Code: {code}</span>
                 <button
                   onClick={() => navigate(`/room/${code}`)}
                   className="px-3 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-xs font-semibold flex items-center gap-1 transition-colors"
@@ -412,22 +428,22 @@ export default function RoomsHub() {
       {/* ─── MODAL 1: INSTANT MEETING CREATION WIZARD ─── */}
       {showWizard && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl space-y-6 text-slate-900 dark:text-slate-100 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-2xl space-y-6 text-text max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-border pb-4">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500">
                   <SlidersHorizontal className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold">New Meeting Options</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <h3 className="text-lg font-bold text-text">New Meeting Options</h3>
+                  <p className="text-xs text-muted">
                     Configure room rules and security before creating
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setShowWizard(false)}
-                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-muted hover:text-text hover:bg-surface2 transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -436,7 +452,7 @@ export default function RoomsHub() {
             <form onSubmit={handleWizardSubmit} className="space-y-5">
               {/* Meeting Title */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <label className="text-xs font-semibold uppercase tracking-wider text-muted">
                   Meeting Title
                 </label>
                 <input
@@ -446,23 +462,23 @@ export default function RoomsHub() {
                     setWizardSettings((prev) => ({ ...prev, title: e.target.value }))
                   }
                   placeholder="e.g. Daily Standup"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-surface2 text-sm text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
               {/* Security & Access */}
               <div className="space-y-3">
-                <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-xs font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
                   <Shield className="h-3.5 w-3.5 text-indigo-500" /> Access & Security
                 </h4>
 
                 {/* Waiting Room Toggle */}
-                <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+                <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-surface2">
                   <div className="flex items-center gap-3">
                     <Users className="h-4 w-4 text-purple-500" />
                     <div>
-                      <p className="text-sm font-semibold">Enable Waiting Room</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-sm font-semibold text-text">Enable Waiting Room</p>
+                      <p className="text-xs text-muted">
                         Host must admit participants manually
                       </p>
                     </div>
@@ -478,10 +494,10 @@ export default function RoomsHub() {
                 </div>
 
                 {/* Passcode Input */}
-                <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 space-y-2">
+                <div className="p-3 rounded-xl border border-border bg-surface2 space-y-2">
                   <div className="flex items-center gap-2">
                     <Key className="h-4 w-4 text-amber-500" />
-                    <span className="text-sm font-semibold">Passcode Protection</span>
+                    <span className="text-sm font-semibold text-text">Passcode Protection</span>
                   </div>
                   <input
                     type="text"
@@ -490,21 +506,21 @@ export default function RoomsHub() {
                       setWizardSettings((prev) => ({ ...prev, passcode: e.target.value }))
                     }
                     placeholder="Set passcode (Optional)"
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-1.5 rounded-lg border border-border bg-surface text-xs font-mono text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
               </div>
 
               {/* Participant Entry Rules */}
               <div className="space-y-3">
-                <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-xs font-semibold text-muted uppercase tracking-wider flex items-center gap-1.5">
                   <VolumeX className="h-3.5 w-3.5 text-pink-500" /> Participant Entry Rules
                 </h4>
 
-                <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+                <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-surface2">
                   <div className="flex items-center gap-3">
-                    <VolumeX className="h-4 w-4 text-slate-400" />
-                    <span className="text-sm font-semibold">Mute Participants on Entry</span>
+                    <VolumeX className="h-4 w-4 text-muted" />
+                    <span className="text-sm font-semibold text-text">Mute Participants on Entry</span>
                   </div>
                   <input
                     type="checkbox"
@@ -516,10 +532,10 @@ export default function RoomsHub() {
                   />
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+                <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-surface2">
                   <div className="flex items-center gap-3">
-                    <VideoOff className="h-4 w-4 text-slate-400" />
-                    <span className="text-sm font-semibold font-medium">Turn Off Video on Entry</span>
+                    <VideoOff className="h-4 w-4 text-muted" />
+                    <span className="text-sm font-semibold text-text">Turn Off Video on Entry</span>
                   </div>
                   <input
                     type="checkbox"
@@ -533,11 +549,11 @@ export default function RoomsHub() {
               </div>
 
               {/* Submit Buttons */}
-              <div className="flex items-center justify-end gap-3 border-t border-slate-200 dark:border-slate-800 pt-4">
+              <div className="flex items-center justify-end gap-3 border-t border-border pt-4">
                 <button
                   type="button"
                   onClick={() => setShowWizard(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="px-4 py-2 rounded-xl text-sm font-medium text-muted hover:text-text hover:bg-surface2 transition-colors"
                 >
                   Cancel
                 </button>
@@ -558,22 +574,22 @@ export default function RoomsHub() {
       {/* ─── MODAL 2: CREATED ROOM / SHARE INVITATION ─── */}
       {createdRoomInfo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl space-y-6 text-slate-900 dark:text-slate-100">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl space-y-6 text-text">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
                   <Check className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold">Meeting Created!</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <h3 className="text-lg font-bold text-text">Meeting Created!</h3>
+                  <p className="text-xs text-muted">
                     Share details with participants or join now
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setCreatedRoomInfo(null)}
-                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-muted hover:text-text hover:bg-surface2 transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -581,13 +597,13 @@ export default function RoomsHub() {
 
             <div className="space-y-4">
               <div>
-                <span className="text-xs text-slate-400 uppercase font-semibold">Title</span>
-                <p className="text-base font-bold">{createdRoomInfo.title || 'Instant Meeting'}</p>
+                <span className="text-xs text-muted uppercase font-semibold">Title</span>
+                <p className="text-base font-bold text-text">{createdRoomInfo.title || 'Instant Meeting'}</p>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/60 space-y-2">
+              <div className="p-3 rounded-xl bg-surface2 border border-border/60 space-y-2">
                 <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-slate-400 font-sans">Room Code:</span>
+                  <span className="text-muted font-sans">Room Code:</span>
                   <span className="font-bold text-indigo-500 tracking-wider">
                     {createdRoomInfo.roomCode}
                   </span>
@@ -595,7 +611,7 @@ export default function RoomsHub() {
 
                 {createdRoomInfo.settings?.passcode && (
                   <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-slate-400 font-sans">Passcode:</span>
+                    <span className="text-muted font-sans">Passcode:</span>
                     <span className="font-bold text-amber-500">
                       {createdRoomInfo.settings.passcode}
                     </span>
@@ -606,19 +622,19 @@ export default function RoomsHub() {
               <div className="flex gap-2">
                 <button
                   onClick={copyCreatedRoomLink}
-                  className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+                  className="flex-1 py-2 px-3 rounded-xl border border-border bg-surface2 hover:bg-surface text-xs font-medium text-text flex items-center justify-center gap-1.5 transition-colors"
                 >
                   {inviteCopied ? (
                     <Check className="h-4 w-4 text-emerald-500" />
                   ) : (
-                    <Copy className="h-4 w-4 text-slate-400" />
+                    <Copy className="h-4 w-4 text-muted" />
                   )}
                   {inviteCopied ? 'Copied Link' : 'Copy Join Link'}
                 </button>
 
                 <button
                   onClick={copyFullInvitation}
-                  className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+                  className="flex-1 py-2 px-3 rounded-xl border border-border bg-surface2 hover:bg-surface text-xs font-medium text-text flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Share2 className="h-4 w-4 text-indigo-500" />
                   Copy Invitation
@@ -626,7 +642,7 @@ export default function RoomsHub() {
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="pt-2 border-t border-border">
               <button
                 onClick={() => {
                   const code = createdRoomInfo.roomCode;
@@ -646,22 +662,22 @@ export default function RoomsHub() {
       {/* ─── MODAL 3: PASSCODE PROMPT FOR JOINING ─── */}
       {showPasscodePrompt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl space-y-5 text-slate-900 dark:text-slate-100">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 shadow-2xl space-y-5 text-text">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500">
                   <Lock className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold">Passcode Required</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <h3 className="text-base font-bold text-text">Passcode Required</h3>
+                  <p className="text-xs text-muted">
                     Room {targetJoinCode} is password-protected
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setShowPasscodePrompt(false)}
-                className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-muted hover:text-text hover:bg-surface2 transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -669,7 +685,7 @@ export default function RoomsHub() {
 
             <form onSubmit={handleJoin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-400 uppercase">
+                <label className="text-xs font-semibold text-muted uppercase">
                   Meeting Passcode
                 </label>
                 <input
@@ -678,7 +694,7 @@ export default function RoomsHub() {
                   onChange={(e) => setPasscodeInput(e.target.value)}
                   placeholder="Enter passcode"
                   autoFocus
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center font-mono tracking-widest text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full px-3 py-2 rounded-xl border border-border bg-surface2 text-center font-mono tracking-widest text-sm text-text focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
@@ -690,7 +706,7 @@ export default function RoomsHub() {
                 <button
                   type="button"
                   onClick={() => setShowPasscodePrompt(false)}
-                  className="px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="px-3 py-2 rounded-xl text-xs font-medium text-muted hover:text-text hover:bg-surface2"
                 >
                   Cancel
                 </button>

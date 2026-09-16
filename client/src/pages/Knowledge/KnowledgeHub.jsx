@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   BookOpen,
   Search,
@@ -9,12 +9,10 @@ import {
   XCircle,
   RefreshCw,
   Sparkles,
-  FileCode,
   ShieldAlert,
   ArrowRight,
   Filter,
   Trash2,
-  ExternalLink,
   MessageSquare,
   Clock,
   HardDrive,
@@ -22,6 +20,7 @@ import {
 } from 'lucide-react';
 import { knowledgeService } from '@/services/knowledgeService';
 import { useWorkspace } from '@/context/WorkspaceContext';
+import api from '@/services/axios';
 
 export default function KnowledgeHub() {
   const { currentWorkspace } = useWorkspace();
@@ -44,7 +43,6 @@ export default function KnowledgeHub() {
 
   // Quota & Tier State
   const [quota, setQuota] = useState(null);
-  const [loadingQuota, setLoadingQuota] = useState(false);
 
   // Modal / Reader State
   const [selectedArticle, setSelectedArticle] = useState(null);
@@ -64,7 +62,7 @@ export default function KnowledgeHub() {
   const categories = ['All', 'Decisions', 'Processes', 'Lessons Learned', 'FAQs', 'Code Snippets'];
 
   // Fetch articles
-  const fetchArticles = async () => {
+  const fetchArticles = useCallback(async () => {
     setLoading(true);
     try {
       const data = await knowledgeService.getArticles({
@@ -78,23 +76,20 @@ export default function KnowledgeHub() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [workspaceId, searchQuery, selectedCategory]);
 
   // Fetch quota
-  const fetchQuota = async () => {
-    setLoadingQuota(true);
+  const fetchQuota = useCallback(async () => {
     try {
       const data = await knowledgeService.getQuota({ workspaceId });
       setQuota(data.quota);
     } catch (err) {
       console.error('Failed to fetch quota:', err);
-    } finally {
-      setLoadingQuota(false);
     }
-  };
+  }, [workspaceId]);
 
   // Fetch alerts
-  const fetchAlerts = async () => {
+  const fetchAlerts = useCallback(async () => {
     setLoadingAlerts(true);
     try {
       const data = await knowledgeService.getDeprecationAlerts({ workspaceId });
@@ -104,23 +99,34 @@ export default function KnowledgeHub() {
     } finally {
       setLoadingAlerts(false);
     }
-  };
+  }, [workspaceId]);
 
   // Fetch conversations for indexing modal
-  const fetchConversations = async () => {
+  const fetchConversations = useCallback(async () => {
     try {
       const res = await api.get('/conversations');
       setConversations(res.data.conversations || res.data || []);
     } catch (err) {
       console.error('Failed to fetch conversations:', err);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchArticles();
-    fetchQuota();
-    fetchAlerts();
-  }, [workspaceId, selectedCategory]);
+    let active = true;
+
+    const timer = setTimeout(() => {
+      if (active) {
+        fetchArticles();
+        fetchQuota();
+        fetchAlerts();
+      }
+    }, 0);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [fetchArticles, fetchQuota, fetchAlerts]);
 
   // Handle Search
   const handleSearchSubmit = (e) => {
@@ -136,7 +142,7 @@ export default function KnowledgeHub() {
     try {
       const data = await knowledgeService.getExperts({ workspaceId, query: expertQuery });
       setExperts(data.experts || []);
-    } catch (err) {
+    } catch {
       showToast('Failed to find experts', 'error');
     } finally {
       setLoadingExperts(false);
@@ -173,7 +179,7 @@ export default function KnowledgeHub() {
       if (selectedArticle && selectedArticle._id === articleId) {
         setSelectedArticle(prev => ({ ...prev, isDeprecated: false, deprecationAlert: '' }));
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to verify article', 'error');
     }
   };
@@ -191,7 +197,7 @@ export default function KnowledgeHub() {
       if (selectedArticle && selectedArticle._id === articleId) {
         setSelectedArticle(prev => ({ ...prev, isDeprecated: true, deprecationReason: reason }));
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to deprecate article', 'error');
     }
   };
@@ -204,7 +210,7 @@ export default function KnowledgeHub() {
       showToast('Article deleted');
       setSelectedArticle(null);
       fetchArticles();
-    } catch (err) {
+    } catch {
       showToast('Failed to delete article', 'error');
     }
   };
@@ -216,7 +222,7 @@ export default function KnowledgeHub() {
       const res = await knowledgeService.updateTier({ workspaceId, tier: targetTier });
       setQuota(res.quota);
       showToast(`Tier updated to ${targetTier.toUpperCase()}!`);
-    } catch (err) {
+    } catch {
       showToast('Failed to update tier', 'error');
     }
   };

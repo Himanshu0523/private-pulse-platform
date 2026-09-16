@@ -64,14 +64,14 @@ export default function ChatHub() {
   const closeBlindSearch = useCallback(() => setIsBlindSearchOpen(false), []);
 
   // Helper to check if conversation is unread for current user
-  const isUnreadConv = (conv) => {
+  const isUnreadConv = useCallback((conv) => {
     const myParticipant = conv.participants?.find(
       p => (p.user?._id?.toString() || p.user?.toString()) === currentUser?.id
     );
     if (!conv.lastMessage || !conv.lastMessage.createdAt) return false;
     if (!myParticipant?.lastSeen) return true;
     return new Date(myParticipant.lastSeen) < new Date(conv.lastMessage.createdAt);
-  };
+  }, [currentUser?.id]);
 
   // Base list filtered by search query
   const searchFilteredConversations = useMemo(() => {
@@ -95,7 +95,7 @@ export default function ChatHub() {
       group: searchFilteredConversations.filter(c => c.type === 'group').length,
       favorites: searchFilteredConversations.filter(c => c.favoritedBy?.includes(currentUser?.id)).length
     };
-  }, [searchFilteredConversations, currentUser]);
+  }, [searchFilteredConversations, isUnreadConv, currentUser?.id]);
 
   // Final filtered list applying the active filter pill
   const filteredConversations = useMemo(() => {
@@ -111,19 +111,19 @@ export default function ChatHub() {
       }
       return true; // 'all'
     });
-  }, [searchFilteredConversations, activeFilter, currentUser]);
+  }, [searchFilteredConversations, activeFilter, isUnreadConv, currentUser?.id]);
 
   if (isLoading) return <Spinner />;
   if (isError) return <div className="text-red-400 p-8 text-center bg-red-400/10 m-4 rounded-xl">Failed to load conversations.</div>;
 
   return (
-    <div className="flex h-full w-full flex-1 min-h-0 bg-background overflow-hidden text-text">
+    <div className="flex h-full w-full flex-1 min-h-0 bg-transparent overflow-hidden text-text">
       
       {/* Left Sidebar */}
-      <div className={`w-full md:w-[380px] lg:w-[400px] flex-shrink-0 flex flex-col border-r border-border bg-surface/80 dark:bg-surface2/80 backdrop-blur-xl h-full transition-colors duration-200 ${conversationId ? 'hidden md:flex' : 'flex'}`}>
+      <div className={`w-full md:w-[380px] lg:w-[400px] flex-shrink-0 flex flex-col border-r border-border/60 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl h-full transition-colors duration-200 ${conversationId ? 'hidden md:flex' : 'flex'}`}>
         
         {/* 1. Header with working 3-dot dropdown menu + Blind Search trigger */}
-        <div className="flex justify-between items-center px-4 py-3 h-[60px] shrink-0 relative border-b border-border bg-surface/50 dark:bg-surface2/50">
+        <div className="flex justify-between items-center px-4 py-3 h-[60px] shrink-0 relative border-b border-border/50 bg-surface/35 dark:bg-surface2/35 backdrop-blur-lg">
           <h1 className="text-xl font-bold tracking-tight text-text">Chats</h1>
           <div className="flex items-center gap-2 text-muted relative" ref={menuRef}>
             {/* Ctrl+K — Blind Search shortcut button */}
@@ -372,7 +372,7 @@ export default function ChatHub() {
         </div>
 
         {/* 5. Bottom Profile (Real currentUser data) */}
-        <div className="h-[60px] px-4 bg-surface/70 dark:bg-surface2/70 border-t border-border flex justify-between items-center shrink-0">
+        <div className="h-[60px] px-4 bg-surface/35 dark:bg-surface2/35 backdrop-blur-lg border-t border-border/50 flex justify-between items-center shrink-0">
           <div className="flex items-center gap-3 overflow-hidden">
             <div className="h-9 w-9 rounded-xl bg-surface2 dark:bg-surface border border-border/60 flex-shrink-0 flex items-center justify-center overflow-hidden">
               {currentUser?.avatar ? (
@@ -400,7 +400,7 @@ export default function ChatHub() {
       </div>
 
       {/* Right Chat Area */}
-      <div className={`flex-1 flex flex-col min-w-0 bg-background h-full border-l border-border ${conversationId ? 'flex w-full' : 'hidden md:flex'}`}>
+      <div className={`flex-1 flex flex-col min-w-0 bg-transparent backdrop-blur-xs h-full border-l border-border/60 ${conversationId ? 'flex w-full' : 'hidden md:flex'}`}>
         <Outlet />
       </div>
 

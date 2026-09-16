@@ -43,7 +43,7 @@ export default function Sidebar() {
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed md:static top-0 left-0 z-50 h-full w-[240px] md:w-[75px] shrink-0 bg-surface/90 dark:bg-surface2/90 backdrop-blur-xl flex flex-col border-r border-border text-text shadow-sm transition-all duration-300 ease-in-out ${
+        className={`fixed md:static top-0 left-0 z-50 h-full w-[240px] md:w-[75px] shrink-0 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl flex flex-col border-r border-border/60 text-text shadow-sm transition-all duration-300 ease-in-out ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >

@@ -18,7 +18,7 @@ export default function Header() {
   useUnreadCount()
 
   return (
-    <header className="sticky top-0 z-40 h-14 flex items-center justify-between border-b border-border bg-surface/80 px-3 sm:px-4 backdrop-blur-xl overflow-visible">
+    <header className="sticky top-0 z-40 h-14 flex items-center justify-between border-b border-border/60 bg-surface/50 dark:bg-surface2/50 px-3 sm:px-4 backdrop-blur-xl overflow-visible">
       <div className="flex items-center gap-2 sm:gap-4 h-full">
         <Link to="/" className="relative z-10 w-16 sm:w-20 h-full flex items-center">
           <div className="absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none">
