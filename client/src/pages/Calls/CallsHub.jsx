@@ -23,16 +23,16 @@ function Avatar({ src, name, size = 'md' }) {
 // ─── Friend Call Card 
 function FriendCard({ friend, onCall, isLoading }) {
   return (
-    <div className="group flex items-center gap-4 rounded-2xl border border-border bg-surface p-4 transition-all hover:border-primary/30 hover:shadow-md hover:shadow-primary/5">
+    <div className="group flex items-center gap-3 sm:gap-4 rounded-2xl border border-border bg-surface p-3 sm:p-4 transition-all hover:border-primary/30 hover:shadow-md hover:shadow-primary/5">
       <div className="relative flex-shrink-0">
-        <Avatar src={friend.avatar} name={friend.displayName} />
+        <Avatar src={friend.avatar} name={friend.displayName} size="md" />
         {friend.isOnline && (
           <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 ring-2 ring-surface" />
         )}
       </div>
 
       <div className="flex-1 min-w-0">
-        <p className="font-semibold text-text truncate">{friend.displayName || friend.username}</p>
+        <p className="font-semibold text-text text-sm sm:text-base truncate">{friend.displayName || friend.username}</p>
         <p className="text-xs text-muted truncate">
           {friend.isOnline ? (
             <span className="text-green-500 font-medium">● Online</span>
@@ -42,13 +42,13 @@ function FriendCard({ friend, onCall, isLoading }) {
         </p>
       </div>
 
-      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex items-center gap-1.5 sm:gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
         {/* Audio Call */}
         <button
           onClick={() => onCall(friend, 'audio')}
           disabled={isLoading}
           title="Audio call"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-white active:scale-95 transition-all disabled:opacity-50"
+          className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-white active:scale-95 transition-all disabled:opacity-50"
         >
           <Phone className="h-4 w-4" />
         </button>
@@ -57,7 +57,7 @@ function FriendCard({ friend, onCall, isLoading }) {
           onClick={() => onCall(friend, 'video')}
           disabled={isLoading}
           title="Video call"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-white active:scale-95 transition-all disabled:opacity-50"
+          className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-white active:scale-95 transition-all disabled:opacity-50"
         >
           <Video className="h-4 w-4" />
         </button>
@@ -159,28 +159,28 @@ export default function CallsHub() {
   };
 
   return (
-    <div className="relative flex h-full w-full gap-6 overflow-hidden p-4 sm:p-6 lg:p-8">
+    <div className="w-full max-w-7xl mx-auto h-full flex flex-col lg:flex-row gap-6 p-3 sm:p-6 lg:p-8 overflow-y-auto lg:overflow-hidden animate-in fade-in duration-300">
 
       {/* ── Left: Friends dial pad ── */}
-      <div className="flex w-full flex-col gap-4 lg:w-[55%]">
+      <div className="flex w-full flex-col gap-4 lg:w-[58%] min-h-0">
 
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-text">Calls</h1>
-            <p className="text-sm text-muted">Place a call to your friends</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text">Calls</h1>
+            <p className="text-xs sm:text-sm text-muted">Place high-definition voice and video calls to your friends</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <Link
               to="/calls/history"
-              className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-sm font-medium text-muted hover:text-text hover:border-primary/40 transition-all"
+              className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs sm:text-sm font-medium text-muted hover:text-text hover:border-primary/40 transition-all"
             >
               <History className="h-4 w-4" />
               History
             </Link>
             <Link
               to="/settings/calls"
-              className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-sm font-medium text-muted hover:text-text hover:border-primary/40 transition-all"
+              className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs sm:text-sm font-medium text-muted hover:text-text hover:border-primary/40 transition-all"
             >
               <Settings className="h-4 w-4" />
               Settings
@@ -196,27 +196,27 @@ export default function CallsHub() {
             placeholder="Search friends…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-4 text-sm text-text placeholder:text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+            className="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-4 text-xs sm:text-sm text-text placeholder:text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
           />
         </div>
 
         {/* Friends list */}
-        <div className="flex flex-col gap-2 overflow-y-auto flex-1 pr-1">
+        <div className="flex flex-col gap-2.5 overflow-y-auto flex-1 pr-1 min-h-[300px]">
           {friendsLoading ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted">
               <Loader2 className="h-7 w-7 animate-spin text-primary" />
               <span className="text-sm">Loading friends…</span>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-16 text-center text-muted">
+            <div className="flex flex-col items-center justify-center gap-3 py-16 text-center text-muted bg-surface/40 rounded-2xl border border-border/50">
               <Users className="h-12 w-12 opacity-30" />
-              <p className="font-medium">
+              <p className="font-medium text-sm">
                 {search ? `No friends match "${search}"` : 'No friends yet'}
               </p>
               {!search && (
                 <Link
                   to="/friends/search"
-                  className="mt-1 rounded-xl bg-primary/10 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/20 transition-all"
+                  className="mt-1 rounded-xl bg-primary/10 px-4 py-2 text-xs sm:text-sm font-semibold text-primary hover:bg-primary/20 transition-all"
                 >
                   Find people to add
                 </Link>
@@ -236,14 +236,14 @@ export default function CallsHub() {
       </div>
 
       {/* ── Right: Recent call history ── */}
-      <div className="hidden lg:flex flex-col gap-4 w-[45%] rounded-2xl border border-border bg-surface/50 p-5">
+      <div className="flex flex-col gap-4 w-full lg:w-[42%] rounded-2xl border border-border bg-surface/50 p-4 sm:p-5 min-h-[250px] lg:min-h-0">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-text flex items-center gap-2">
+          <h2 className="font-semibold text-sm sm:text-base text-text flex items-center gap-2">
             <Clock className="h-4 w-4 text-muted" />
-            Recent
+            Recent Calls
           </h2>
-          <Link to="/calls/history" className="text-xs text-primary hover:underline">
-            See all
+          <Link to="/calls/history" className="text-xs text-primary hover:underline font-medium">
+            View full history
           </Link>
         </div>
 
@@ -252,7 +252,7 @@ export default function CallsHub() {
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-muted text-center">
               <Phone className="h-10 w-10 opacity-20" />
               <p className="text-sm">No calls yet</p>
-              <p className="text-xs opacity-60">Your call history will appear here</p>
+              <p className="text-xs opacity-60">Your recent voice & video calls will appear here</p>
             </div>
           ) : (
             history.map((call, i) => (

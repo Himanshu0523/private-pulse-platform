@@ -174,29 +174,29 @@ function MyFriendsSection() {
     )
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 16 }}>
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
       {friends.map((friend) => (
-        <div key={friend._id} style={cardStyle}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1 }}>
-            <Avatar src={friend.avatar} name={friend.displayName} status={friend.status} />
-            <div style={{ minWidth: 0 }}>
+        <div key={friend._id} className="rounded-2xl border border-border bg-surface p-3.5 sm:p-4 transition-all hover:border-primary/40 hover:shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <Avatar src={friend.avatar} name={friend.displayName} status={friend.status} size={46} />
+            <div className="min-w-0 flex-1">
               <Link
                 to={`/users/${friend._id}`}
-                className="text-text font-semibold text-[15px] hover:underline"
+                className="text-text font-semibold text-sm sm:text-base hover:underline block truncate"
               >
                 {friend.displayName}
               </Link>
-              <p className="text-muted text-xs mt-0.5 capitalize">
+              <p className="text-muted text-xs capitalize">
                 {friend.status || 'offline'}
               </p>
               {friend.bio && (
-                <p className="text-muted text-xs mt-1 truncate max-w-[180px]">
+                <p className="text-muted text-xs mt-0.5 truncate">
                   {friend.bio}
                 </p>
               )}
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
             <ActionBtn
               variant="ghost"
               onClick={() => removeMut.mutate(friend._id)}
@@ -229,18 +229,18 @@ function RequestsSection() {
     return <EmptyState icon="📬" title="No pending requests" subtitle="You're all caught up!" />
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="flex flex-col gap-3">
       {requests.map((req) => (
-        <div key={req._id} style={cardStyle}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1 }}>
-            <Avatar src={req.requester?.avatar} name={req.requester?.displayName} />
-            <div>
-              <p className="text-text font-semibold text-[15px]">{req.requester?.displayName}</p>
-              <p className="text-muted text-xs mt-0.5">{req.requester?.email}</p>
-              <p className="text-primary text-xs mt-1 font-medium">Wants to connect with you</p>
+        <div key={req._id} className="rounded-2xl border border-border bg-surface p-3.5 sm:p-4 transition-all hover:border-primary/40 hover:shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <Avatar src={req.requester?.avatar} name={req.requester?.displayName} size={46} />
+            <div className="min-w-0 flex-1">
+              <p className="text-text font-semibold text-sm sm:text-base truncate">{req.requester?.displayName}</p>
+              <p className="text-muted text-xs mt-0.5 truncate">{req.requester?.email}</p>
+              <p className="text-primary text-xs mt-0.5 font-medium">Wants to connect with you</p>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
             <ActionBtn
               variant="success"
               onClick={() => acceptMutation.mutate(req._id)}
@@ -447,7 +447,7 @@ export default function FriendsHubPage() {
   const { data: requests = [] } = useFriendRequestsQuery()
 
   return (
-    <div className="relative min-h-full w-full overflow-hidden text-text p-4 sm:p-6 lg:p-8">
+    <div className="relative min-h-full w-full max-w-7xl mx-auto overflow-hidden text-text p-3 sm:p-6 lg:p-8 animate-in fade-in duration-300">
 
       {/* Animated background blobs */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
@@ -455,14 +455,14 @@ export default function FriendsHubPage() {
         <div className="absolute -bottom-[100px] -right-[100px] h-[500px] w-[500px] rounded-full bg-blue-500/10 blur-[120px]" />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-5xl">
+      <div className="relative z-10 mx-auto w-full">
 
         {/* Header */}
-        <div className="mb-10">
-          <h1 className="mb-2 bg-gradient-to-r from-primary to-primaryHover bg-clip-text text-4xl font-extrabold tracking-tight text-transparent">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="mb-1.5 sm:mb-2 bg-gradient-to-r from-primary to-primaryHover bg-clip-text text-2xl sm:text-4xl font-extrabold tracking-tight text-transparent">
             Friends Hub
           </h1>
-          <p className="text-[15px] text-muted">
+          <p className="text-xs sm:text-sm text-muted">
             {friends.length > 0
               ? `You have ${friends.length} friend${friends.length > 1 ? 's' : ''}`
               : 'Grow your network'}
@@ -471,7 +471,7 @@ export default function FriendsHubPage() {
         </div>
 
         {/* Tab Bar */}
-        <div className="mb-8 flex gap-2 overflow-x-auto rounded-2xl bg-surface2 p-1.5 scrollbar-hide">
+        <div className="mb-6 sm:mb-8 flex gap-1.5 sm:gap-2 overflow-x-auto rounded-2xl bg-surface2 p-1.5 scrollbar-none">
           {TABS.map((tab) => {
             const badge = tab.id === 'requests' && requests.length > 0 ? requests.length : null
             const isActive = activeTab === tab.id
@@ -480,7 +480,7 @@ export default function FriendsHubPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex min-w-[120px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${
+                className={`relative flex flex-1 min-w-[90px] sm:min-w-[120px] items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap rounded-xl px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold transition-all duration-300 ${
                   isActive
                     ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
                     : 'bg-transparent text-muted hover:bg-surface hover:text-text'
@@ -489,7 +489,7 @@ export default function FriendsHubPage() {
                 <span>{tab.icon}</span>
                 <span>{tab.label}</span>
                 {badge && (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[11px] font-bold text-white">
+                  <span className="flex h-4 w-4 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-red-500 text-[10px] sm:text-[11px] font-bold text-white">
                     {badge}
                   </span>
                 )}

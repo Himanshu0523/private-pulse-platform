@@ -341,7 +341,7 @@ export default function NotificationHub() {
   if (isLoading) return <Spinner />;
 
   return (
-    <div className="max-w-6xl mx-auto h-full flex flex-col p-3 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 min-w-0 w-full overflow-x-hidden">
+    <div className="w-full max-w-7xl mx-auto min-h-full flex flex-col p-3 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 min-w-0 overflow-x-hidden">
       
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">

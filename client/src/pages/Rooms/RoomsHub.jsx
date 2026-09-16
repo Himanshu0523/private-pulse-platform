@@ -223,23 +223,23 @@ export default function RoomsHub() {
   };
 
   return (
-    <div className="h-full w-full flex-1 min-h-0 bg-[#0b141a] overflow-hidden text-[#e9edef]">
+    <div className="w-full max-w-7xl mx-auto min-h-full flex flex-col p-3 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 overflow-y-auto animate-in fade-in duration-300 text-text">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 p-8 text-white shadow-xl">
-        <div className="relative z-10 max-w-2xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold uppercase tracking-wider">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 p-5 sm:p-8 text-white shadow-xl">
+        <div className="relative z-10 max-w-2xl space-y-2 sm:space-y-3">
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-[11px] sm:text-xs font-semibold uppercase tracking-wider">
             <Sparkles className="h-3.5 w-3.5" /> WebRTC & Collaboration Hub
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight">Rooms Hub</h1>
-          <p className="text-white/80 text-sm">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Rooms Hub</h1>
+          <p className="text-white/85 text-xs sm:text-sm">
             Launch instant video conferences, customize meeting security, enter your personal space, or collaborate live with screen sharing and whiteboards.
           </p>
         </div>
-        <Video className="absolute -right-8 -bottom-8 h-64 w-64 text-white/10 pointer-events-none" />
+        <Video className="absolute -right-8 -bottom-8 h-48 sm:h-64 w-48 sm:w-64 text-white/10 pointer-events-none" />
       </div>
 
       {/* Quick Action Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         {/* Instant Meeting Card */}
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
           <div className="space-y-3">

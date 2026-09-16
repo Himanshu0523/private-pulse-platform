@@ -75,7 +75,7 @@ export default function ScheduledCallsPage() {
   }
 
   return (
-    <div className="py-6 max-w-4xl mx-auto space-y-6">
+    <div className="p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 w-full animate-in fade-in duration-300">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
