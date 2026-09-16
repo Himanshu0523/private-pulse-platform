@@ -39,26 +39,29 @@ flowchart TD
 1. **Request Intake**: `POST /api/auth/register` with `email`, `password`, `displayName`.
 2. **Schema & Strength Validation**:
    - Email format & normalization (lowercase, trimmed).
-   - Password strength validation (min 8 chars, mixed case, numbers, symbols).
-   - **HaveIBeenPwned API check**: Blocks passwords found in public breach databases.
+   - Password validation: Minimum 6 characters.
+   - **HaveIBeenPwned API check**: Optional leak check (`ENABLE_PWNED_CHECK=true`) with fail-open security.
 3. **Password Hashing**: Uses `argon2id` (or configurable bcrypt with salt factor 10).
-4. **User Document Creation**: Initialized with `isEmailVerified: false`.
-5. **Email Verification Dispatch**: 6-hour expiring cryptographic token dispatched via Nodemailer.
-6. **Audit Trail**: Generates `REGISTER_SUCCESS` or `REGISTER_FAILED` audit log.
+4. **User Document Creation & Verification Policy**:
+   - By default, `isEmailVerified` is automatically set to `true` and users are instantly issued access & refresh tokens to provide seamless onboarding.
+   - When `REQUIRE_EMAIL_VERIFICATION=true` is enabled in production, a 6-hour cryptographic token is dispatched via Resend HTTP API or Nodemailer SMTP.
+5. **Audit Trail**: Generates `REGISTER_SUCCESS` or `REGISTER_FAILED` audit log in the compliance ledger.
 
 ---
 
 ## 🔑 Step 3.2 — Login Protocol & 2FA
 
-1. **Brute Force Defense (`accountLock.js`)**: Tracks consecutive failed login attempts in Redis (`login:attempts:${email}`). 5 failures trigger a 15-minute temporary lockout (`429 Too Many Requests`).
+1. **Brute Force Defense (`accountLock.js`)**: Tracks consecutive failed login attempts in Redis (`login:attempts:${email}`). 5 failures trigger a 15-minute temporary lockout (`429 Too Many Requests`) with automated lockout alert emails.
 2. **Credential Verification**:
    - Compares plaintext password against Argon2id / Bcrypt hash.
    - **Transparent Lazy Migration**: Automatically migrates legacy bcrypt hashes to Argon2id upon valid login.
-3. **Email Verification Enforcement**: Returns `403 EMAIL_NOT_VERIFIED` if unverified.
+3. **Email Verification Policy**:
+   - If `REQUIRE_EMAIL_VERIFICATION=true` and unverified: Returns `403 EMAIL_NOT_VERIFIED`.
+   - In standard mode: Auto-verifies unverified legacy accounts upon successful password verification.
 4. **Two-Factor Authentication (TOTP)**:
    - If enabled: Returns `{ requires2FA: true, tempToken }` (5-minute expiring challenge).
-   - Verified via `POST /api/auth/verify-2fa-login` with 6-digit TOTP or 8-digit emergency backup code.
-5. **Token Issuance**: Issues short-lived Access Token and sets long-lived Refresh Token in `HttpOnly`, `SameSite=None`, `Secure` cookie.
+   - Verified via `POST /api/auth/2fa/verify-login` with 6-digit TOTP or 8-digit emergency backup code.
+5. **Token Issuance**: Issues short-lived Access Token (15m) and sets long-lived Refresh Token in `HttpOnly`, `SameSite=None` (production) / `SameSite=Strict` (development), `Secure` cookie.
 
 ---
 
