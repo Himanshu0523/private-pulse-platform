@@ -5,7 +5,19 @@ const ToastContext = createContext()
 
 export function ToastProvider({ children }) {
   const showToast = useCallback((message, type = 'success') => {
-    toast[type](message)
+    if (type === 'error') {
+      toast.error(message)
+    } else if (type === 'success') {
+      toast.success(message)
+    } else if (type === 'loading') {
+      toast.loading(message)
+    } else if (type === 'info') {
+      toast(message, { icon: 'ℹ️' })
+    } else if (typeof toast[type] === 'function') {
+      toast[type](message)
+    } else {
+      toast(message)
+    }
   }, [])
 
   return (
