@@ -54,24 +54,36 @@ const isPlaceholder = (val) => {
 class EmailService {
   constructor() {
     this.transporter = null;
-    this.fromAddress = process.env.EMAIL_FROM || '"Pulse Chat" <onboarding@resend.dev>';
     this.isInitialized = false;
+  }
+
+  /**
+   * Dynamically resolves the sender address from environment variables.
+   */
+  getFromAddress() {
+    if (process.env.EMAIL_FROM && !isPlaceholder(process.env.EMAIL_FROM)) {
+      return process.env.EMAIL_FROM.trim();
+    }
+    if (process.env.SMTP_USER && !isPlaceholder(process.env.SMTP_USER)) {
+      return `"Pulse Chat" <${process.env.SMTP_USER.trim()}>`;
+    }
+    return '"Pulse Chat" <onboarding@resend.dev>';
   }
 
   /**
    * Initializes the email transporter based on available environment credentials.
    */
-  async getTransporter() {
-    if (this.transporter) return this.transporter;
+  async getTransporter(forceRefresh = false) {
+    if (this.transporter && !forceRefresh) return this.transporter;
 
     if (process.env.RESEND_API_KEY && !isPlaceholder(process.env.RESEND_API_KEY)) {
       // Resend HTTP API — no SMTP port issues, works on all platforms
       const apiKey = process.env.RESEND_API_KEY;
-      const fromAddress = this.fromAddress;
+      const getFrom = () => this.getFromAddress();
       this.transporter = {
         sendMail: async (mailOptions) => {
           const result = await sendViaResend(apiKey, {
-            from: mailOptions.from || fromAddress,
+            from: mailOptions.from || getFrom(),
             to: mailOptions.to,
             subject: mailOptions.subject,
             html: mailOptions.html,
@@ -99,34 +111,43 @@ class EmailService {
       !isPlaceholder(process.env.SMTP_USER) &&
       !isPlaceholder(process.env.SMTP_PASS)
     ) {
-      // Custom / Gmail SMTP — always use explicit host/port/secure so env vars are fully respected
+      // Custom / Gmail SMTP
+      const host = process.env.SMTP_HOST.trim();
       const port = parseInt(process.env.SMTP_PORT || '587', 10);
-      // SMTP_SECURE=false → STARTTLS on port 587 (works on Render)
-      // SMTP_SECURE=true  → SSL on port 465 (blocked by Render free tier)
+      const isGmail = host.includes('gmail.com');
       const secure = process.env.SMTP_SECURE === 'true' || port === 465;
 
-      this.transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port,
-        secure,
-        auth: {
-          user: process.env.SMTP_USER.trim(),
-          pass: process.env.SMTP_PASS.replace(/\s+/g, ''),
-        },
-        tls: {
-          // Do not fail on self-signed certs in dev
-          rejectUnauthorized: process.env.NODE_ENV === 'production',
-        },
-      });
-      const proto = secure ? 'SSL/465' : 'STARTTLS/587';
-      console.log(`✅ Email service: Configured SMTP via ${process.env.SMTP_HOST} [${proto}]`);
+      const transportConfig = isGmail
+        ? {
+            service: 'gmail',
+            auth: {
+              user: process.env.SMTP_USER.trim(),
+              pass: process.env.SMTP_PASS.replace(/\s+/g, ''),
+            },
+          }
+        : {
+            host,
+            port,
+            secure,
+            auth: {
+              user: process.env.SMTP_USER.trim(),
+              pass: process.env.SMTP_PASS.replace(/\s+/g, ''),
+            },
+            tls: {
+              rejectUnauthorized: process.env.NODE_ENV === 'production',
+            },
+          };
+
+      this.transporter = nodemailer.createTransport(transportConfig);
+      const proto = isGmail ? 'Gmail Service' : (secure ? 'SSL/465' : 'STARTTLS/587');
+      console.log(`✅ Email service: Configured SMTP via ${host} [${proto}]`);
     } else {
       // Fallback: Console logger / Ethereal for Development & Testing
       this.transporter = {
         sendMail: async (mailOptions) => {
           console.log('\n📧 [DEVELOPMENT EMAIL DISPATCH] --------------------');
           console.log(`To:      ${mailOptions.to}`);
-          console.log(`From:    ${mailOptions.from || this.fromAddress}`);
+          console.log(`From:    ${mailOptions.from || this.getFromAddress()}`);
           console.log(`Subject: ${mailOptions.subject}`);
           console.log('--- HTML Preview Snippet ---');
           console.log(mailOptions.text || mailOptions.html);
@@ -150,7 +171,7 @@ class EmailService {
     try {
       const transporter = await this.getTransporter();
       const mailOptions = {
-        from: this.fromAddress,
+        from: this.getFromAddress(),
         to,
         subject,
         html,

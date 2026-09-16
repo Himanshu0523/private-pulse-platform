@@ -83,6 +83,12 @@ exports.register = async (req, res) => {
       to: user.email,
       displayName: user.displayName,
       verificationUrl,
+    }).then((emailRes) => {
+      if (emailRes?.success) {
+        console.log(`✅ [Register] Verification email sent to ${user.email} (ID: ${emailRes.messageId})`);
+      } else {
+        console.warn(`⚠️ [Register] Verification email delivery warning for ${user.email}:`, emailRes?.error);
+      }
     }).catch((emailErr) => {
       console.error('[Register] Verification email failed (non-fatal):', emailErr.message);
     });
