@@ -256,103 +256,94 @@ export default function KnowledgeHub() {
   const usagePercentage = quota?.tier === 'paid' ? 15 : Math.min(100, Math.round((quota?.monthlyUsedBytes / (50 * 1024)) * 100));
 
   return (
-    <div className="min-h-screen bg-background text-text p-4 md:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="w-full max-w-7xl mx-auto min-h-full flex flex-col p-3 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 text-text animate-in fade-in duration-300">
       {/* Toast Notification */}
       {toast && (
         <div
           className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-2xl border backdrop-blur-xl flex items-center gap-3 text-sm font-medium transition-all duration-300 ${
             toast.type === 'error'
-              ? 'bg-red-950/80 border-red-500/50 text-red-200'
-              : 'bg-emerald-950/80 border-emerald-500/50 text-emerald-200'
+              ? 'bg-red-500/15 border-red-500/30 text-red-500 dark:text-red-300'
+              : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-300'
           }`}
         >
-          {toast.type === 'error' ? <XCircle className="w-5 h-5 text-red-400" /> : <CheckCircle2 className="w-5 h-5 text-emerald-400" />}
+          {toast.type === 'error' ? <XCircle className="w-5 h-5 text-red-500" /> : <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
           <span>{toast.message}</span>
         </div>
       )}
 
       {/* Top Banner Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-surface via-surface2 to-surface border border-border/80 p-6 md:p-8 shadow-xl">
-        <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-          <BookOpen className="w-64 h-64 text-primary" />
-        </div>
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className="bg-primary/20 text-primary border border-primary/30 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-5 sm:p-8 text-white shadow-xl">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+          <div className="space-y-2 sm:space-y-3 max-w-2xl">
+            <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+              <span className="bg-white/20 backdrop-blur-md text-white border border-white/30 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" /> AI Knowledge Engine
               </span>
               {quota && (
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 border ${
-                    quota.tier === 'paid'
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm'
-                      : 'bg-surface2 text-muted border-border'
-                  }`}
-                >
-                  {quota.tier === 'paid' ? <Crown className="w-3.5 h-3.5 text-amber-400" /> : <HardDrive className="w-3.5 h-3.5" />}
-                  {quota.tier === 'paid' ? 'Paid Tier (Unlimited + 7-Day Auto Refresh)' : `Free Tier (${usedKB} / 50 KB)`}
+                <span className="px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 bg-white/15 backdrop-blur-md text-white/90 border border-white/25">
+                  {quota.tier === 'paid' ? <Crown className="w-3.5 h-3.5 text-amber-300" /> : <HardDrive className="w-3.5 h-3.5" />}
+                  {quota.tier === 'paid' ? 'Paid Tier (Unlimited)' : `Free Tier (${usedKB} / 50 KB)`}
                 </span>
               )}
             </div>
-            <h1 className="text-2xl md:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-text via-text to-muted bg-clip-text text-transparent">
-              Institutional Knowledge & Memory
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+              Knowledge Hub & Memory
             </h1>
-            <p className="text-muted text-sm md:text-base max-w-2xl">
-              Automatically extract decisions, processes, gotchas & code snippets from team chat into a live searchable wiki.
+            <p className="text-white/85 text-xs sm:text-sm leading-relaxed">
+              Automatically extract decisions, processes, and code snippets from team chat into a live searchable wiki.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => {
                 fetchConversations();
                 setShowIndexModal(true);
               }}
-              className="bg-primary hover:bg-primary/90 text-white font-semibold px-5 py-2.5 rounded-xl shadow-lg shadow-primary/25 transition-all flex items-center gap-2 text-sm"
+              className="w-full sm:w-auto bg-white text-primary hover:bg-slate-50 font-semibold px-4 sm:px-5 py-2.5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 text-xs sm:text-sm active:scale-95"
             >
-              <Zap className="w-4 h-4" /> Auto-Index Discussion
+              <Zap className="w-4 h-4 text-primary" /> Auto-Index Discussion
             </button>
           </div>
         </div>
+        <BookOpen className="absolute -right-8 -bottom-8 h-48 sm:h-64 w-48 sm:w-64 text-white/10 pointer-events-none" />
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-border/80 pb-3 overflow-x-auto">
+      <div className="flex gap-1.5 sm:gap-2 overflow-x-auto rounded-2xl bg-surface2 p-1.5 scrollbar-none">
         <button
           onClick={() => setActiveTab('wiki')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex-1 min-w-[120px] ${
             activeTab === 'wiki'
-              ? 'bg-primary/15 text-primary border border-primary/30 shadow-md'
-              : 'text-muted hover:text-text hover:bg-surface2'
+              ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
+              : 'bg-transparent text-muted hover:bg-surface hover:text-text'
           }`}
         >
-          <BookOpen className="w-4 h-4" /> Wiki Knowledge Base
+          <BookOpen className="w-4 h-4" /> Wiki Base
         </button>
 
         <button
           onClick={() => setActiveTab('experts')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex-1 min-w-[140px] ${
             activeTab === 'experts'
-              ? 'bg-primary/15 text-primary border border-primary/30 shadow-md'
-              : 'text-muted hover:text-text hover:bg-surface2'
+              ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
+              : 'bg-transparent text-muted hover:bg-surface hover:text-text'
           }`}
         >
-          <Users className="w-4 h-4" /> "Who Knows About X?" Finder
+          <Users className="w-4 h-4" /> Expert Finder
         </button>
 
         <button
           onClick={() => setActiveTab('alerts')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all relative ${
+          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex-1 min-w-[150px] relative ${
             activeTab === 'alerts'
-              ? 'bg-primary/15 text-primary border border-primary/30 shadow-md'
-              : 'text-muted hover:text-text hover:bg-surface2'
+              ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
+              : 'bg-transparent text-muted hover:bg-surface hover:text-text'
           }`}
         >
-          <ShieldAlert className="w-4 h-4" /> Auto-Deprecation Health
+          <ShieldAlert className="w-4 h-4" /> Staleness Monitor
           {alerts.length > 0 && (
-            <span className="bg-amber-500 text-black font-bold text-[10px] px-1.5 py-0.5 rounded-full">
+            <span className="bg-amber-500 text-black font-bold text-[10px] px-1.5 py-0.2 rounded-full ml-1">
               {alerts.length}
             </span>
           )}
@@ -360,39 +351,39 @@ export default function KnowledgeHub() {
 
         <button
           onClick={() => setActiveTab('quota')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex-1 min-w-[130px] ${
             activeTab === 'quota'
-              ? 'bg-primary/15 text-primary border border-primary/30 shadow-md'
-              : 'text-muted hover:text-text hover:bg-surface2'
+              ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
+              : 'bg-transparent text-muted hover:bg-surface hover:text-text'
           }`}
         >
-          <HardDrive className="w-4 h-4" /> Storage Quota & Tier
+          <HardDrive className="w-4 h-4" /> Storage & Quota
         </button>
       </div>
 
       {/* TAB 1: Wiki Knowledge Base */}
       {activeTab === 'wiki' && (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Search & Category Filter Controls */}
-          <div className="flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center bg-surface border border-border p-4 rounded-xl shadow-md">
+          <div className="flex flex-col md:flex-row gap-3 sm:gap-4 justify-between items-stretch md:items-center bg-surface border border-border p-3 sm:p-4 rounded-2xl shadow-sm">
             <form onSubmit={handleSearchSubmit} className="relative flex-1">
-              <Search className="absolute left-3.5 top-3 w-4 h-4 text-muted" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
               <input
                 type="text"
-                placeholder="Search extracted decisions, processes, code snippets, FAQs..."
+                placeholder="Search extracted decisions, processes, code snippets..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-surface2 border border-border/80 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-primary transition-all"
+                className="w-full bg-surface2 border border-border/80 rounded-xl pl-10 pr-4 py-2 text-xs sm:text-sm focus:outline-none focus:border-primary transition-all text-text placeholder:text-muted"
               />
             </form>
 
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
-              <Filter className="w-4 h-4 text-muted shrink-0" />
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+              <Filter className="w-3.5 h-3.5 text-muted shrink-0 ml-1" />
               {categories.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                     selectedCategory === cat
                       ? 'bg-primary text-white shadow-sm'
                       : 'bg-surface2 text-muted hover:text-text hover:bg-surface2/80'
@@ -410,11 +401,11 @@ export default function KnowledgeHub() {
               <RefreshCw className="w-8 h-8 text-primary animate-spin" />
             </div>
           ) : articles.length === 0 ? (
-            <div className="text-center py-16 bg-surface border border-dashed border-border rounded-2xl p-8 space-y-4">
+            <div className="text-center py-16 bg-surface border border-dashed border-border rounded-2xl p-6 sm:p-8 space-y-4">
               <BookOpen className="w-12 h-12 text-muted mx-auto opacity-50" />
               <div className="space-y-1">
-                <h3 className="text-lg font-semibold">No Knowledge Articles Found</h3>
-                <p className="text-sm text-muted max-w-md mx-auto">
+                <h3 className="text-base sm:text-lg font-semibold">No Knowledge Articles Found</h3>
+                <p className="text-xs sm:text-sm text-muted max-w-md mx-auto">
                   Click "Auto-Index Discussion" to automatically analyze team conversation chat and build structured articles.
                 </p>
               </div>
@@ -423,13 +414,13 @@ export default function KnowledgeHub() {
                   fetchConversations();
                   setShowIndexModal(true);
                 }}
-                className="bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 px-4 py-2 rounded-xl text-sm font-semibold transition-all inline-flex items-center gap-2"
+                className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-2"
               >
                 <Zap className="w-4 h-4" /> Index First Conversation
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {articles.map((article) => (
                 <div
                   key={article._id}
@@ -717,11 +708,11 @@ export default function KnowledgeHub() {
 
       {/* ARTICLE READER MODAL */}
       {selectedArticle && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-surface border border-border rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6 shadow-2xl relative">
-            <div className="flex items-center justify-between border-b border-border/80 pb-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-surface border border-border rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-6 shadow-2xl relative">
+            <div className="flex items-center justify-between border-b border-border/80 pb-3 sm:pb-4">
               <div className="flex items-center gap-2">
-                <span className={`px-3 py-1 rounded-full text-xs font-bold border ${getCategoryBadge(selectedArticle.category)}`}>
+                <span className={`px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs font-bold border ${getCategoryBadge(selectedArticle.category)}`}>
                   {selectedArticle.category}
                 </span>
                 {selectedArticle.isDeprecated && (
@@ -739,22 +730,22 @@ export default function KnowledgeHub() {
               </button>
             </div>
 
-            <div className="space-y-2">
-              <h2 className="text-2xl font-extrabold">{selectedArticle.title}</h2>
-              {selectedArticle.summary && <p className="text-sm text-muted italic">{selectedArticle.summary}</p>}
+            <div className="space-y-1.5 sm:space-y-2">
+              <h2 className="text-xl sm:text-2xl font-extrabold text-text">{selectedArticle.title}</h2>
+              {selectedArticle.summary && <p className="text-xs sm:text-sm text-muted italic">{selectedArticle.summary}</p>}
             </div>
 
-            <div className="bg-surface2/60 border border-border/70 p-5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap font-sans">
+            <div className="bg-surface2/60 border border-border/70 p-3.5 sm:p-5 rounded-xl text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans text-text">
               {selectedArticle.content}
             </div>
 
             {/* Contributors */}
             {selectedArticle.contributors?.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-xs font-bold uppercase text-muted tracking-wider">Key Contributors</h4>
+                <h4 className="text-[11px] font-bold uppercase text-muted tracking-wider">Key Contributors</h4>
                 <div className="flex items-center gap-2 flex-wrap">
                   {selectedArticle.contributors.map((c, i) => (
-                    <span key={i} className="bg-surface2 border border-border px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5">
+                    <span key={i} className="bg-surface2 border border-border px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 text-text">
                       <Users className="w-3 h-3 text-primary" /> {c.name || 'Team Member'}
                     </span>
                   ))}
@@ -763,25 +754,25 @@ export default function KnowledgeHub() {
             )}
 
             {/* Action buttons */}
-            <div className="flex items-center justify-between border-t border-border/80 pt-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border/80 pt-4">
               <button
                 onClick={() => handleDelete(selectedArticle._id)}
-                className="text-red-400 hover:text-red-300 text-xs font-semibold flex items-center gap-1"
+                className="text-red-400 hover:text-red-300 text-xs font-semibold flex items-center gap-1 self-start sm:self-auto"
               >
                 <Trash2 className="w-4 h-4" /> Delete Article
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 self-end sm:self-auto">
                 <button
                   onClick={() => handleVerify(selectedArticle._id)}
-                  className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30 px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5"
+                  className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4" /> Verify Up-to-Date
                 </button>
 
                 <button
                   onClick={() => handleDeprecate(selectedArticle._id)}
-                  className="bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5"
+                  className="bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5"
                 >
                   <XCircle className="w-4 h-4" /> Mark Deprecated
                 </button>
@@ -793,23 +784,23 @@ export default function KnowledgeHub() {
 
       {/* INDEX CONVERSATION MODAL */}
       {showIndexModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-surface border border-border rounded-2xl max-w-lg w-full p-6 space-y-6 shadow-2xl relative">
-            <div className="flex items-center justify-between border-b border-border/80 pb-4">
-              <h3 className="font-extrabold text-lg flex items-center gap-2">
-                <Zap className="w-5 h-5 text-primary" /> Select Conversation to Auto-Index
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-surface border border-border rounded-2xl max-w-lg w-full p-4 sm:p-6 space-y-4 sm:space-y-6 shadow-2xl relative">
+            <div className="flex items-center justify-between border-b border-border/80 pb-3 sm:pb-4">
+              <h3 className="font-extrabold text-base sm:text-lg flex items-center gap-2 text-text">
+                <Zap className="w-5 h-5 text-primary shrink-0" /> Select Discussion to Index
               </h3>
-              <button onClick={() => setShowIndexModal(false)} className="text-muted hover:text-text bg-surface2 p-1 rounded-lg">
+              <button onClick={() => setShowIndexModal(false)} className="text-muted hover:text-text bg-surface2 p-1.5 rounded-lg">
                 ✕
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2 sm:space-y-3">
               <label className="text-xs font-semibold text-muted uppercase">Choose Team Chat / Room</label>
               <select
                 value={selectedConvoId}
                 onChange={(e) => setSelectedConvoId(e.target.value)}
-                className="w-full bg-surface2 border border-border rounded-xl p-3 text-sm focus:outline-none focus:border-primary"
+                className="w-full bg-surface2 border border-border rounded-xl p-2.5 sm:p-3 text-xs sm:text-sm text-text focus:outline-none focus:border-primary"
               >
                 <option value="">-- Select active discussion --</option>
                 {conversations.map((c) => (
@@ -823,20 +814,20 @@ export default function KnowledgeHub() {
               </p>
             </div>
 
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="flex justify-end gap-2 sm:gap-3 pt-2">
               <button
                 onClick={() => setShowIndexModal(false)}
-                className="px-4 py-2 rounded-xl text-sm font-semibold border border-border text-muted hover:text-text"
+                className="px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-border text-muted hover:text-text"
               >
                 Cancel
               </button>
               <button
                 onClick={handleTriggerIndexing}
                 disabled={!selectedConvoId || indexing}
-                className="bg-primary hover:bg-primary/90 text-white px-5 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 shadow-lg shadow-primary/20 disabled:opacity-50"
+                className="bg-primary hover:bg-primary/90 text-white px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 shadow-lg shadow-primary/20 disabled:opacity-50"
               >
                 {indexing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                {indexing ? 'Extracting Insights...' : 'Start Auto-Indexing'}
+                {indexing ? 'Extracting...' : 'Start Auto-Indexing'}
               </button>
             </div>
           </div>
