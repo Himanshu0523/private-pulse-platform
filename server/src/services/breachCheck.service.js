@@ -11,6 +11,11 @@ const crypto = require('crypto');
 async function isPasswordBreached(password) {
   if (!password || typeof password !== 'string') return false;
 
+  // Allow disabling breach check via environment variable (e.g. for staging/testing)
+  if (process.env.ENABLE_PWNED_CHECK === 'false' || process.env.DISABLE_BREACH_CHECK === 'true') {
+    return false;
+  }
+
   try {
     const sha1 = crypto.createHash('sha1').update(password).digest('hex').toUpperCase();
     const prefix = sha1.slice(0, 5);
