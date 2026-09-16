@@ -310,40 +310,43 @@ export default function KnowledgeHub() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex gap-1.5 sm:gap-2 overflow-x-auto rounded-2xl bg-surface2 p-1.5 scrollbar-none">
+      <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto rounded-2xl bg-surface2 p-1.5 scrollbar-none flex-nowrap w-full">
         <button
           onClick={() => setActiveTab('wiki')}
-          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex-1 min-w-[120px] ${
+          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 sm:flex-1 ${
             activeTab === 'wiki'
               ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
               : 'bg-transparent text-muted hover:bg-surface hover:text-text'
           }`}
         >
-          <BookOpen className="w-4 h-4" /> Wiki Base
+          <BookOpen className="w-4 h-4 shrink-0" />
+          <span>Wiki Base</span>
         </button>
 
         <button
           onClick={() => setActiveTab('experts')}
-          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex-1 min-w-[140px] ${
+          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 sm:flex-1 ${
             activeTab === 'experts'
               ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
               : 'bg-transparent text-muted hover:bg-surface hover:text-text'
           }`}
         >
-          <Users className="w-4 h-4" /> Expert Finder
+          <Users className="w-4 h-4 shrink-0" />
+          <span>Expert Finder</span>
         </button>
 
         <button
           onClick={() => setActiveTab('alerts')}
-          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex-1 min-w-[150px] relative ${
+          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 sm:flex-1 ${
             activeTab === 'alerts'
               ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
               : 'bg-transparent text-muted hover:bg-surface hover:text-text'
           }`}
         >
-          <ShieldAlert className="w-4 h-4" /> Staleness Monitor
+          <ShieldAlert className="w-4 h-4 shrink-0" />
+          <span>Staleness Monitor</span>
           {alerts.length > 0 && (
-            <span className="bg-amber-500 text-black font-bold text-[10px] px-1.5 py-0.2 rounded-full ml-1">
+            <span className="bg-amber-500 text-black font-bold text-[10px] px-1.5 py-0.5 rounded-full ml-1 shrink-0">
               {alerts.length}
             </span>
           )}
@@ -351,13 +354,14 @@ export default function KnowledgeHub() {
 
         <button
           onClick={() => setActiveTab('quota')}
-          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex-1 min-w-[130px] ${
+          className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 sm:flex-1 ${
             activeTab === 'quota'
               ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
               : 'bg-transparent text-muted hover:bg-surface hover:text-text'
           }`}
         >
-          <HardDrive className="w-4 h-4" /> Storage & Quota
+          <HardDrive className="w-4 h-4 shrink-0" />
+          <span>Storage & Quota</span>
         </button>
       </div>
 
@@ -620,34 +624,34 @@ export default function KnowledgeHub() {
 
       {/* TAB 4: Storage Quota & Tier Settings */}
       {activeTab === 'quota' && (
-        <div className="space-y-6 max-w-4xl mx-auto">
-          <div className="bg-surface border border-border p-6 rounded-2xl shadow-xl space-y-6">
-            <div className="flex items-center justify-between flex-wrap gap-4">
-              <div>
-                <h2 className="text-xl font-bold flex items-center gap-2">
-                  <HardDrive className="w-5 h-5 text-primary" /> Workspace Indexing Storage Quota
+        <div className="space-y-4 sm:space-y-6 max-w-4xl mx-auto w-full">
+          <div className="bg-surface border border-border p-4 sm:p-6 rounded-2xl shadow-xl space-y-4 sm:space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2 text-text">
+                  <HardDrive className="w-5 h-5 text-primary shrink-0" /> Workspace Indexing Storage Quota
                 </h2>
-                <p className="text-sm text-muted">
+                <p className="text-xs sm:text-sm text-muted">
                   Free Tier includes 50 KB / month. Paid Tier provides unlimited indexing storage & 7-day auto refresh.
                 </p>
               </div>
 
               <button
                 onClick={handleToggleTier}
-                className={`px-5 py-2.5 rounded-xl font-semibold text-sm transition-all flex items-center gap-2 shadow-lg ${
+                className={`px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-lg shrink-0 self-start sm:self-auto ${
                   quota?.tier === 'paid'
                     ? 'bg-surface2 text-muted border border-border hover:bg-surface2/80'
                     : 'bg-gradient-to-r from-amber-500 to-amber-600 text-black hover:from-amber-400 hover:to-amber-500 shadow-amber-500/20'
                 }`}
               >
-                <Crown className="w-4 h-4" />
-                {quota?.tier === 'paid' ? 'Downgrade to Free Tier' : 'Upgrade to Paid Tier (Unlimited)'}
+                <Crown className="w-4 h-4 shrink-0" />
+                <span>{quota?.tier === 'paid' ? 'Downgrade to Free Tier' : 'Upgrade to Paid Tier (Unlimited)'}</span>
               </button>
             </div>
 
             {/* Storage Meter */}
-            <div className="space-y-2 bg-surface2 p-5 rounded-xl border border-border/80">
-              <div className="flex justify-between text-sm font-semibold">
+            <div className="space-y-2 bg-surface2 p-4 sm:p-5 rounded-xl border border-border/80">
+              <div className="flex justify-between text-xs sm:text-sm font-semibold text-text">
                 <span>Monthly Storage Used</span>
                 <span>
                   {usedKB} KB / {limitKB}
@@ -663,7 +667,7 @@ export default function KnowledgeHub() {
                 />
               </div>
 
-              <p className="text-xs text-muted pt-1">
+              <p className="text-[11px] sm:text-xs text-muted pt-1">
                 {quota?.tier === 'paid'
                   ? '⚡ Paid Tier active: Auto-indexing will refresh every 7 days automatically.'
                   : `Free tier resets monthly. You have used ${usagePercentage}% of your 50 KB quota.`}
@@ -671,10 +675,10 @@ export default function KnowledgeHub() {
             </div>
 
             {/* Paid Tier Feature Matrix */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 pt-1 sm:pt-2">
               <div className="bg-surface2/50 border border-border p-4 rounded-xl space-y-2">
-                <h4 className="font-bold text-sm flex items-center gap-2">
-                  <HardDrive className="w-4 h-4 text-muted" /> Free Tier
+                <h4 className="font-bold text-xs sm:text-sm flex items-center gap-2 text-text">
+                  <HardDrive className="w-4 h-4 text-muted shrink-0" /> Free Tier
                 </h4>
                 <ul className="text-xs text-muted space-y-1.5">
                   <li className="flex items-center gap-2">✓ 50 KB Monthly Indexing Quota</li>
@@ -684,10 +688,10 @@ export default function KnowledgeHub() {
               </div>
 
               <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl space-y-2">
-                <h4 className="font-bold text-sm text-amber-400 flex items-center gap-2">
-                  <Crown className="w-4 h-4 text-amber-400" /> Paid Tier ($19/mo)
+                <h4 className="font-bold text-xs sm:text-sm text-amber-500 dark:text-amber-400 flex items-center gap-2">
+                  <Crown className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" /> Paid Tier ($19/mo)
                 </h4>
-                <ul className="text-xs text-amber-200/80 space-y-1.5">
+                <ul className="text-xs text-amber-700 dark:text-amber-200/80 space-y-1.5">
                   <li className="flex items-center gap-2">⚡ Unlimited Storage Quota</li>
                   <li className="flex items-center gap-2">⚡ 7-Day Auto-Refresh Background Indexing</li>
                   <li className="flex items-center gap-2">⚡ Priority Groq AI Extraction & Expert Matching</li>
@@ -697,7 +701,7 @@ export default function KnowledgeHub() {
                     onClick={handleAutoRefresh}
                     className="mt-3 w-full bg-amber-500 text-black font-bold py-2 rounded-lg text-xs hover:bg-amber-400 transition-all flex items-center justify-center gap-2"
                   >
-                    <RefreshCw className="w-3.5 h-3.5" /> Trigger 7-Day Auto-Refresh Now
+                    <RefreshCw className="w-3.5 h-3.5 shrink-0" /> Trigger 7-Day Auto-Refresh Now
                   </button>
                 )}
               </div>
