@@ -23,11 +23,13 @@ router.get('/semantic', authMiddleware, searchLimiter, validateSemanticSearch, a
       limit: Number(limit) || 20,
       conversationId,
       workspaceId,
+      userId: req.user._id,
     });
 
     return res.json({ success: true, query: q, results });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    const status = err.statusCode || 500;
+    return res.status(status).json({ success: false, message: err.message });
   }
 });
 
@@ -40,7 +42,8 @@ router.get('/advanced', authMiddleware, searchLimiter, validateAdvancedSearch, a
     const searchResult = await searchAdvanced(req.user._id, req.query);
     return res.json({ success: true, ...searchResult });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    const status = err.statusCode || 500;
+    return res.status(status).json({ success: false, message: err.message });
   }
 });
 

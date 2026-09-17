@@ -370,6 +370,14 @@ exports.refreshToken = async (req, res) => {
 
 exports.logout = async (req, res) => {
   try {
+    const refreshTokenCookie = req.cookies ? req.cookies.refreshToken : null;
+    if (refreshTokenCookie) {
+      const parts = refreshTokenCookie.split(':');
+      if (parts.length === 2) {
+        const familyId = parts[0];
+        await tokenFamilyService.revokeFamily(familyId, req.user ? req.user._id : null);
+      }
+    }
     if (req.user) {
       await User.findByIdAndUpdate(req.user._id, { refreshTokens: [] });
     }

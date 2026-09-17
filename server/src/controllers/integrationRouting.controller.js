@@ -1,4 +1,25 @@
 const IntegrationRoutingRule = require('../models/IntegrationRoutingRule');
+const WorkspaceMember = require('../models/WorkspaceMember');
+
+async function checkWorkspaceAccess(workspaceId, userId, requiredRoles = null) {
+  if (!workspaceId) {
+    const err = new Error('workspaceId is required');
+    err.statusCode = 400;
+    throw err;
+  }
+  const membership = await WorkspaceMember.findOne({ workspace: workspaceId, user: userId });
+  if (!membership) {
+    const err = new Error('Access denied: You are not a member of this workspace');
+    err.statusCode = 403;
+    throw err;
+  }
+  if (requiredRoles && !requiredRoles.includes(membership.role)) {
+    const err = new Error(`Access denied: Requires one of roles: [${requiredRoles.join(', ')}]`);
+    err.statusCode = 403;
+    throw err;
+  }
+  return membership;
+}
 
 /**
  * GET /api/integrations/routing/:workspaceId
@@ -8,6 +29,8 @@ exports.listRules = async (req, res) => {
   try {
     const { workspaceId } = req.params;
     const { integrationId, isActive } = req.query;
+
+    await checkWorkspaceAccess(workspaceId, req.user._id);
 
     const query = { workspaceId };
     if (integrationId) query.integrationId = integrationId;
@@ -20,6 +43,7 @@ exports.listRules = async (req, res) => {
 
     return res.status(200).json({ rules });
   } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ message: err.message });
     console.error('[integrationRouting] listRules error:', err);
     return res.status(500).json({ message: 'Failed to fetch routing rules', error: err.message });
   }
@@ -46,6 +70,8 @@ exports.createRule = async (req, res) => {
       });
     }
 
+    await checkWorkspaceAccess(workspaceId, req.user._id, ['owner', 'admin', 'moderator']);
+
     const rule = await IntegrationRoutingRule.create({
       workspaceId,
       integrationId,
@@ -58,6 +84,7 @@ exports.createRule = async (req, res) => {
 
     return res.status(201).json({ rule });
   } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ message: err.message });
     if (err.code === 11000) {
       return res.status(409).json({ message: 'A routing rule already exists for this resource' });
     }
@@ -75,6 +102,13 @@ exports.updateRule = async (req, res) => {
     const { ruleId } = req.params;
     const { isActive, allowedEventTypes, channelId } = req.body;
 
+    const existingRule = await IntegrationRoutingRule.findById(ruleId);
+    if (!existingRule) {
+      return res.status(404).json({ message: 'Routing rule not found' });
+    }
+
+    await checkWorkspaceAccess(existingRule.workspaceId, req.user._id, ['owner', 'admin', 'moderator']);
+
     const updates = {};
     if (isActive !== undefined) updates.isActive = Boolean(isActive);
     if (allowedEventTypes !== undefined) updates.allowedEventTypes = allowedEventTypes;
@@ -86,12 +120,9 @@ exports.updateRule = async (req, res) => {
       { new: true }
     ).populate('integrationId', 'name key').populate('channelId', 'name');
 
-    if (!rule) {
-      return res.status(404).json({ message: 'Routing rule not found' });
-    }
-
     return res.status(200).json({ rule });
   } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ message: err.message });
     console.error('[integrationRouting] updateRule error:', err);
     return res.status(500).json({ message: 'Failed to update routing rule', error: err.message });
   }
@@ -104,12 +135,17 @@ exports.updateRule = async (req, res) => {
 exports.deleteRule = async (req, res) => {
   try {
     const { ruleId } = req.params;
-    const rule = await IntegrationRoutingRule.findByIdAndDelete(ruleId);
-    if (!rule) {
+    const existingRule = await IntegrationRoutingRule.findById(ruleId);
+    if (!existingRule) {
       return res.status(404).json({ message: 'Routing rule not found' });
     }
+
+    await checkWorkspaceAccess(existingRule.workspaceId, req.user._id, ['owner', 'admin', 'moderator']);
+
+    await IntegrationRoutingRule.findByIdAndDelete(ruleId);
     return res.status(200).json({ message: 'Routing rule removed' });
   } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ message: err.message });
     console.error('[integrationRouting] deleteRule error:', err);
     return res.status(500).json({ message: 'Failed to delete routing rule', error: err.message });
   }

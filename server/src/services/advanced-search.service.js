@@ -5,6 +5,8 @@
 const Message = require('../models/Message');
 const User = require('../models/User');
 const SearchQuery = require('../models/SearchQuery');
+const Conversation = require('../models/Conversation');
+const WorkspaceMember = require('../models/WorkspaceMember');
 
 /**
  * Execute advanced message search with structured filters.
@@ -30,14 +32,35 @@ async function searchAdvanced(userId, queryOptions = {}) {
 
   const filter = {};
 
+  // Enforce Tenant & Conversation Isolation
+  if (workspaceId) {
+    const membership = await WorkspaceMember.findOne({ workspace: workspaceId, user: userId });
+    if (!membership) {
+      const err = new Error('Access denied: You are not a member of this workspace');
+      err.statusCode = 403;
+      throw err;
+    }
+    filter.workspaceId = workspaceId;
+  }
+
+  if (conversationId) {
+    const convo = await Conversation.findOne({ _id: conversationId, 'participants.user': userId });
+    if (!convo) {
+      const err = new Error('Access denied: You are not a participant in this conversation');
+      err.statusCode = 403;
+      throw err;
+    }
+    filter.conversation = conversationId;
+  } else if (!workspaceId) {
+    // Restrict global search strictly to conversations user belongs to
+    const userConvos = await Conversation.find({ 'participants.user': userId }).distinct('_id');
+    filter.conversation = { $in: userConvos };
+  }
+
   // Text search filter
   if (queryText) {
     filter.$text = { $search: queryText };
   }
-
-  // Conversation & Workspace scope
-  if (conversationId) filter.conversation = conversationId;
-  if (workspaceId) filter.workspaceId = workspaceId;
 
   // Sender filter
   if (senderId) {

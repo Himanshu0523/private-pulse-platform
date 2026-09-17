@@ -1,0 +1,18 @@
+config:
+  target: "ws://localhost:5000"
+  phases:
+    - duration: 60
+      arrivalRate: 20 # Ramps up to 1,200 connections over 60s
+  ws:
+    # Reject unauthorized SSL if testing staging/self-signed
+    rejectUnauthorized: false
+
+scenarios:
+  - name: "WebSocket Chat & Presence Scenario"
+    engine: ws
+    flow:
+      - connect: "{{ target }}"
+      - send: '{"type":"join","room":"general"}'
+      - think: 2
+      - send: '{"type":"message","text":"Load test ping"}'
+      - think: 5

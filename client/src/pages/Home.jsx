@@ -17,7 +17,7 @@ import {
   FAQ_ITEMS,
 } from "@/constants/content";
 
-// ---------- FeatureCard Component ----------
+//  FeatureCard Component 
 function FeatureCard({ icon: Icon, title, description }) {
   return (
     <div className="group flex flex-col items-center rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-surface/40 dark:bg-surface2/30 p-6 sm:p-8 text-center backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/40 hover:bg-surface/60 dark:hover:bg-surface2/50 hover:shadow-xl shadow-xs sm:shadow-sm">
@@ -30,7 +30,7 @@ function FeatureCard({ icon: Icon, title, description }) {
   );
 }
 
-// ---------- PulseDivider Component ----------
+//  PulseDivider Component 
 const PulseDivider = () => {
   const forwardPath =
     "M0 30 L100 30 L120 30 L140 10 L160 50 L180 30 L200 30 L300 30 L400 30 L420 30 L440 5 L460 55 L480 30 L500 30 L600 30 L700 30 L720 30 L740 10 L760 50 L780 30 L800 30 L900 30 L1000 30 L1020 30 L1040 5 L1060 55 L1080 30 L1100 30 L1200 30";

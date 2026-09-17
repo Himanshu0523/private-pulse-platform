@@ -88,9 +88,36 @@ async function searchSemantic(queryText, options = {}) {
   }
 
   // Fallback: Database text + local vector scoring
+  const Conversation = require('../models/Conversation');
+  const WorkspaceMember = require('../models/WorkspaceMember');
+
   const filter = {};
-  if (conversationId) filter.conversation = conversationId;
-  if (workspaceId) filter.workspaceId = workspaceId;
+  if (workspaceId) {
+    if (options.userId) {
+      const isMember = await WorkspaceMember.findOne({ workspace: workspaceId, user: options.userId });
+      if (!isMember) {
+        const err = new Error('Access denied: You are not a member of this workspace');
+        err.statusCode = 403;
+        throw err;
+      }
+    }
+    filter.workspaceId = workspaceId;
+  }
+
+  if (conversationId) {
+    if (options.userId) {
+      const isParticipant = await Conversation.findOne({ _id: conversationId, 'participants.user': options.userId });
+      if (!isParticipant) {
+        const err = new Error('Access denied: You are not a participant in this conversation');
+        err.statusCode = 403;
+        throw err;
+      }
+    }
+    filter.conversation = conversationId;
+  } else if (!workspaceId && options.userId) {
+    const userConvos = await Conversation.find({ 'participants.user': options.userId }).distinct('_id');
+    filter.conversation = { $in: userConvos };
+  }
 
   const messages = await Message.find(filter)
     .sort({ createdAt: -1 })

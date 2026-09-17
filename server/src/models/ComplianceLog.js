@@ -10,6 +10,7 @@ const complianceLogSchema = new mongoose.Schema(
         'DATA_EXPORTED',
         'DATA_RETENTION_PURGE',
         'ENCRYPTION_MIGRATION',
+        'SECURITY_TOKEN_REUSE_DETECTED',
       ],
       index: true,
     },

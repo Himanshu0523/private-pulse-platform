@@ -105,9 +105,19 @@ async function signOutEverywhere(userId) {
   return familyIds ? familyIds.length : 0;
 }
 
+async function revokeFamily(familyId, userId = null) {
+  if (!redis || redis.status !== 'ready' || !familyId) return false;
+  await redis.del(`refresh:${familyId}`);
+  if (userId) {
+    await redis.srem(`sessions:${userId}`, familyId);
+  }
+  return true;
+}
+
 module.exports = {
   createTokenFamily,
   verifyAndRotateToken,
+  revokeFamily,
   signOutEverywhere,
   generateTokenId
 };

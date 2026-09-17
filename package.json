@@ -11,6 +11,8 @@
     "start:server": "npm start --prefix server",
     "validate:env": "node scripts/verify-env.js",
     "test:server": "npm test --prefix server",
+    "test:security": "npm test --prefix server -- tests/security/",
+    "test:load": "node tests/load/benchmark-runner.js",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f"

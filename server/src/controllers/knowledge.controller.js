@@ -1,5 +1,25 @@
 const knowledgeService = require('../services/knowledge.service');
 const KnowledgeArticle = require('../models/KnowledgeArticle');
+const WorkspaceMember = require('../models/WorkspaceMember');
+
+/**
+ * Helper to assert workspace membership
+ */
+async function checkWorkspaceAccess(workspaceId, userId, requiredRoles = null) {
+  if (!workspaceId) return null;
+  const membership = await WorkspaceMember.findOne({ workspace: workspaceId, user: userId });
+  if (!membership) {
+    const err = new Error('Access denied: You are not a member of this workspace');
+    err.statusCode = 403;
+    throw err;
+  }
+  if (requiredRoles && !requiredRoles.includes(membership.role)) {
+    const err = new Error(`Access denied: Requires one of roles: [${requiredRoles.join(', ')}]`);
+    err.statusCode = 403;
+    throw err;
+  }
+  return membership;
+}
 
 /**
  * Get indexed articles for workspace
@@ -7,6 +27,12 @@ const KnowledgeArticle = require('../models/KnowledgeArticle');
 const getArticles = async (req, res, next) => {
   try {
     const { workspaceId, query, category, isDeprecated } = req.query;
+    const userId = req.user._id;
+
+    if (workspaceId) {
+      await checkWorkspaceAccess(workspaceId, userId);
+    }
+
     const articles = await knowledgeService.searchArticles(workspaceId, {
       query,
       category,
@@ -14,6 +40,7 @@ const getArticles = async (req, res, next) => {
     });
     res.json({ success: true, articles });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     next(error);
   }
 };
@@ -30,6 +57,10 @@ const indexConversation = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'conversationId is required' });
     }
 
+    if (workspaceId) {
+      await checkWorkspaceAccess(workspaceId, userId, ['owner', 'admin', 'moderator', 'member']);
+    }
+
     const result = await knowledgeService.autoIndexConversation(conversationId, workspaceId, userId);
     res.json({
       success: true,
@@ -37,6 +68,7 @@ const indexConversation = async (req, res, next) => {
       ...result,
     });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     res.status(400).json({ success: false, message: error.message });
   }
 };
@@ -47,12 +79,16 @@ const indexConversation = async (req, res, next) => {
 const getExperts = async (req, res, next) => {
   try {
     const { workspaceId, query } = req.query;
+    if (workspaceId) {
+      await checkWorkspaceAccess(workspaceId, req.user._id);
+    }
     if (!query) {
       return res.json({ success: true, experts: [] });
     }
     const experts = await knowledgeService.findExperts(workspaceId, query);
     res.json({ success: true, experts });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     next(error);
   }
 };
@@ -63,9 +99,13 @@ const getExperts = async (req, res, next) => {
 const getDeprecationAlerts = async (req, res, next) => {
   try {
     const { workspaceId } = req.query;
+    if (workspaceId) {
+      await checkWorkspaceAccess(workspaceId, req.user._id);
+    }
     const alerts = await knowledgeService.checkDeprecationAlerts(workspaceId);
     res.json({ success: true, alerts });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     next(error);
   }
 };
@@ -76,12 +116,17 @@ const getDeprecationAlerts = async (req, res, next) => {
 const verifyArticle = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const article = await knowledgeService.verifyArticle(id);
+    const article = await KnowledgeArticle.findById(id);
     if (!article) {
       return res.status(404).json({ success: false, message: 'Article not found' });
     }
-    res.json({ success: true, article, message: 'Article verified as up-to-date!' });
+    if (article.workspace) {
+      await checkWorkspaceAccess(article.workspace, req.user._id, ['owner', 'admin', 'moderator']);
+    }
+    const updated = await knowledgeService.verifyArticle(id);
+    res.json({ success: true, article: updated, message: 'Article verified as up-to-date!' });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     next(error);
   }
 };
@@ -93,12 +138,17 @@ const deprecateArticle = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { reason } = req.body;
-    const article = await knowledgeService.deprecateArticle(id, reason);
+    const article = await KnowledgeArticle.findById(id);
     if (!article) {
       return res.status(404).json({ success: false, message: 'Article not found' });
     }
-    res.json({ success: true, article, message: 'Article marked as deprecated.' });
+    if (article.workspace) {
+      await checkWorkspaceAccess(article.workspace, req.user._id, ['owner', 'admin', 'moderator']);
+    }
+    const updated = await knowledgeService.deprecateArticle(id, reason);
+    res.json({ success: true, article: updated, message: 'Article marked as deprecated.' });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     next(error);
   }
 };
@@ -109,9 +159,17 @@ const deprecateArticle = async (req, res, next) => {
 const deleteArticle = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const article = await KnowledgeArticle.findById(id);
+    if (!article) {
+      return res.status(404).json({ success: false, message: 'Article not found' });
+    }
+    if (article.workspace) {
+      await checkWorkspaceAccess(article.workspace, req.user._id, ['owner', 'admin', 'moderator']);
+    }
     await KnowledgeArticle.findByIdAndDelete(id);
     res.json({ success: true, message: 'Article deleted successfully.' });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     next(error);
   }
 };
@@ -123,9 +181,13 @@ const getQuota = async (req, res, next) => {
   try {
     const { workspaceId } = req.query;
     const userId = req.user._id;
+    if (workspaceId) {
+      await checkWorkspaceAccess(workspaceId, userId);
+    }
     const quota = await knowledgeService.getQuota(workspaceId, userId);
     res.json({ success: true, quota });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     next(error);
   }
 };
@@ -142,6 +204,10 @@ const updateTier = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Tier must be "free" or "paid"' });
     }
 
+    if (workspaceId) {
+      await checkWorkspaceAccess(workspaceId, userId, ['owner', 'admin']);
+    }
+
     const quota = await knowledgeService.updateTier(workspaceId, userId, tier);
     res.json({
       success: true,
@@ -149,6 +215,7 @@ const updateTier = async (req, res, next) => {
       message: `Workspace tier updated to ${tier.toUpperCase()}!`,
     });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     next(error);
   }
 };

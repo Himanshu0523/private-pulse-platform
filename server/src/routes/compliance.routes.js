@@ -53,6 +53,16 @@ router.get('/retention-policies', authMiddleware, async (req, res) => {
  */
 router.get('/dashboard', authMiddleware, async (req, res) => {
   try {
+    const WorkspaceMember = require('../models/WorkspaceMember');
+    const adminMembership = await WorkspaceMember.findOne({
+      user: req.user._id,
+      role: { $in: ['owner', 'admin'] }
+    });
+
+    if (!adminMembership) {
+      return res.status(403).json({ success: false, message: 'Access denied: Requires administrator privileges' });
+    }
+
     const workspacesCount = await Workspace.countDocuments();
     const workspacePolicies = await Workspace.aggregate([
       { $group: { _id: "$settings.retentionPolicy", count: { $sum: 1 } } }
