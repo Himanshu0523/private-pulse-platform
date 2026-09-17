@@ -157,17 +157,19 @@ input, textarea, select {
    Global Modern Transparent Scrollbars
    ========================================================= */
 
-/* Firefox and standards */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+/* Standard modern scrollbars for supporting browsers (Firefox, Chrome 121+) */
+@supports (scrollbar-width: thin) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+  }
+
+  .dark * {
+    scrollbar-color: rgba(148, 163, 184, 0.2) transparent;
+  }
 }
 
-.dark * {
-  scrollbar-color: rgba(148, 163, 184, 0.2) transparent;
-}
-
-/* Chrome, Edge, Safari (WebKit) */
+/* Chrome, Edge, Safari (WebKit) legacy & modern fallback */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -204,21 +206,29 @@ input, textarea, select {
 }
 
 /* Specific scrollbar utility classes */
-.custom-scrollbar,
-.scrollbar-thin {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
-}
+@supports (scrollbar-width: thin) {
+  .custom-scrollbar,
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+  }
 
-.dark .custom-scrollbar,
-.dark .scrollbar-thin {
-  scrollbar-color: rgba(148, 163, 184, 0.2) transparent;
+  .dark .custom-scrollbar,
+  .dark .scrollbar-thin {
+    scrollbar-color: rgba(148, 163, 184, 0.2) transparent;
+  }
 }
 
 /* Utility to completely hide scrollbar when requested */
+@supports (scrollbar-width: none) {
+  .scrollbar-none,
+  .no-scrollbar {
+    scrollbar-width: none !important;
+  }
+}
+
 .scrollbar-none,
 .no-scrollbar {
-  scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
 
