@@ -153,10 +153,7 @@ input, textarea, select {
   animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* =========================================================
-   Global Modern Transparent Scrollbars
-   ========================================================= */
-
+   /* Global Modern Transparent Scrollbars */
 /* Standard modern scrollbars for supporting browsers (Firefox, Chrome 121+) */
 @supports (scrollbar-width: thin) {
   * {
