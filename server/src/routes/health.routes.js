@@ -4,7 +4,7 @@ const healthController = require('../controllers/health.controller');
 
 router.get('/', (req, res) => {
   res.status(200).json({
-    name: 'Pulse Chat API',
+    name: 'Pulse Platform API',
     status: 'online',
     version: '1.0.0',
     timestamp: new Date().toISOString(),

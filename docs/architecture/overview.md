@@ -277,17 +277,17 @@ Pure Peer-to-Peer (Mesh) WebRTC requires $N \times (N-1)$ connections. In a grou
 
 ## 🛡️ 5. Compliance & Security Engineering
 
-- **AES-256-CBC Field Encryption**: Sensitive attributes are transparently encrypted before database insertion and decrypted post-query via Mongoose hooks.
+- **AES-256-GCM Field Encryption**: Sensitive attributes and integration credentials are transparently encrypted at rest with Additional Authenticated Data (AAD) binding and decrypted post-query via Mongoose hooks.
 - **11-Step GDPR Cascade Deletion**: `user-deletion.service.js` removes all personal data, files, room memberships, call records, and notifications, generating an immutable audit log entry in `ComplianceLog`.
 - **Data Portability (`dataExport.controller.js`)**: Article 20 compliant data export streaming JSON metadata and structured CSV files in a ZIP container.
-- **Two-Factor Authentication (TOTP)**: Built using `speakeasy` and `qrcode`, issuing 8-digit backup codes and enforcing password-confirmation verification.
+- **Two-Factor Authentication (TOTP & WebAuthn Passkeys)**: Phishing-resistant FIDO2 passkeys via `@simplewebauthn` and RFC 6238 TOTP via `speakeasy`.
 
 ---
 
-## 🚀 6. Full Evolution Lifecycle & V1 $\rightarrow$ V1.5 $\rightarrow$ V2 Roadmap (Phases 21–48)
+## 🚀 6. Full Evolution Lifecycle & V1 → V2 Roadmap
 
-For the complete 48-phase specification covering V1 stabilization, V1.5 modular contracts, Strangler Go Gateway migration, NATS JetStream, Qdrant/Meilisearch hybrid search, and the 46-step execution dependency checklist, refer to the master document:
-👉 **[MIGRATION_ROADMAP_V1_V2.md](file:///d:/Mini_Full_stack_App/CodeAlpha-fullstack-assesment/Pulse-chat-app/docs/MIGRATION_ROADMAP_V1_V2.md)**
+For the complete specification covering V1 stabilization, microservice modular contracts, Strangler Go Gateway migration, NATS JetStream, and Qdrant vector search, refer to the master document:
+👉 **[migration-v1-to-v2.md](../roadmap/migration-v1-to-v2.md)**
 
 ---
 
