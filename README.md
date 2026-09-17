@@ -293,17 +293,17 @@ The frontend application will be running at `http://localhost:5173` and the back
 
 ## 📚 Architectural Documentation Suite
 
-Explore the comprehensive sub-documentations in the repository:
+Explore the centralized documentation hub in [**`docs/README.md`**](./docs/README.md) or dive into specific domains:
 
-- 🔐 [**`docs/AUTHENTICATION_FLOW.md`**](./docs/AUTHENTICATION_FLOW.md) — Zero-Trust Auth, Argon2id & lazy bcrypt migration, WebAuthn passkeys, and Redis token family rotation.
-- 🔌 [**`docs/INTEGRATIONS_ARCHITECTURE.md`**](./docs/INTEGRATIONS_ARCHITECTURE.md) — Enterprise integration platform, GitHub & Sentry adapters, BullMQ queue, HMAC SHA-256 verification, and event routing.
-- 🚀 [**`docs/DEPLOYMENT_GUIDE.md`**](./docs/DEPLOYMENT_GUIDE.md) — Production deployment runbook, Render & Vercel setups, cloud environment variables, network keep-alives, and operational troubleshooting.
-- 📐 [**`ARCHITECTURE.md`**](./ARCHITECTURE.md) — System architecture, module boundaries, integration pipeline, WebRTC SFU topology, and security blueprints.
-- 📡 [**`docs/API_SPECIFICATION.md`**](./docs/API_SPECIFICATION.md) — REST API endpoint schemas, response envelopes, and Socket.IO event payloads.
-- 🗄️ [**`docs/DATABASE_DESIGN.md`**](./docs/DATABASE_DESIGN.md) — Entity Relationship Diagrams (ERD), MongoDB indexing strategies, and Redis key schemas.
-- 💬 [**`CHAT_ARCHITECTURE.md`**](./CHAT_ARCHITECTURE.md) — E2EE messaging, thread replies, link preview queue, and real-time socket recovery.
-- 📞 [**`CALL_ARCHITECTURE.md`**](./CALL_ARCHITECTURE.md) — Mediasoup SFU WebRTC audio/video call topology and multi-core scaling strategy.
-- 🔌 [**`server/src/integrations/ADDING_A_NEW_INTEGRATION.md`**](./server/src/integrations/ADDING_A_NEW_INTEGRATION.md) — Developer guide for building custom integration adapters.
+- 📚 [**`docs/README.md`**](./docs/README.md) — **Master Documentation Hub** (Sitemap, role-based reading paths, and complete index).
+- 🏛️ [**`docs/architecture/`**](./docs/architecture/) — [Architecture Overview](./docs/architecture/overview.md), [Realtime Engine](./docs/architecture/realtime-architecture.md), [WebRTC SFU](./docs/architecture/webrtc-architecture.md), [Chat & E2EE](./docs/architecture/chat-architecture.md), [Call Scaling](./docs/architecture/call-architecture.md), and [Database Design](./docs/architecture/database-design.md).
+- 📡 [**`docs/api/`**](./docs/api/) — [API Specification](./docs/api/api-specification.md), [Frontend Integration Guide](./docs/api/frontend-integration-guide.md), and [Authentication Flow](./docs/api/authentication-flow.md).
+- 🛡️ [**`docs/security/`**](./docs/security/) — [Authorization Matrix](./docs/security/authorization-matrix.md) and [Security Testing Checklist](./docs/security/testing-checklist.md).
+- 🚀 [**`docs/operations/`**](./docs/operations/) — [Production Deployment Guide](./docs/operations/deployment-guide.md) and [Git Workflow](./docs/operations/git-workflow.md).
+- 📖 [**`docs/guides/`**](./docs/guides/) — [Codebase Walkthrough](./docs/guides/codebase-walkthrough.md), [Folder Structure](./docs/guides/folder-structure.md), and [SFU Blueprint](./docs/guides/sfu-collaboration-blueprint.md).
+- 🗺️ [**`docs/roadmap/`**](./docs/roadmap/) — [Enterprise Roadmap](./docs/roadmap/enterprise-roadmap.md), [V1 to V2 Migration](./docs/roadmap/migration-v1-to-v2.md), and [Competition Analysis](./docs/roadmap/competition-analysis.md).
+- 📐 [**`docs/adr/`**](./docs/adr/) — Architecture Decision Records (Mediasoup SFU, Redis adapter, token security, and storage tiers).
+- 🔌 [**`server/src/integrations/ADDING_A_NEW_INTEGRATION.md`**](./server/src/integrations/ADDING_A_NEW_INTEGRATION.md) — Developer guide for custom integration adapters.
 
 ---
 

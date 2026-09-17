@@ -10,15 +10,21 @@ A comprehensive directory breakdown and module reference for the **Pulse Chat Pl
 Pulse-chat-app/
 ├── 📄 package.json                  # Root workspace package configuration
 ├── 📄 docker-compose.yml            # Container orchestration (Redis, MongoDB, Services)
-├── 📄 FOLDER_STRUCTURE.md           # Complete folder structure documentation (This file)
-├── 📄 ARCHITECTURE.md               # High-level architecture documentation
-├── 📄 CHAT_ARCHITECTURE.md          # Real-time chat & messaging subsystem design
-├── 📄 CALL_ARCHITECTURE.md          # WebRTC & Mediasoup audio/video SFU design
-├── 📄 README.md                     # Project setup & quickstart guide
-├── 📂 docs/                         # Detailed technical specifications & guides
-├── 📂 improved/                     # Product analysis and execution roadmaps
+├── 📄 Dockerfile                    # Default root backend container image definition
+├── 📄 README.md                     # Main repository overview & quickstart guide
+├── 📂 docs/                         # Centralized documentation hub
+│   ├── 📄 README.md                 # Master Documentation Sitemap & Navigation
+│   ├── 📂 architecture/             # System blueprints, data design & topologies
+│   ├── 📂 api/                      # REST specifications, socket events & auth flows
+│   ├── 📂 security/                 # RBAC matrix & 73-point security checklist
+│   ├── 📂 adr/                      # Architecture Decision Records
+│   ├── 📂 operations/               # Deployment runbooks & Git workflow
+│   ├── 📂 guides/                   # Developer walkthroughs & folder structure
+│   └── 📂 roadmap/                  # Enterprise backlog, migration & market analysis
 ├── 📂 client/                       # React frontend application (Vite + TailwindCSS)
-└── 📂 server/                       # Node.js backend application (Express + Socket.io + Mediasoup)
+├── 📂 server/                       # Node.js backend application (Express + Socket.io + Mediasoup)
+├── 📂 scripts/                      # Operational & database migration utilities
+└── 📂 tests/                        # Fullstack integration & load testing suites
 ```
 
 ---
@@ -252,6 +258,7 @@ server/
 
 ```
 docs/
+├── 📄 FOLDER_STRUCTURE.md           # This document
 ├── 📄 ARCHITECTURE.md               # High-level system architecture overview
 ├── 📄 API_SPECIFICATION.md          # REST API endpoints & payload schemas
 ├── 📄 AUTHENTICATION_FLOW.md        # JWT, 2FA, OAuth & refresh token lifecycle
