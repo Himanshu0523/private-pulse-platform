@@ -55,7 +55,7 @@ exports.updateProfile = async (req, res) => {
         const updatedUser = await User.findByIdAndUpdate(
             req.user._id,
             { displayName: displayName.trim() },
-            { new: true, runValidators: true }
+            { returnDocument: 'after', runValidators: true }
         ).select("-password");
 
         if (!updatedUser) {
@@ -311,7 +311,7 @@ exports.updateStatus = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.user._id,
       updates,
-      { new: true }
+      { returnDocument: 'after' }
     ).select('-password');
 
     if (!user) {

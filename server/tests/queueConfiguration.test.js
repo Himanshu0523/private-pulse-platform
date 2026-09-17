@@ -1,10 +1,19 @@
-const { integrationEventsQueue, integrationDeadLetterQueue } = require('../src/queues/integrationQueues');
+const {
+  integrationEventsQueue,
+  integrationEventsHighQueue,
+  integrationActionsQueue,
+  integrationDeadLetterQueue,
+} = require('../src/queues/integrationQueues');
 const { processJob } = require('../src/workers/integrationWorker');
 
 describe('Integration Queue & Worker Configuration', () => {
   afterAll(async () => {
-    await integrationEventsQueue.close();
-    await integrationDeadLetterQueue.close();
+    await Promise.all([
+      integrationEventsQueue.close(),
+      integrationEventsHighQueue.close(),
+      integrationActionsQueue.close(),
+      integrationDeadLetterQueue.close(),
+    ]);
   });
 
   it('exports integration queues with correct connection options', () => {

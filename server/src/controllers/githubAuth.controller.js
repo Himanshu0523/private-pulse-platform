@@ -132,7 +132,7 @@ exports.handleCallback = async (req, res, next) => {
         connectedBy: userId,
         connectedAt: new Date(),
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     return res.status(200).json({

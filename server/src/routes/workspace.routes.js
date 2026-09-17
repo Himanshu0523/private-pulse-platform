@@ -112,7 +112,7 @@ router.put('/:workspaceId/members/:memberId', workspaceMiddleware, requirePermis
     const member = await WorkspaceMember.findOneAndUpdate(
       { _id: req.params.memberId, workspace: req.workspace._id },
       { role },
-      { new: true }
+      { returnDocument: 'after' }
     );
     res.json({ member });
   } catch (err) {

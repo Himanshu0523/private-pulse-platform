@@ -50,7 +50,7 @@ const updateTier = async (workspaceId, userId, tier) => {
       tier,
       monthlyLimitBytes: tier === 'paid' ? 999999999 : FREE_TIER_LIMIT_BYTES,
     },
-    { new: true, upsert: true }
+    { returnDocument: 'after', upsert: true }
   );
 
   return quota;
@@ -464,7 +464,7 @@ const verifyArticle = async (articleId) => {
       deprecationAlert: '',
       deprecationReason: '',
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
   return article;
 };
@@ -480,7 +480,7 @@ const deprecateArticle = async (articleId, reason) => {
       deprecationReason: reason || 'Marked as outdated/deprecated by team member.',
       deprecationAlert: reason || 'Deprecated item.',
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
   return article;
 };

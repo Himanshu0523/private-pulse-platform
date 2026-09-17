@@ -66,7 +66,7 @@ class CredentialService {
 
     const credential = await UserIntegrationCredential.findOneAndUpdate(filter, update, {
       upsert: true,
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 

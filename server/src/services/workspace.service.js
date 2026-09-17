@@ -57,7 +57,7 @@ exports.getWorkspaceBySlug = async (slug) => {
  * Update workspace settings (only owner or admin).
  */
 exports.updateWorkspace = async (workspaceId, updates) => {
-  const workspace = await Workspace.findByIdAndUpdate(workspaceId, { $set: updates }, { new: true });
+  const workspace = await Workspace.findByIdAndUpdate(workspaceId, { $set: updates }, { returnDocument: 'after' });
   return workspace;
 };
 

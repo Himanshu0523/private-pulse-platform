@@ -23,7 +23,7 @@ class CallService {
     const call = await Call.findOneAndUpdate(
       { _id: callId , status: fromStatus },
       { $set: { status: toStatus , ...extraUpdate }},
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!call) throw new Error(`Call ${callId} could not transition from ${fromStatus} to ${toStatus}`)

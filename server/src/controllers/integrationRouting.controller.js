@@ -117,7 +117,7 @@ exports.updateRule = async (req, res) => {
     const rule = await IntegrationRoutingRule.findByIdAndUpdate(
       ruleId,
       { $set: updates },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('integrationId', 'name key').populate('channelId', 'name');
 
     return res.status(200).json({ rule });
