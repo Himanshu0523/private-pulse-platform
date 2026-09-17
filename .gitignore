@@ -9,6 +9,7 @@ node_modules/
 # Build outputs
 dist/
 build/
+client/dist/
 
 # Logs
 logs/
@@ -16,24 +17,13 @@ logs/
 npm-debug.log*
 yarn-debug.log*
 
-# Uploads & temporary storage
+# Runtime uploads & temporary storage
+server/uploads/
 uploads/
 temp/
-client/src/asserts/
-*.png
 
 # OS & Editor files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-
-# Internal documentation & test outputs
-ToDo.md
-Instruction.md
-backend-info.md
-frontend-info.md
-check.md
-describe.md
-testing_list.md
-improved/
