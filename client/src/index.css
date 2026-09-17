@@ -38,7 +38,7 @@
   background-image: url('./asserts/home/black_bg.png');
 }
 
-/* ---------- Light Theme ---------- */
+/*  Light Theme  */
 :root {
   --bg: #f8fafc;
   --surface: #ffffff;
