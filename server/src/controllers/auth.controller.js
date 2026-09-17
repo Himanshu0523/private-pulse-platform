@@ -114,9 +114,11 @@ exports.register = async (req, res) => {
       console.warn('[Register] Token family create notice:', tokenErr.message);
     }
 
+    const requireVerification = process.env.REQUIRE_EMAIL_VERIFICATION !== 'false';
+
     return res.status(201).json({
       success: true,
-      requiresEmailVerification: false,
+      requiresEmailVerification: requireVerification,
       message: 'Account created successfully! A verification email has been sent to your inbox.',
       devVerificationUrl: process.env.NODE_ENV !== 'production' ? verificationUrl : undefined,
       accessToken,
@@ -202,9 +204,9 @@ exports.login = async (req, res) => {
     // Reset attempts on successful password match
     await accountLock.resetLoginAttempts (email, user);
 
-    // If email is not verified, only block if REQUIRE_EMAIL_VERIFICATION is explicitly set to true
+    // If email is not verified, block login unless REQUIRE_EMAIL_VERIFICATION is explicitly set to 'false'
     if (user.isEmailVerified === false) {
-      if (process.env.REQUIRE_EMAIL_VERIFICATION === 'true') {
+      if (process.env.REQUIRE_EMAIL_VERIFICATION !== 'false') {
         logAction(user._id, 'LOGIN_BLOCKED_UNVERIFIED', req, { email: user.email }, false).catch(() => {});
         return res.status(403).json({
           success: false,

@@ -53,6 +53,7 @@ jobs:
           JWT_SECRET: test_jwt_secret_ci_key
           JWT_ACCESS_SECRET: test_jwt_secret_ci_key
           JWT_REFRESH_SECRET: test_refresh_token_ci_secret_key
+          REQUIRE_EMAIL_VERIFICATION: 'true'
         run: npm test
 
   test-client:
