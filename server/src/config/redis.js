@@ -9,14 +9,10 @@ const initRedis = () => {
     
     const redisOptions = {
         retryStrategy(times) {
-            // Stop retrying after 10 attempts to avoid consuming quotas rapidly
-            if (times > 10) {
-                return null;
-            }
-            // Exponential backoff
+            // Exponential backoff capped at 3s so client auto-recovers from sleep/cloud drops
             return Math.min(times * 100, 3000);
         },
-        maxRetriesPerRequest: 3,
+        maxRetriesPerRequest: null,
         // Cloud Redis settings
         enableKeepAlive: true,
         keepAliveInitialDelay: 10000,
@@ -41,8 +37,16 @@ const initRedis = () => {
         console.error("redis error" , err);
     });
 
+    pubClient.on("connect", () => {
+        console.log("Redis pubClient connected");
+    });
+
     pubClient.on("error" , (err) => {
         console.error("pubClient error" , err);
+    });
+
+    subClient.on("connect", () => {
+        console.log("Redis subClient connected");
     });
 
     subClient.on("error" , (err) => {

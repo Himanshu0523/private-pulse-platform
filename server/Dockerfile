@@ -1,6 +1,4 @@
-# ==============================================================================
 # PULSE PLATFORM BACKEND — DOCKERFILE
-# ==============================================================================
 FROM node:20-bookworm-slim AS base
 
 # Install build dependencies for native C++ compilation (Mediasoup & Argon2)

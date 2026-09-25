@@ -330,16 +330,29 @@ const setupChatSocket = async (io, socket) => {
   socket.on('videoToggle', ({ conversationId, enabled }) => socket.to(`call:${conversationId}`).emit('userVideoToggle', { userId, enabled }));
   socket.on('cameraSwitched', ({ conversationId, deviceId }) => socket.to(`call:${conversationId}`).emit('userCameraSwitched', { userId, deviceId }));
 
-  // --- CLEANUP (unchanged) ---
+  // --- CLEANUP ---
   socket.on('disconnect', async () => {
     try {
       if (userId) {
-        const activeSockets = await io.in(`user:${userId}`).fetchSockets();
-        if (activeSockets.length === 0) {
+        let isUserStillActive = false;
+        try {
+          const activeSockets = await io.in(`user:${userId}`).fetchSockets();
+          isUserStillActive = activeSockets.length > 0;
+        } catch (fetchErr) {
+          // If Redis adapter is reconnecting or down, fallback to local room check
+          const localRoom = io.sockets.adapter.rooms.get(`user:${userId}`);
+          isUserStillActive = Boolean(localRoom && localRoom.size > 0);
+        }
+
+        if (!isUserStillActive) {
           await User.findByIdAndUpdate(userId, { status: 'offline', lastSeen: new Date() }).catch(err => console.error(err));
         }
       }
+    } catch (statusErr) {
+      console.error('Error during disconnect status update:', statusErr);
+    }
 
+    try {
       for (const [conversationId, participants] of callRooms) {
         if (participants.has(userId)) {
           participants.delete(userId);
@@ -347,11 +360,12 @@ const setupChatSocket = async (io, socket) => {
           if (participants.size === 0) callRooms.delete(conversationId);
         }
       }
-    } catch (err) {
-      console.error('Error during disconnect process:', err);
+    } catch (callErr) {
+      console.error('Error during disconnect call room cleanup:', callErr);
     }
   });
-  // ── POLL: REAL-TIME VOTE 
+
+  //  POLL: REAL-TIME VOTE 
   socket.on('poll:vote', async ({ pollId, optionIds }) => {
     try {
       const poll = await Poll.findById(pollId);
