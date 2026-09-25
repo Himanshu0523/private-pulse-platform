@@ -30,6 +30,30 @@ const links = [
 export default function Sidebar() {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
+  const sidebarWidth = useUIStore((s) => s.sidebarWidth);
+  const setSidebarWidth = useUIStore((s) => s.setSidebarWidth);
+
+  const isNarrow = sidebarWidth < 150;
+
+  const startResize = (e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = sidebarWidth;
+
+    const onMove = (ev) => {
+      const next = Math.min(420, Math.max(75, startW + ev.clientX - startX));
+      setSidebarWidth(next);
+    };
+    const onUp = () => {
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
+      document.body.style.userSelect = "";
+    };
+
+    document.body.style.userSelect = "none";
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
+  };
 
   return (
     <>
@@ -43,7 +67,10 @@ export default function Sidebar() {
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed md:static top-0 left-0 z-50 h-full w-[240px] md:w-[75px] shrink-0 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl flex flex-col border-r border-border/60 text-text shadow-sm transition-all duration-300 ease-in-out ${
+        style={{
+          width: sidebarOpen ? 240 : sidebarWidth,
+        }}
+        className={`fixed md:static top-0 left-0 z-50 h-full shrink-0 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl flex flex-col border-r border-border/60 text-text shadow-sm transition-transform duration-300 ease-in-out relative ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
@@ -68,7 +95,9 @@ export default function Sidebar() {
               end={to === "/friends"}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
-                `group flex items-center gap-3 px-3 md:px-0 md:justify-center py-2.5 md:py-2 rounded-xl transition-all duration-200 cursor-pointer ${
+                `group flex items-center gap-3 px-3 py-2.5 ${
+                  isNarrow ? "md:justify-center md:px-0 md:py-2" : ""
+                } rounded-xl transition-all duration-200 cursor-pointer ${
                   isActive
                     ? "bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20 dark:border-emerald-500/30 shadow-xs"
                     : "text-muted hover:text-text hover:bg-surface2/80 dark:hover:bg-surface/80 border border-transparent"
@@ -86,14 +115,22 @@ export default function Sidebar() {
                   >
                     <Icon className="h-5 w-5" />
                   </div>
-                  <span className="md:hidden font-medium text-sm text-text truncate">
-                    {label}
-                  </span>
+                  {(!isNarrow || sidebarOpen) && (
+                    <span className={`font-medium text-sm text-text truncate ${isNarrow ? "md:hidden" : ""}`}>
+                      {label}
+                    </span>
+                  )}
                 </>
               )}
             </NavLink>
           ))}
         </nav>
+
+        {/* Desktop drag handle on the border */}
+        <div
+          onMouseDown={startResize}
+          className="hidden md:block absolute top-0 right-[-3px] h-full w-[6px] cursor-col-resize z-50 hover:bg-emerald-500/30 transition-colors"
+        />
       </aside>
     </>
   );

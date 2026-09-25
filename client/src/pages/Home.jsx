@@ -301,6 +301,8 @@ export default function HomePage() {
 
       <PulseDivider />
 
+
+
       {/* ECOSYSTEM / ARCHITECTURE */}
       <section className={STYLES.SECTION}>
         <div className="mx-auto max-w-5xl">
@@ -337,8 +339,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
+      <div></div>
       <PulseDivider />
+      <div></div>
 
       {/* ADVANCED MODULES */}
       <section id="advanced-features" className={STYLES.SECTION}>
