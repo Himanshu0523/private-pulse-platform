@@ -76,7 +76,7 @@ jobs:
           JWT_SECRET: test_jwt_secret_ci_key_minimum_length_32_characters
           JWT_ACCESS_SECRET: test_jwt_access_secret_ci_key_minimum_length_32_characters
           JWT_REFRESH_SECRET: test_jwt_refresh_secret_ci_key_minimum_length_32_characters
-          REQUIRE_EMAIL_VERIFICATION: 'false'
+          REQUIRE_EMAIL_VERIFICATION: 'true'
         run: npm test -- --forceExit
 
   # 2. CLIENT PIPELINE: Linting, Typecheck & Production Build

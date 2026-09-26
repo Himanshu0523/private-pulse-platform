@@ -186,6 +186,17 @@ describe('Email Verification & Lockout Alerts Test Suite', () => {
   });
 
   describe('Registration & Login Email Verification Gate', () => {
+    let savedEnv;
+
+    beforeAll(() => {
+      savedEnv = process.env.REQUIRE_EMAIL_VERIFICATION;
+      process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
+    });
+
+    afterAll(() => {
+      process.env.REQUIRE_EMAIL_VERIFICATION = savedEnv;
+    });
+
     it('should require email verification upon registration and send email', async () => {
       // FindOne will return null to indicate unique email
       const User = require('../src/models/User');
