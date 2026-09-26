@@ -161,10 +161,13 @@ jobs:
 
       # --- Deploy Backend to Render ---
       - name: Trigger Render Backend Deployment
-        if: env.RENDER_DEPLOY_HOOK != ''
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "ℹ️ No RENDER_DEPLOY_HOOK_URL secret configured, skipping backend deployment."
+            exit 0
+          fi
           echo "🚀 Triggering Render backend deployment hook..."
           HTTP_STATUS=$(curl -s -o response.txt -w "%{http_code}" -X POST "$RENDER_DEPLOY_HOOK")
           if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
@@ -178,10 +181,13 @@ jobs:
 
       # --- Deploy Frontend to Vercel ---
       - name: Trigger Vercel Frontend Deployment
-        if: env.VERCEL_DEPLOY_HOOK != ''
         env:
           VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK" ]; then
+            echo "ℹ️ No VERCEL_DEPLOY_HOOK_URL secret configured, skipping frontend deployment."
+            exit 0
+          fi
           echo "🚀 Triggering Vercel frontend deployment hook..."
           HTTP_STATUS=$(curl -s -o response.txt -w "%{http_code}" -X POST "$VERCEL_DEPLOY_HOOK")
           if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
