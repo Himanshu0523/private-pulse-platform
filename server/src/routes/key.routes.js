@@ -1,20 +1,9 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
 const { storeUserPublicKey, getPublicKey } = require('../services/publicKey.service');
-const authMiddleware = require('../middleware/auth.middleware'); // default export → no named 'authenticate'
+const authMiddleware = require('../middleware/auth.middleware');
+const { keyUploadLimiter } = require('../middleware/rateLimiter');
 
 const router = express.Router();
-
-// Rate limit: 5 uploads per hour per authenticated user (keyed by user ID, not IP)
-const keyUploadLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 5,
-  // Skip the key generator entirely — use a store keyed on userId via a custom handler
-  skip: (req) => !req.user, // skip if somehow unauthenticated (auth middleware catches this first)
-  keyGenerator: (req) => `key_upload_${req.user._id}`,
-  validate: { xForwardedForHeader: false }, // suppress IPv6 warning — userId is the key
-  message: { message: 'Too many key uploads. Please try again in an hour.' },
-});
 
 // Validate JWK shape (P-256 ECDH public key)
 function isValidEcdhJwk(jwk) {

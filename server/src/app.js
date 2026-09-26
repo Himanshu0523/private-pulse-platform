@@ -27,6 +27,7 @@ const requestIdMiddleware = require('./middleware/requestId');
 const loggingMiddleware = require('./middleware/logging');
 const errorHandler = require("./middleware/errorHandler");
 const { metricsMiddleware, metricsHandler } = require('./utils/metrics');
+const { generalLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -112,6 +113,9 @@ app.get('/api/csrf-token', (req, res) => {
     csrfToken: req.csrfToken,
   });
 });
+
+// Baseline rate limit for all API routes (specific routes apply stricter limits)
+app.use('/api', generalLimiter);
 
 app.use("/api/auth", authModule.routes);
 app.use('/api/webhooks', webhooksModule.routes);

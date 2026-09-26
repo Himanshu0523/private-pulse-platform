@@ -4,6 +4,10 @@ const multer = require('multer');
 const webhookController = require('../controllers/webhook.controller');
 const emailWebhookController = require('../controllers/emailWebhook.controller');
 const { verifyGitHubSignature } = require('../middleware/githubAuth.middleware');
+const { webhookLimiter } = require('../middleware/rateLimiter');
+
+// Rate limit all webhook ingress to prevent denial-of-service
+router.use(webhookLimiter);
 
 // Legacy Routes (preserved for backward compatibility)
 // GitHub Webhook — simple route (no signature verification, conversationId required)
