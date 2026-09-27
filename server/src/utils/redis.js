@@ -13,16 +13,21 @@ function buildRedisUrl() {
     if ((process.env.REDIS_TLS === 'true' || url.includes('upstash.io')) && url.startsWith('redis://')) {
       url = url.replace(/^redis:\/\//, 'rediss://');
     }
+    // Upstash requires explicit 'default' username when using ACL authentication
+    if (url.includes('upstash.io') && url.includes('://:')) {
+      url = url.replace('://:', '://default:');
+    }
     return url;
   }
 
   const host = process.env.REDIS_HOST || 'localhost';
   const port = process.env.REDIS_PORT || 6379;
   const password = process.env.REDIS_PASSWORD;
+  const username = process.env.REDIS_USERNAME || (password ? 'default' : '');
   const useTls = process.env.REDIS_TLS === 'true' || host.includes('upstash.io');
 
   const scheme = useTls ? 'rediss' : 'redis';
-  const auth = password ? `:${password}@` : '';
+  const auth = password ? `${username}:${password}@` : '';
   return `${scheme}://${auth}${host}:${port}`;
 }
 
@@ -38,13 +43,11 @@ function buildRedisOptions() {
     keepAlive: 10000,
     connectTimeout: 20000,
     commandTimeout: 20000,
-    // Disable offline queueing to avoid EPIPE bursts when flushing buffered commands on broken sockets
-    enableOfflineQueue: false,
+    enableOfflineQueue: true,
     // Required for Upstash TLS — ignored on plain TCP connections
     ...(useTls ? { tls: { rejectUnauthorized: false } } : {}),
     reconnectOnError(err) {
       // Return true = reconnect AND retry the failed command
-      // Covers EPIPE (broken pipe on write) and ECONNRESET (reset on read)
       const targetErrors = ['ECONNRESET', 'ETIMEDOUT', 'READONLY', 'ECONNREFUSED', 'EPIPE'];
       return targetErrors.some(target => err.message.includes(target) || err.code === target);
     },

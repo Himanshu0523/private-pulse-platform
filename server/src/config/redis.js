@@ -5,8 +5,13 @@ let pubClient;
 let subClient;
 
 const initRedis = () => {
-    pubClient = new Redis(buildRedisUrl(), buildRedisOptions());
-    subClient = pubClient.duplicate();
+    if (process.env.DISABLE_REDIS === 'true' || process.env.NODE_ENV === 'test') {
+        return;
+    }
+
+    // Duplicate primary client to guarantee identical auth credentials, TLS, and keepAlive settings
+    pubClient = redis.duplicate();
+    subClient = redis.duplicate();
 
     const handleRedisError = (clientName) => (err) => {
         if (err?.code === 'ECONNRESET' || err?.code === 'EPIPE' || err?.code === 'ETIMEDOUT' || err?.message?.includes('ECONNRESET')) {
@@ -17,7 +22,7 @@ const initRedis = () => {
     };
 
     redis.on("connect", () => {
-        console.log("Redis connected");
+        console.log("Redis main connected");
     });
     redis.on("error", handleRedisError("main"));
 

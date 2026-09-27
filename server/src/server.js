@@ -114,7 +114,18 @@ if (process.env.DISABLE_REDIS !== "true") {
   // Integrate Redis Adapter for Socket.IO horizontal scaling
   const { createAdapter } = require("@socket.io/redis-adapter");
   const { getPubClient, getSubClient } = require("./config/redis");
-  io.adapter(createAdapter(getPubClient(), getSubClient()));
+  const pubClient = getPubClient();
+  const subClient = getSubClient();
+
+  Promise.all([
+    new Promise((res) => { if (pubClient.status === 'ready') return res(); pubClient.once('ready', res); setTimeout(res, 5000); }),
+    new Promise((res) => { if (subClient.status === 'ready') return res(); subClient.once('ready', res); setTimeout(res, 5000); }),
+  ]).then(() => {
+    io.adapter(createAdapter(pubClient, subClient));
+    console.log("✅ Socket.IO Redis Adapter initialized successfully");
+  }).catch((err) => {
+    console.warn("⚠️ Redis Adapter initialization delayed:", err.message || err);
+  });
 } else {
   console.warn("⚠️ Redis is disabled: Socket.IO running in single-node mode.");
 }
