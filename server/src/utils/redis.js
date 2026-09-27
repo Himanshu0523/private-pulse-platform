@@ -34,19 +34,23 @@ function buildRedisOptions() {
   return {
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
-    // Keep-alive to prevent ECONNRESET on cloud Redis providers (Upstash, Redis.io, etc.)
-    enableKeepAlive: true,
-    keepAliveInitialDelay: 10000,
+    // TCP keep-alive probes every 10s — prevents idle-timeout disconnects from Upstash/Redis Cloud
+    keepAlive: 10000,
     connectTimeout: 20000,
-    commandTimeout: 15000,
+    commandTimeout: 20000,
+    // Buffer commands while reconnecting instead of throwing EPIPE / rejecting
+    enableOfflineQueue: true,
     // Required for Upstash TLS — ignored on plain TCP connections
     ...(useTls ? { tls: { rejectUnauthorized: false } } : {}),
     reconnectOnError(err) {
+      // Return true = reconnect AND retry the failed command
+      // Covers EPIPE (broken pipe on write) and ECONNRESET (reset on read)
       const targetErrors = ['ECONNRESET', 'ETIMEDOUT', 'READONLY', 'ECONNREFUSED', 'EPIPE'];
-      return targetErrors.some(target => err.message.includes(target));
+      return targetErrors.some(target => err.message.includes(target) || err.code === target);
     },
     retryStrategy(times) {
-      return Math.min(times * 100, 3000);
+      // Exponential backoff: 200ms, 400ms, ... capped at 2s
+      return Math.min(times * 200, 2000);
     },
   };
 }
