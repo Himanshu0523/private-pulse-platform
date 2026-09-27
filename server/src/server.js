@@ -254,20 +254,18 @@ process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
 
 // Unhandled Rejections & Exceptions 
-process.on("unhandledRejection", (err) => {
-  // ECONNRESET/EPIPE are transient TCP errors from MongoDB/Redis/external APIs — log but don't crash
-  if (err?.code === 'ECONNRESET' || err?.code === 'ETIMEDOUT' || err?.code === 'ECONNREFUSED' || err?.code === 'EPIPE') {
-    console.warn("[Network] Transient connection error (will auto-reconnect):", err.message);
+process.on("unhandledRejection", (reason, promise) => {
+  if (reason && (reason.code === 'ECONNRESET' || reason.code === 'EPIPE' || reason.code === 'ETIMEDOUT' || reason.message?.includes('ECONNRESET'))) {
+    console.warn("[Network] Unhandled Rejection due to connection reset:", reason.message);
     return;
   }
-  console.error("Unhandled Rejection:", err);
+  console.error("Unhandled Rejection at:", promise, "reason:", reason);
 });
 
 process.on("uncaughtException", (err) => {
-  // Tolerate transient TCP socket resets (e.g. MongoDB Atlas idle drops, Redis cloud resets)
-  if (err?.code === 'ECONNRESET' || err?.code === 'ETIMEDOUT' || err?.code === 'EPIPE') {
-    console.warn("[Network] Transient uncaught socket drop — server continues:", err.message);
-    return;
+  if (err?.code === 'ECONNRESET' || err?.code === 'ETIMEDOUT' || err?.code === 'EPIPE' || err?.syscall === 'read' || err?.syscall === 'write') {
+    console.warn("Caught unhandled socket ECONNRESET event:", err.message);
+    return; // Suppress crash & raw stack trace
   }
   console.error("Uncaught Exception:", err);
   process.exit(1);

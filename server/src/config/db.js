@@ -14,10 +14,14 @@ const connectDB = async (retries = 5, delay = 2000) => {
     // Handle transient connection errors gracefully without printing raw unhandled socket stack traces
     mongoose.connection.on('error', (err) => {
         if (err?.code === 'ECONNRESET' || err?.code === 'ETIMEDOUT' || err?.message?.includes('ECONNRESET')) {
-            console.warn('[MongoDB] Transient connection reset (Mongoose auto-reconnects):', err.message);
+            console.warn('MongoDB TCP connection reset by peer. Driver auto-reconnecting...');
         } else {
-            console.error('[MongoDB Error]:', err.message);
+            console.error('MongoDB connection error:', err);
         }
+    });
+
+    mongoose.connection.on('disconnected', () => {
+        console.warn('MongoDB disconnected. Attempting to reconnect...');
     });
 
     // Initialize GridFS Bucket after connection is open (re-runs on reconnect)
