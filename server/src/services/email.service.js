@@ -65,10 +65,13 @@ class EmailService {
     if (process.env.EMAIL_FROM && !isPlaceholder(process.env.EMAIL_FROM)) {
       return process.env.EMAIL_FROM.trim();
     }
+    if (process.env.RESEND_API_KEY && !isPlaceholder(process.env.RESEND_API_KEY)) {
+      return 'onboarding@resend.dev';
+    }
     if (process.env.SMTP_USER && !isPlaceholder(process.env.SMTP_USER)) {
       return `"Pulse Chat" <${process.env.SMTP_USER.trim()}>`;
     }
-    return '"Pulse Chat" <onboarding@resend.dev>';
+    return 'onboarding@resend.dev';
   }
 
   /**
