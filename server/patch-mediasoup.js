@@ -18,18 +18,16 @@ if (content.includes("assert { type: 'json' }")) {
   console.log('[Fix] Patched import attribute syntax to with { type: "json" } for Node 20/22/24 compatibility');
 }
 
-// Fix 2: Make the host validation check accept ANY non-zero exit code (not just 41).
-// On Render's container the binary exits with status 1 instead of 41, causing mediasoup
-// to DELETE the valid binary and attempt a source build that fails.
-// We change: `if (error.status === 41)` to `if (error.status)`
-// This means any non-zero exit = binary can execute = valid.
-if (content.includes('if (error.status === 41)')) {
+// Fix 2: Require exit status 41 specifically for prebuilt binary validation.
+// Status 1 or 127 means GLIBC mismatch or missing library crash.
+// Without this check, mediasoup mistakenly thinks a broken binary (status 1) is valid.
+if (content.includes('if (error.status) {')) {
   content = content.replace(
-    'if (error.status === 41)',
-    'if (error.status)'
+    'if (error.status) {',
+    'if (error.status === 41) {'
   );
   patched = true;
-  console.log('[Fix] Patched binary validation to accept any non-zero exit code');
+  console.log('[Fix] Patched binary validation to strictly require exit status 41 (prevents broken glibc binaries)');
 }
 
 if (patched) {
@@ -38,3 +36,4 @@ if (patched) {
 } else {
   console.log('[Fix] No patches needed (already patched or patterns not found)');
 }
+

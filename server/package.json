@@ -52,7 +52,7 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "render-build": "npm install --omit=dev --no-audit && (node patch-mediasoup.js || true) && npm rebuild argon2 mediasoup",
+    "render-build": "MEDIASOUP_SKIP_WORKER_PREBUILT_DOWNLOAD=true npm install --omit=dev --no-audit && (node patch-mediasoup.js || true) && MEDIASOUP_SKIP_WORKER_PREBUILT_DOWNLOAD=true npm rebuild argon2 mediasoup",
     "sync-indexes": "node src/scripts/syncIndexes.js",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
