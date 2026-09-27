@@ -42,7 +42,7 @@ function buildRedisOptions() {
     // Required for Upstash TLS — ignored on plain TCP connections
     ...(useTls ? { tls: { rejectUnauthorized: false } } : {}),
     reconnectOnError(err) {
-      const targetErrors = ['ECONNRESET', 'ETIMEDOUT', 'READONLY', 'ECONNREFUSED'];
+      const targetErrors = ['ECONNRESET', 'ETIMEDOUT', 'READONLY', 'ECONNREFUSED', 'EPIPE'];
       return targetErrors.some(target => err.message.includes(target));
     },
     retryStrategy(times) {
