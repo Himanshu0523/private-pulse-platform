@@ -1,13 +1,14 @@
-const { redis, buildRedisUrl, buildRedisOptions } = require("../utils/redis");
-const Redis = require("ioredis");
+const { redis } = require("../utils/redis");
 
 let pubClient;
 let subClient;
+let initialized = false;
 
 const initRedis = () => {
-    if (process.env.DISABLE_REDIS === 'true' || process.env.NODE_ENV === 'test') {
+    if (initialized || process.env.DISABLE_REDIS === 'true' || process.env.NODE_ENV === 'test') {
         return;
     }
+    initialized = true;
 
     // Duplicate primary client to guarantee identical auth credentials, TLS, and keepAlive settings
     pubClient = redis.duplicate();
@@ -38,8 +39,10 @@ const initRedis = () => {
 };
 
 const getRedis = () => redis;
-const getPubClient = () => pubClient;
-const getSubClient = () => subClient;
+const getRedisClient = () => redis;
+const getPubClient = () => pubClient || redis;
+const getSubClient = () => subClient || redis;
 
-module.exports = { initRedis , getRedis, getPubClient, getSubClient };
+module.exports = { initRedis, getRedis, getRedisClient, getPubClient, getSubClient };
+
 
