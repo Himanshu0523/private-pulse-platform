@@ -34,8 +34,15 @@ router.post('/public', authMiddleware, keyUploadLimiter, async (req, res, next) 
 router.get('/public/:userId', authMiddleware, async (req, res, next) => {
   try {
     const key = await getPublicKey(req.params.userId, 'web');
-    if (!key) return res.status(404).json({ message: 'Public key not found for this user' });
-    res.json({ publicKey: key });
+    if (!key) {
+      return res.status(200).json({
+        success: true,
+        publicKey: null,
+        initialized: false,
+        message: 'Public key not found for this user',
+      });
+    }
+    res.json({ success: true, publicKey: key, initialized: true });
   } catch (err) {
     next(err);
   }

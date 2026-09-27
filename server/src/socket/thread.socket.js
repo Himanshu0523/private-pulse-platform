@@ -1,6 +1,7 @@
 const ThreadService = require('../services/thread.service');
 const Message = require('../models/Message');
 const NotificationService = require('../services/notification.service');
+const { consumeRateLimit } = require('../services/rateLimiter.service');
 
 
 module.exports = (io, socket) => {
@@ -47,6 +48,27 @@ module.exports = (io, socket) => {
         parentMessageId,
       } = data;
       const senderId = socket.user.id;
+      
+      // Sliding Window Throttling (40 messages per 10s per user)
+      const rateLimit = await consumeRateLimit({
+        prefix: 'rl:socket:msg',
+        identifier: senderId,
+        windowMs: 10 * 1000,
+        maxTokens: 40,
+      });
+
+      if (!rateLimit.allowed) {
+        const errorPayload = {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: 'You are sending messages too quickly. Please slow down.',
+          retryAfter: rateLimit.resetSeconds,
+        };
+        if (typeof callback === 'function') {
+          return callback({ error: errorPayload });
+        }
+        socket.emit('chat:error', errorPayload);
+        return;
+      }
 
       // Use existing service to create reply
       const reply = await ThreadService.createReply({

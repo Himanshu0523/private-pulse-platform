@@ -9,6 +9,7 @@ const { redis } = require('../utils/redis');
 const { validateEncryptedPayloadObject } = require('../middleware/e2e.middleware');
 const { extractUrls } = require('../utils/urlExtractor');
 const { enqueueOrProcessPreview } = require('../queues/linkPreview.queue');
+const { consumeRateLimit } = require('../services/rateLimiter.service');
 
 // --- Global State ---
 const callRooms = new Map();   // conversationId -> Set(userId)
@@ -91,6 +92,23 @@ const setupChatSocket = async (io, socket) => {
         } catch (dedupErr) {
           console.error('[Deduplication Gate] Redis check failed:', dedupErr.message);
         }
+      }
+
+      // Sliding Window Throttling (40 messages per 10s per user)
+      const rateLimit = await consumeRateLimit({
+        prefix: 'rl:socket:msg',
+        identifier: userId,
+        windowMs: 10 * 1000,
+        maxTokens: 40,
+      });
+
+      if (!rateLimit.allowed) {
+        socket.emit('chat:error', {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: 'You are sending messages too quickly. Please slow down.',
+          retryAfter: rateLimit.resetSeconds,
+        });
+        return;
       }
 
       const messageText = msgText || content || '';

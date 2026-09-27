@@ -167,6 +167,16 @@ apiClient.interceptors.response.use(
       }
     }
 
+    if (error.response?.status === 429) {
+      const retryAfter =
+        error.response.headers?.['retry-after'] ||
+        error.response.headers?.['x-ratelimit-reset-after'] ||
+        error.response.data?.error?.retryAfter;
+      if (retryAfter) {
+        error.retryAfter = parseInt(retryAfter, 10);
+      }
+    }
+
     return Promise.reject(error);
   }
 );

@@ -84,7 +84,12 @@ if (process.env.DISABLE_REDIS !== "true") {
   console.warn("⚠️ Redis is disabled: Socket.IO running in single-node mode.");
 }
 
-// Fast-Path Socket Authentication 
+const { socketConnectionLimiter } = require("./middleware/rateLimiter");
+
+// 1. Gateway-Tier Socket Connection Throttling (DDoS / Flood Defense)
+io.use(socketConnectionLimiter({ windowMs: 60 * 1000, maxConnections: 60 }));
+
+// 2. Fast-Path Socket Authentication 
 io.use(async (socket, next) => {
   try {
     const token =

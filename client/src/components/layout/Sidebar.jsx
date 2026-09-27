@@ -106,7 +106,7 @@ export default function Sidebar() {
               {({ isActive }) => (
                 <>
                   <div
-                    className={`h-9 w-9 md:h-10 md:w-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-200 ${
+                    className={`h-9 w-9 md:h-10 md:w-10 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200 ${
                       isActive
                         ? "bg-emerald-500/20 dark:bg-emerald-500/30 text-emerald-600 dark:text-emerald-400 shadow-xs ring-1 ring-emerald-500/40"
                         : "bg-surface2/70 dark:bg-surface/70 border border-border/50 text-muted group-hover:text-emerald-600 dark:group-hover:text-emerald-400 group-hover:scale-105 group-hover:border-emerald-500/30"
