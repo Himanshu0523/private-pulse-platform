@@ -88,9 +88,12 @@ async function verifyAndRotateToken(familyId, tokenId, deviceFingerprint = "") {
     };
   }
 
-  // 2. Grace period check: parallel request with recently rotated previousTokenId
+  // 2. Grace period check: parallel request from the SAME legitimate client device
+  // with recently rotated previousTokenId (e.g. concurrent React queries firing on access token expiry)
+  const isSameDevice = !deviceFingerprint || !family.deviceFingerprint || family.deviceFingerprint === deviceFingerprint;
   if (
     family.previousTokenId === tokenId &&
+    isSameDevice &&
     family.rotatedAt &&
     Date.now() - family.rotatedAt < GRACE_PERIOD_SECONDS * 1000
   ) {
