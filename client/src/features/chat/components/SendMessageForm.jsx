@@ -35,9 +35,10 @@ export default function SendMessageForm({ conversationId, conversation, send }) 
   const recipientUser = recipientParticipant?.user || recipientParticipant;
   const recipientId = recipientUser?._id || recipientUser?.id || (typeof recipientUser === 'string' ? recipientUser : null);
 
+  const isRecipientKeyMissing = Boolean(conversation?.isEncrypted && recipientId && recipientKeyMissing);
+
   useEffect(() => {
     if (!conversation?.isEncrypted || !recipientId) {
-      setRecipientKeyMissing(false);
       return;
     }
 
@@ -46,11 +47,7 @@ export default function SendMessageForm({ conversationId, conversation, send }) 
       .get(`/keys/public/${recipientId}`)
       .then((res) => {
         if (!isMounted) return;
-        if (!res.data?.publicKey) {
-          setRecipientKeyMissing(true);
-        } else {
-          setRecipientKeyMissing(false);
-        }
+        setRecipientKeyMissing(!res.data?.publicKey);
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -165,7 +162,7 @@ export default function SendMessageForm({ conversationId, conversation, send }) 
         )}
 
         {/* Recipient Missing E2EE Key Alert */}
-        {conversation?.isEncrypted && recipientKeyMissing && (
+        {isRecipientKeyMissing && (
           <div className="flex items-center gap-2 px-3 py-2 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-700 dark:text-amber-400">
             <AlertCircle className="w-4 h-4 shrink-0 text-amber-500" />
             <span>
@@ -180,7 +177,7 @@ export default function SendMessageForm({ conversationId, conversation, send }) 
             type="button"
             onClick={() => fileInputRef.current?.click()}
             title="Attach a file"
-            disabled={conversation?.isEncrypted && recipientKeyMissing}
+            disabled={isRecipientKeyMissing}
             className="p-2.5 rounded-xl text-muted hover:text-primary hover:bg-primary/10 transition-all duration-200 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Paperclip className="w-4 h-4" />
@@ -205,12 +202,12 @@ export default function SendMessageForm({ conversationId, conversation, send }) 
               }}
               placeholder={
                 conversation?.isEncrypted
-                  ? recipientKeyMissing
+                  ? isRecipientKeyMissing
                     ? '🔒 Recipient encryption keys not initialized yet...'
                     : '🔒 End-to-end encrypted message...'
                   : 'Type a message...'
               }
-              disabled={conversation?.isEncrypted && recipientKeyMissing}
+              disabled={isRecipientKeyMissing}
               className="w-full bg-surface2/60 dark:bg-surface2/70 border border-border/80 rounded-2xl px-4 py-2.5 text-sm text-text placeholder:text-muted/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 shadow-inner disabled:opacity-60 disabled:cursor-not-allowed"
             />
 
@@ -248,10 +245,10 @@ export default function SendMessageForm({ conversationId, conversation, send }) 
               disabled={
                 (!content.trim() && !selectedFile) ||
                 isUploading ||
-                (conversation?.isEncrypted && (!encryptionReady || recipientKeyMissing))
+                (conversation?.isEncrypted && (!encryptionReady || isRecipientKeyMissing))
               }
               className="p-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-medium transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 flex items-center justify-center shrink-0"
-              title={conversation?.isEncrypted && recipientKeyMissing ? 'Recipient has not initialized encryption keys' : 'Send Message'}
+              title={isRecipientKeyMissing ? 'Recipient has not initialized encryption keys' : 'Send Message'}
             >
               {isUploading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

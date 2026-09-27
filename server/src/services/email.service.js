@@ -54,7 +54,8 @@ const isPlaceholder = (val) => {
 class EmailService {
   constructor() {
     this.transporter = null;
-    this.isInitialized = false;
+    this._initPromise = null; // guards concurrent initialisation races
+    this._verified = false;  // true once verify() succeeded
   }
 
   /**
@@ -72,10 +73,18 @@ class EmailService {
 
   /**
    * Initializes the email transporter based on available environment credentials.
+   * Uses a single in-flight promise to prevent duplicate initialisation on concurrent requests.
    */
   async getTransporter(forceRefresh = false) {
     if (this.transporter && !forceRefresh) return this.transporter;
+    // Collapse concurrent calls into one init
+    if (!forceRefresh && this._initPromise) return this._initPromise;
 
+    this._initPromise = this._init().finally(() => { this._initPromise = null; });
+    return this._initPromise;
+  }
+
+  async _init() {
     if (process.env.RESEND_API_KEY && !isPlaceholder(process.env.RESEND_API_KEY)) {
       // Resend HTTP API — no SMTP port issues, works on all platforms
       const apiKey = process.env.RESEND_API_KEY;
@@ -92,65 +101,83 @@ class EmailService {
           return result;
         },
       };
-      console.log('✅ Email service: Configured Resend API');
+      console.log('✅ Email service: Configured Resend API (HTTP, no SMTP)');
+
     } else if (process.env.SENDGRID_API_KEY && !isPlaceholder(process.env.SENDGRID_API_KEY)) {
-      // SendGrid SMTP Relay
+      // SendGrid SMTP Relay — pooled connections
       this.transporter = nodemailer.createTransport({
+        pool: true,           // 🔑 reuse connections — avoids TCP+TLS per email
+        maxConnections: 5,
+        maxMessages: 100,
         host: 'smtp.sendgrid.net',
         port: 587,
         secure: false,
-        auth: {
-          user: 'apikey',
-          pass: process.env.SENDGRID_API_KEY,
-        },
+        auth: { user: 'apikey', pass: process.env.SENDGRID_API_KEY },
+        connectionTimeout: 10000,
+        greetingTimeout: 8000,
+        socketTimeout: 15000,
       });
-      console.log('✅ Email service: Configured SendGrid SMTP');
+      console.log('✅ Email service: Configured SendGrid SMTP (pooled)');
+      await this._verifyTransporter('SendGrid');
+
     } else if (
       process.env.SMTP_HOST &&
       process.env.SMTP_USER &&
       !isPlaceholder(process.env.SMTP_USER) &&
       !isPlaceholder(process.env.SMTP_PASS)
     ) {
-      // Custom / Gmail SMTP
       const host = process.env.SMTP_HOST.trim();
       const port = parseInt(process.env.SMTP_PORT || '587', 10);
       const isGmail = host.includes('gmail.com');
       const secure = process.env.SMTP_SECURE === 'true' || port === 465;
+      const pass = process.env.SMTP_PASS.replace(/\s+/g, '');
+      const user = process.env.SMTP_USER.trim();
 
-      const transportConfig = isGmail
-        ? {
-            service: 'gmail',
-            auth: {
-              user: process.env.SMTP_USER.trim(),
-              pass: process.env.SMTP_PASS.replace(/\s+/g, ''),
-            },
-          }
-        : {
-            host,
-            port,
-            secure,
-            auth: {
-              user: process.env.SMTP_USER.trim(),
-              pass: process.env.SMTP_PASS.replace(/\s+/g, ''),
-            },
-            tls: {
-              rejectUnauthorized: process.env.NODE_ENV === 'production',
-            },
-          };
+      // NOTE: Gmail's `service` shorthand does NOT support connection pooling.
+      // Use explicit host/port so `pool:true` is honoured by nodemailer.
+      const gmailConfig = {
+        pool: true,           // 🔑 persistent connections — avoids per-email TLS handshake
+        maxConnections: 3,    // Gmail allows ~3 concurrent SMTP connections per account
+        maxMessages: 50,      // recycle connection after 50 messages to avoid Gmail idle-timeout
+        host: 'smtp.gmail.com',
+        port: 465,            // SSL (465) is faster than STARTTLS negotiation on 587
+        secure: true,
+        auth: { user, pass },
+        connectionTimeout: 10000,  // 10s — abort if Gmail refuses connection
+        greetingTimeout: 8000,     // 8s — abort if EHLO is slow
+        socketTimeout: 15000,      // 15s — abort stalled send
+        tls: { rejectUnauthorized: process.env.NODE_ENV === 'production' },
+      };
 
-      this.transporter = nodemailer.createTransport(transportConfig);
-      const proto = isGmail ? 'Gmail Service' : (secure ? 'SSL/465' : 'STARTTLS/587');
-      console.log(`✅ Email service: Configured SMTP via ${host} [${proto}]`);
+      const smtpConfig = {
+        pool: true,
+        maxConnections: 5,
+        maxMessages: 100,
+        host,
+        port,
+        secure,
+        auth: { user, pass },
+        connectionTimeout: 10000,
+        greetingTimeout: 8000,
+        socketTimeout: 15000,
+        tls: { rejectUnauthorized: process.env.NODE_ENV === 'production' },
+      };
+
+      this.transporter = nodemailer.createTransport(isGmail ? gmailConfig : smtpConfig);
+      const proto = isGmail ? 'Gmail SSL/465 (pooled)' : (secure ? 'SSL/465 (pooled)' : 'STARTTLS/587 (pooled)');
+      console.log(`✅ Email service: Configured SMTP via ${isGmail ? 'smtp.gmail.com' : host} [${proto}]`);
+      await this._verifyTransporter(isGmail ? 'Gmail' : host);
+
     } else {
-      // Fallback: Console logger / Ethereal for Development & Testing
+      // Fallback: Console logger for development (zero latency)
       this.transporter = {
         sendMail: async (mailOptions) => {
           console.log('\n📧 [DEVELOPMENT EMAIL DISPATCH] --------------------');
           console.log(`To:      ${mailOptions.to}`);
           console.log(`From:    ${mailOptions.from || this.getFromAddress()}`);
           console.log(`Subject: ${mailOptions.subject}`);
-          console.log('--- HTML Preview Snippet ---');
-          console.log(mailOptions.text || mailOptions.html);
+          console.log('--- Body (text) ---');
+          console.log(mailOptions.text || '(html only)');
           console.log('---------------------------------------------------\n');
           return {
             messageId: `dev-${Date.now()}@pulse.local`,
@@ -158,10 +185,26 @@ class EmailService {
           };
         },
       };
-      console.log('ℹ️ Email service: Using Development Console Transport (SMTP credentials unconfigured or placeholder)');
+      console.log('ℹ️ Email service: Dev console transport active (no SMTP credentials configured)');
     }
 
     return this.transporter;
+  }
+
+  /**
+   * Verifies SMTP connectivity once at startup and warms the connection pool.
+   * Logs a warning but does NOT throw — a misconfigured mailer should not crash the server.
+   */
+  async _verifyTransporter(label = 'SMTP') {
+    if (this._verified) return;
+    try {
+      await this.transporter.verify();
+      this._verified = true;
+      console.log(`✅ Email service: ${label} connection verified & pool warmed`);
+    } catch (err) {
+      console.warn(`⚠️ Email service: ${label} verify() failed — emails may not send. Error: ${err.message}`);
+      console.warn('   Check SMTP_HOST, SMTP_USER, SMTP_PASS, and Gmail App Password settings.');
+    }
   }
 
   /**

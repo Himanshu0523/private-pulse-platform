@@ -1,72 +1,99 @@
-const crypto = require ('crypto');
-const jwt = require ('jsonwebtoken');
-const User = require ('../models/User');
-const jwtUtils = require ('../utils/jwt');
-const accountLock = require ('../middleware/accountLock');
-const logAction = require ('../utils/logAction');
-const emailService = require ('../services/email.service');
+const crypto = require("crypto");
+const jwt = require("jsonwebtoken");
+const User = require("../models/User");
+const jwtUtils = require("../utils/jwt");
+const accountLock = require("../middleware/accountLock");
+const logAction = require("../utils/logAction");
+const emailService = require("../services/email.service");
 
-const { isPasswordBreached } = require('../services/breachCheck.service');
-const tokenFamilyService = require('../services/tokenFamily.service');
-const webauthnService = require('../services/webauthn.service');
-const anomalyService = require('../services/anomalyDetection.service');
+const { isPasswordBreached } = require("../services/breachCheck.service");
+const tokenFamilyService = require("../services/tokenFamily.service");
+const webauthnService = require("../services/webauthn.service");
+const anomalyService = require("../services/anomalyDetection.service");
 
 // Cookie options
+// Cookie options
+// In production (Vercel frontend -> Render backend), sameSite must be 'none' with secure: true for cross-site cookie delivery.
+// In dev (localhost:5173 -> localhost:5000), sameSite is 'lax' to avoid third-party cookie restrictions over plain HTTP.
 const cookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
+  secure: process.env.NODE_ENV === "production",
+  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
   maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days family TTL
-  path: '/',
+  path: "/",
 };
 
 exports.register = async (req, res) => {
   try {
-    console.log('[Register] Incoming body keys:', Object.keys(req.body || {}));
-    console.log('[Register] email:', req.body?.email, '| displayName:', req.body?.displayName, '| password length:', req.body?.password?.length);
+    console.log("[Register] Incoming body keys:", Object.keys(req.body || {}));
+    console.log(
+      "[Register] email:",
+      req.body?.email,
+      "| displayName:",
+      req.body?.displayName,
+      "| password length:",
+      req.body?.password?.length,
+    );
 
-    let {email, password, displayName} = req.body;
+    let { email, password, displayName } = req.body;
 
     if (!email || !password || !displayName) {
-      console.warn('[Register] Missing fields — email:', !!email, 'password:', !!password, 'displayName:', !!displayName);
-      return res.status (400).json ({
+      console.warn(
+        "[Register] Missing fields — email:",
+        !!email,
+        "password:",
+        !!password,
+        "displayName:",
+        !!displayName,
+      );
+      return res.status(400).json({
         success: false,
-        message: 'All fields are required.',
+        message: "All fields are required.",
       });
     }
 
-    email = email.trim ().toLowerCase ();
+    // Hash-DoS defense: limit password length before executing expensive hashing
+    const MAX_PASSWORD_LENGTH = 128;
+    if (password.length > MAX_PASSWORD_LENGTH) {
+      return res.status(400).json({
+        success: false,
+        message: `Password must not exceed ${MAX_PASSWORD_LENGTH} characters.`,
+      });
+    }
+
+    email = email.trim().toLowerCase();
 
     // HaveIBeenPwned breach check
     const isBreached = await isPasswordBreached(password);
     if (isBreached) {
       return res.status(400).json({
         success: false,
-        message: 'This password has appeared in public security breaches. For your security, please choose a stronger password.'
+        message:
+          "This password has appeared in public security breaches. For your security, please choose a stronger password.",
       });
     }
 
-    const existingUser = await User.findOne ({email});
+    const existingUser = await User.findOne({ email });
 
     if (existingUser) {
       // log the action (failure)
-      await logAction (
+      await logAction(
         null,
-        'REGISTER_FAILED',
+        "REGISTER_FAILED",
         req,
-        {email, reason: 'Email already registered'},
-        false
+        { email, reason: "Email already registered" },
+        false,
       );
-      return res.status (409).json ({
+      return res.status(409).json({
         success: false,
-        message: 'Email already registered.',
+        message: "Email already registered.",
       });
     }
 
-    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const verificationToken = crypto.randomBytes(32).toString("hex");
     const verificationExpires = new Date(Date.now() + 6 * 60 * 60 * 1000); // 6 hours
 
-    const user = await User.create ({
+    const user = await User.create({
       email,
       password,
       displayName,
@@ -75,52 +102,86 @@ exports.register = async (req, res) => {
       emailVerificationExpires: verificationExpires,
     });
 
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
     const verificationUrl = `${clientUrl}/verify-email/${verificationToken}`;
 
     // Non-blocking: email failure should NOT prevent successful registration
-    emailService.sendVerificationEmail({
-      to: user.email,
-      displayName: user.displayName,
-      verificationUrl,
-    }).then((emailRes) => {
-      if (emailRes?.success) {
-        console.log(`✅ [Register] Verification email sent to ${user.email} (ID: ${emailRes.messageId})`);
-      } else {
-        console.warn(`⚠️ [Register] Verification email delivery warning for ${user.email}:`, emailRes?.error);
-      }
-    }).catch((emailErr) => {
-      console.error('[Register] Verification email failed (non-fatal):', emailErr.message);
-    });
+    emailService
+      .sendVerificationEmail({
+        to: user.email,
+        displayName: user.displayName,
+        verificationUrl,
+      })
+      .then((emailRes) => {
+        if (emailRes?.success) {
+          console.log(
+            `✅ [Register] Verification email sent to ${user.email} (ID: ${emailRes.messageId})`,
+          );
+        } else {
+          console.warn(
+            `⚠️ [Register] Verification email delivery warning for ${user.email}:`,
+            emailRes?.error,
+          );
+        }
+      })
+      .catch((emailErr) => {
+        console.error(
+          "[Register] Verification email failed (non-fatal):",
+          emailErr.message,
+        );
+      });
 
     // ✅ Log success
-    await logAction (
+    await logAction(
       user._id,
-      'REGISTER_SUCCESS',
+      "REGISTER_SUCCESS",
       req,
-      {email: user.email},
-      true
+      { email: user.email },
+      true,
     );
 
-    // Issue tokens for basic access upon registration
+    const requireVerification =
+      process.env.REQUIRE_EMAIL_VERIFICATION !== "false";
+
+    // If verification is mandatory, do NOT issue access/refresh tokens.
+    // The user must verify their email before they can sign in.
+    if (requireVerification) {
+      return res.status(201).json({
+        success: true,
+        requiresEmailVerification: true,
+        message:
+          "Account created successfully! Please check your email to verify your account before logging in.",
+        devVerificationUrl:
+          process.env.NODE_ENV !== "production" ? verificationUrl : undefined,
+        user: {
+          id: user._id,
+          email: user.email,
+          displayName: user.displayName,
+          isEmailVerified: false,
+          twoFactorEnabled: false,
+        },
+      });
+    }
+
+    // When REQUIRE_EMAIL_VERIFICATION is explicitly 'false', issue tokens immediately
     const accessToken = jwtUtils.createAccessToken(user._id);
 
     try {
       const fingerprint = anomalyService.computeFingerprint(req);
-      const { familyId, tokenId } = await tokenFamilyService.createTokenFamily(user._id, fingerprint);
+      const { familyId, tokenId } = await tokenFamilyService.createTokenFamily(
+        user._id,
+        fingerprint,
+      );
       const refreshTokenCookie = `${familyId}:${tokenId}`;
-      res.cookie('refreshToken', refreshTokenCookie, cookieOptions);
+      res.cookie("refreshToken", refreshTokenCookie, cookieOptions);
     } catch (tokenErr) {
-      console.warn('[Register] Token family create notice:', tokenErr.message);
+      console.warn("[Register] Token family create notice:", tokenErr.message);
     }
-
-    const requireVerification = process.env.REQUIRE_EMAIL_VERIFICATION !== 'false';
 
     return res.status(201).json({
       success: true,
-      requiresEmailVerification: requireVerification,
-      message: 'Account created successfully! A verification email has been sent to your inbox.',
-      devVerificationUrl: process.env.NODE_ENV !== 'production' ? verificationUrl : undefined,
+      requiresEmailVerification: false,
+      message: "Account created successfully!",
       accessToken,
       user: {
         id: user._id,
@@ -131,14 +192,14 @@ exports.register = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error ('========== REGISTER ERROR ==========');
-    console.error (error);
-    console.error (error.stack);
+    console.error("========== REGISTER ERROR ==========");
+    console.error(error);
+    console.error(error.stack);
 
     // log the action (failure)
-    await logAction (null, 'REGISTER', req, {}, false);
+    await logAction(null, "REGISTER", req, {}, false);
 
-    return res.status (500).json ({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
@@ -147,71 +208,92 @@ exports.register = async (req, res) => {
 
 exports.login = async (req, res) => {
   try {
-    let {email, password} = req.body;
+    let { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status (400).json ({
+      return res.status(400).json({
         success: false,
-        message: 'Email and password are required.',
+        message: "Email and password are required.",
       });
     }
 
-    email = email.trim ().toLowerCase ();
+    email = email.trim().toLowerCase();
 
-    const user = await User.findOne ({email}).select ('+password');
+    const user = await User.findOne({ email }).select("+password");
 
-    const lockStatus = await accountLock.isAccountLocked (email, user);
+    const lockStatus = await accountLock.isAccountLocked(email, user);
     if (lockStatus.locked) {
-      return res.status (429).json ({
+      return res.status(429).json({
         success: false,
         message: `Account temporarily locked due to too many failed attempts. Try again in ${lockStatus.remainingSeconds} seconds.`,
       });
     }
 
     if (!user) {
-      await accountLock.incrementFailedAttempts (email);
-      return res.status (401).json ({
+      await accountLock.incrementFailedAttempts(email);
+      return res.status(401).json({
         success: false,
-        message: 'Invalid email or password.',
+        message: "Invalid email or password.",
       });
     }
 
-    const isMatch = await user.comparePassword (password);
+    const isMatch = await user.comparePassword(password);
     if (!isMatch) {
-      const result = await accountLock.incrementFailedAttempts (email, user);
+      const result = await accountLock.incrementFailedAttempts(email, user);
       if (result.locked) {
-        logAction (user._id, 'ACCOUNT_LOCKED', req, { email, attempts: result.attempts }, false).catch(() => {});
-        emailService.sendLockoutAlert({
-          to: user.email,
-          displayName: user.displayName,
-          remainingMinutes: 15,
-          ipAddress: req.ip || req.connection?.remoteAddress || 'Unknown',
-        }).catch((err) => console.error('[Lockout Alert Error]:', err.message));
+        logAction(
+          user._id,
+          "ACCOUNT_LOCKED",
+          req,
+          { email, attempts: result.attempts },
+          false,
+        ).catch(() => {});
+        emailService
+          .sendLockoutAlert({
+            to: user.email,
+            displayName: user.displayName,
+            remainingMinutes: 15,
+            ipAddress: req.ip || req.connection?.remoteAddress || "Unknown",
+          })
+          .catch((err) => console.error("[Lockout Alert Error]:", err.message));
 
-        return res.status (429).json ({
+        return res.status(429).json({
           success: false,
           message: `Account temporarily locked after ${result.attempts} failed attempts. Please try again in 15 minutes.`,
         });
       }
 
-      logAction (user._id, 'LOGIN_FAILED', req, { email, remainingAttempts: result.remainingAttempts }, false).catch(() => {});
-      return res.status (401).json ({
+      logAction(
+        user._id,
+        "LOGIN_FAILED",
+        req,
+        { email, remainingAttempts: result.remainingAttempts },
+        false,
+      ).catch(() => {});
+      return res.status(401).json({
         success: false,
         message: `Invalid email or password. ${result.remainingAttempts} attempt(s) remaining before account lockout.`,
       });
     }
 
     // Reset attempts on successful password match
-    await accountLock.resetLoginAttempts (email, user);
+    await accountLock.resetLoginAttempts(email, user);
 
     // If email is not verified, block login unless REQUIRE_EMAIL_VERIFICATION is explicitly set to 'false'
     if (user.isEmailVerified === false) {
-      if (process.env.REQUIRE_EMAIL_VERIFICATION !== 'false') {
-        logAction(user._id, 'LOGIN_BLOCKED_UNVERIFIED', req, { email: user.email }, false).catch(() => {});
+      if (process.env.REQUIRE_EMAIL_VERIFICATION !== "false") {
+        logAction(
+          user._id,
+          "LOGIN_BLOCKED_UNVERIFIED",
+          req,
+          { email: user.email },
+          false,
+        ).catch(() => {});
         return res.status(403).json({
           success: false,
-          code: 'EMAIL_NOT_VERIFIED',
-          message: 'Please verify your email address before signing in. Check your inbox or request a new verification link.',
+          code: "EMAIL_NOT_VERIFIED",
+          message:
+            "Please verify your email address before signing in. Check your inbox or request a new verification link.",
           email: user.email,
         });
       } else {
@@ -226,18 +308,20 @@ exports.login = async (req, res) => {
     // If 2FA is enabled, return 2FA challenge with a signed 5-minute tempToken
     if (user.twoFactorEnabled) {
       const tempToken = jwt.sign(
-        { userId: user._id, type: '2fa_pending' },
-        process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || 'pulse-jwt-secret-key',
-        { expiresIn: '5m' }
+        { userId: user._id, type: "2fa_pending" },
+        process.env.JWT_ACCESS_SECRET ||
+          process.env.JWT_SECRET ||
+          "pulse-jwt-secret-key",
+        { expiresIn: "5m" },
       );
 
-      logAction(user._id, 'LOGIN_2FA_CHALLENGE', req, {}, true).catch(() => {});
+      logAction(user._id, "LOGIN_2FA_CHALLENGE", req, {}, true).catch(() => {});
 
-      return res.status (200).json ({
+      return res.status(200).json({
         success: true,
         requires2FA: true,
         tempToken,
-        message: 'Two-factor authentication required.',
+        message: "Two-factor authentication required.",
       });
     }
 
@@ -245,21 +329,24 @@ exports.login = async (req, res) => {
     await anomalyService.inspectLoginDevice(user, req);
 
     const accessToken = jwtUtils.createAccessToken(user._id);
-    
+
     // Create token family lineage in Redis for rotation + reuse detection
     const fingerprint = anomalyService.computeFingerprint(req);
-    const { familyId, tokenId } = await tokenFamilyService.createTokenFamily(user._id, fingerprint);
+    const { familyId, tokenId } = await tokenFamilyService.createTokenFamily(
+      user._id,
+      fingerprint,
+    );
     const refreshTokenCookie = `${familyId}:${tokenId}`;
 
-    res.cookie('refreshToken', refreshTokenCookie, cookieOptions);
+    res.cookie("refreshToken", refreshTokenCookie, cookieOptions);
 
-    logAction(user._id, 'LOGIN', req, {}, true).catch((err) =>
-      console.error('[AuditLog Error]:', err.message)
+    logAction(user._id, "LOGIN", req, {}, true).catch((err) =>
+      console.error("[AuditLog Error]:", err.message),
     );
 
     return res.status(200).json({
       success: true,
-      message: 'Login successful.',
+      message: "Login successful.",
       accessToken,
       user: {
         id: user._id,
@@ -269,11 +356,11 @@ exports.login = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error ('Login Error:', error);
+    console.error("Login Error:", error);
 
-    return res.status (500).json ({
+    return res.status(500).json({
       success: false,
-      message: 'Internal Server Error.',
+      message: "Internal Server Error.",
     });
   }
 };
@@ -283,10 +370,12 @@ exports.getMe = async (req, res) => {
     const user = req.user;
 
     if (!user) {
-      return res.status(401).json({ success: false, message: 'Not authenticated' });
+      return res
+        .status(401)
+        .json({ success: false, message: "Not authenticated" });
     }
 
-    return res.status (200).json ({
+    return res.status(200).json({
       success: true,
       user: {
         id: user._id,
@@ -298,10 +387,10 @@ exports.getMe = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error ('Get me error:', error);
-    return res.status (500).json ({
+    console.error("Get me error:", error);
+    return res.status(500).json({
       success: false,
-      message: 'Failed to load current user.',
+      message: "Failed to load current user.",
     });
   }
 };
@@ -313,59 +402,70 @@ exports.refreshToken = async (req, res) => {
     if (!refreshTokenCookie) {
       return res.status(401).json({
         success: false,
-        message: 'Refresh token cookie not found.',
+        message: "Refresh token cookie not found.",
       });
     }
 
-    const parts = refreshTokenCookie.split(':');
+    const parts = refreshTokenCookie.split(":");
     let result;
 
     if (parts.length === 2) {
       const [familyId, tokenId] = parts;
       const fingerprint = anomalyService.computeFingerprint(req);
-      result = await tokenFamilyService.verifyAndRotateToken(familyId, tokenId, fingerprint);
+      result = await tokenFamilyService.verifyAndRotateToken(
+        familyId,
+        tokenId,
+        fingerprint,
+      );
     } else {
       // Fallback legacy JWT verification
       try {
         const decoded = jwtUtils.verifyRefreshToken(refreshTokenCookie);
-        result = { status: 'valid', userId: decoded.id, newTokenId: tokenFamilyService.generateTokenId() };
+        result = {
+          status: "valid",
+          userId: decoded.id,
+          newTokenId: tokenFamilyService.generateTokenId(),
+        };
       } catch (err) {
-        result = { status: 'expired' };
+        result = { status: "expired" };
       }
     }
 
-    if (result.status === 'reuse_detected') {
-      res.clearCookie('refreshToken', { path: '/' });
+    if (result.status === "reuse_detected") {
+      res.clearCookie("refreshToken", { path: "/" });
       return res.status(401).json({
         success: false,
-        code: 'SESSION_REVOKED_REUSE_DETECTED',
-        message: result.message
+        code: "SESSION_REVOKED_REUSE_DETECTED",
+        message: result.message,
       });
     }
 
-    if (result.status !== 'valid' || !result.userId) {
-      res.clearCookie('refreshToken', { path: '/' });
+    if (result.status !== "valid" || !result.userId) {
+      res.clearCookie("refreshToken", { path: "/" });
       return res.status(401).json({
         success: false,
-        message: 'Invalid or expired session. Please log in again.'
+        message: "Invalid or expired session. Please log in again.",
       });
     }
 
     const newAccessToken = jwtUtils.createAccessToken(result.userId);
-    const newCookie = parts.length === 2 ? `${parts[0]}:${result.newTokenId}` : refreshTokenCookie;
+    const newCookie =
+      parts.length === 2
+        ? `${parts[0]}:${result.newTokenId}`
+        : refreshTokenCookie;
 
-    res.cookie('refreshToken', newCookie, cookieOptions);
+    res.cookie("refreshToken", newCookie, cookieOptions);
 
     return res.status(200).json({
       success: true,
       accessToken: newAccessToken,
     });
   } catch (error) {
-    console.error('Refresh Token Error:', error);
-    res.clearCookie('refreshToken', { path: '/' });
+    console.error("Refresh Token Error:", error);
+    res.clearCookie("refreshToken", { path: "/" });
     return res.status(401).json({
       success: false,
-      message: 'Invalid or expired refresh token.',
+      message: "Invalid or expired refresh token.",
     });
   }
 };
@@ -374,21 +474,28 @@ exports.logout = async (req, res) => {
   try {
     const refreshTokenCookie = req.cookies ? req.cookies.refreshToken : null;
     if (refreshTokenCookie) {
-      const parts = refreshTokenCookie.split(':');
+      const parts = refreshTokenCookie.split(":");
       if (parts.length === 2) {
         const familyId = parts[0];
-        await tokenFamilyService.revokeFamily(familyId, req.user ? req.user._id : null);
+        await tokenFamilyService.revokeFamily(
+          familyId,
+          req.user ? req.user._id : null,
+        );
       }
     }
     if (req.user) {
       await User.findByIdAndUpdate(req.user._id, { refreshTokens: [] });
     }
-    res.clearCookie('refreshToken', cookieOptions);
-    return res.status(200).json({ success: true, message: 'Logged out successfully.' });
+    res.clearCookie("refreshToken", cookieOptions);
+    return res
+      .status(200)
+      .json({ success: true, message: "Logged out successfully." });
   } catch (error) {
-    console.error('Logout Error:', error);
-    res.clearCookie('refreshToken', cookieOptions);
-    return res.status(200).json({ success: true, message: 'Logged out successfully.' });
+    console.error("Logout Error:", error);
+    res.clearCookie("refreshToken", cookieOptions);
+    return res
+      .status(200)
+      .json({ success: true, message: "Logged out successfully." });
   }
 };
 
@@ -397,17 +504,21 @@ exports.signOutEverywhere = async (req, res) => {
     const userId = req.user._id;
     const count = await tokenFamilyService.signOutEverywhere(userId);
     await User.findByIdAndUpdate(userId, { refreshTokens: [] });
-    res.clearCookie('refreshToken', cookieOptions);
+    res.clearCookie("refreshToken", cookieOptions);
 
-    logAction(userId, 'SIGN_OUT_EVERYWHERE', req, { count }, true).catch(() => {});
+    logAction(userId, "SIGN_OUT_EVERYWHERE", req, { count }, true).catch(
+      () => {},
+    );
 
     return res.status(200).json({
       success: true,
-      message: `Successfully signed out of ${count || 'all'} active session(s).`
+      message: `Successfully signed out of ${count || "all"} active session(s).`,
     });
   } catch (err) {
-    console.error('Sign Out Everywhere Error:', err);
-    return res.status(500).json({ success: false, message: 'Failed to sign out of all sessions.' });
+    console.error("Sign Out Everywhere Error:", err);
+    return res
+      .status(500)
+      .json({ success: false, message: "Failed to sign out of all sessions." });
   }
 };
 
@@ -419,7 +530,7 @@ exports.getPasskeyRegistrationOptions = async (req, res) => {
     const options = await webauthnService.getRegistrationOptions(user);
     return res.json({ success: true, options });
   } catch (err) {
-    console.error('Passkey Reg Options Error:', err);
+    console.error("Passkey Reg Options Error:", err);
     return res.status(500).json({ success: false, message: err.message });
   }
 };
@@ -429,19 +540,28 @@ exports.verifyPasskeyRegistration = async (req, res) => {
     const { attestationResponse } = req.body;
     const userId = req.user._id;
 
-    const challenge = await webauthnService.getChallenge(userId, 'challenge');
+    const challenge = await webauthnService.getChallenge(userId, "challenge");
     const user = await User.findById(userId);
-    const result = await webauthnService.verifyRegistration(user, attestationResponse, challenge);
+    const result = await webauthnService.verifyRegistration(
+      user,
+      attestationResponse,
+      challenge,
+    );
 
     if (result.verified && result.passkey) {
       user.passkeyCredentials.push(result.passkey);
       await user.save();
-      return res.json({ success: true, message: 'Passkey registered successfully!' });
+      return res.json({
+        success: true,
+        message: "Passkey registered successfully!",
+      });
     }
 
-    return res.status(400).json({ success: false, message: 'Passkey verification failed.' });
+    return res
+      .status(400)
+      .json({ success: false, message: "Passkey verification failed." });
   } catch (err) {
-    console.error('Passkey Reg Verification Error:', err);
+    console.error("Passkey Reg Verification Error:", err);
     return res.status(500).json({ success: false, message: err.message });
   }
 };
@@ -449,11 +569,13 @@ exports.verifyPasskeyRegistration = async (req, res) => {
 exports.getPasskeyAuthOptions = async (req, res) => {
   try {
     const { email } = req.body;
-    const user = email ? await User.findOne({ email: email.trim().toLowerCase() }) : null;
+    const user = email
+      ? await User.findOne({ email: email.trim().toLowerCase() })
+      : null;
     const options = await webauthnService.getAuthenticationOptions(user);
     return res.json({ success: true, options, userId: user?._id });
   } catch (err) {
-    console.error('Passkey Auth Options Error:', err);
+    console.error("Passkey Auth Options Error:", err);
     return res.status(500).json({ success: false, message: err.message });
   }
 };
@@ -461,36 +583,56 @@ exports.getPasskeyAuthOptions = async (req, res) => {
 exports.verifyPasskeyAuth = async (req, res) => {
   try {
     const { authResponse, email } = req.body;
-    if (!email) return res.status(400).json({ success: false, message: 'Email is required' });
+    if (!email)
+      return res
+        .status(400)
+        .json({ success: false, message: "Email is required" });
 
-    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+passkeyCredentials');
-    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+    const user = await User.findOne({
+      email: email.trim().toLowerCase(),
+    }).select("+passkeyCredentials");
+    if (!user)
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
 
-    const challenge = await webauthnService.getChallenge(user._id, 'auth_challenge');
-    const result = await webauthnService.verifyAuthentication(user, authResponse, challenge);
+    const challenge = await webauthnService.getChallenge(
+      user._id,
+      "auth_challenge",
+    );
+    const result = await webauthnService.verifyAuthentication(
+      user,
+      authResponse,
+      challenge,
+    );
 
     if (result.verified) {
       const accessToken = jwtUtils.createAccessToken(user._id);
       const fingerprint = anomalyService.computeFingerprint(req);
-      const { familyId, tokenId } = await tokenFamilyService.createTokenFamily(user._id, fingerprint);
+      const { familyId, tokenId } = await tokenFamilyService.createTokenFamily(
+        user._id,
+        fingerprint,
+      );
 
-      res.cookie('refreshToken', `${familyId}:${tokenId}`, cookieOptions);
+      res.cookie("refreshToken", `${familyId}:${tokenId}`, cookieOptions);
 
       return res.json({
         success: true,
-        message: 'Passkey authentication successful.',
+        message: "Passkey authentication successful.",
         accessToken,
         user: {
           id: user._id,
           email: user.email,
           displayName: user.displayName,
-        }
+        },
       });
     }
 
-    return res.status(401).json({ success: false, message: 'Passkey authentication failed.' });
+    return res
+      .status(401)
+      .json({ success: false, message: "Passkey authentication failed." });
   } catch (err) {
-    console.error('Passkey Auth Verification Error:', err);
+    console.error("Passkey Auth Verification Error:", err);
     return res.status(500).json({ success: false, message: err.message });
   }
 };
@@ -504,7 +646,7 @@ exports.forgotPassword = async (req, res) => {
     if (!email) {
       return res.status(400).json({
         success: false,
-        message: 'Email is required.',
+        message: "Email is required.",
       });
     }
 
@@ -516,17 +658,18 @@ exports.forgotPassword = async (req, res) => {
     if (!user) {
       return res.status(200).json({
         success: true,
-        message: 'If an account exists with that email, a password reset link has been sent.',
+        message:
+          "If an account exists with that email, a password reset link has been sent.",
       });
     }
 
     // Generate secure reset token + 1-hour expiry
-    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetToken = crypto.randomBytes(32).toString("hex");
     user.passwordResetToken = resetToken;
     user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
     await user.save();
 
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
     const resetUrl = `${clientUrl}/reset-password/${resetToken}`;
 
     // Send password reset email (non-blocking fallback)
@@ -537,19 +680,28 @@ exports.forgotPassword = async (req, res) => {
         resetUrl,
       });
     } catch (emailErr) {
-      console.error('[ForgotPassword] Email send error:', emailErr.message);
+      console.error("[ForgotPassword] Email send error:", emailErr.message);
     }
 
-    logAction(user._id, 'PASSWORD_RESET_REQUESTED', req, { email: user.email }, true).catch(() => {});
+    logAction(
+      user._id,
+      "PASSWORD_RESET_REQUESTED",
+      req,
+      { email: user.email },
+      true,
+    ).catch(() => {});
 
     return res.status(200).json({
       success: true,
-      message: 'If an account exists with that email, a password reset link has been sent.',
-      devResetUrl: process.env.NODE_ENV !== 'production' ? resetUrl : undefined,
+      message:
+        "If an account exists with that email, a password reset link has been sent.",
+      devResetUrl: process.env.NODE_ENV !== "production" ? resetUrl : undefined,
     });
   } catch (error) {
-    console.error('Forgot Password Error:', error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
+    console.error("Forgot Password Error:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error." });
   }
 };
 
@@ -560,14 +712,14 @@ exports.resetPassword = async (req, res) => {
     if (!token || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Reset token and new password are required.',
+        message: "Reset token and new password are required.",
       });
     }
 
     if (password.length < 6) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 6 characters long.',
+        message: "Password must be at least 6 characters long.",
       });
     }
 
@@ -577,12 +729,13 @@ exports.resetPassword = async (req, res) => {
       if (isBreached) {
         return res.status(400).json({
           success: false,
-          message: 'This password has appeared in public security breaches. Please choose a stronger password.',
+          message:
+            "This password has appeared in public security breaches. Please choose a stronger password.",
         });
       }
     } catch (breachErr) {
       // Non-critical — continue if breach API is unreachable
-      console.warn('[ResetPassword] Breach check error:', breachErr.message);
+      console.warn("[ResetPassword] Breach check error:", breachErr.message);
     }
 
     const user = await User.findOne({
@@ -593,7 +746,8 @@ exports.resetPassword = async (req, res) => {
     if (!user) {
       return res.status(400).json({
         success: false,
-        message: 'Password reset link is invalid or has expired. Please request a new one.',
+        message:
+          "Password reset link is invalid or has expired. Please request a new one.",
       });
     }
 
@@ -608,22 +762,39 @@ exports.resetPassword = async (req, res) => {
     user.refreshTokens = [];
     await user.save();
 
-    logAction(user._id, 'PASSWORD_RESET_SUCCESS', req, { email: user.email }, true).catch(() => {});
+    logAction(
+      user._id,
+      "PASSWORD_RESET_SUCCESS",
+      req,
+      { email: user.email },
+      true,
+    ).catch(() => {});
 
     // Send confirmation email (non-blocking)
-    emailService.sendSecurityAlert({
-      to: user.email,
-      displayName: user.displayName,
-      title: 'Password Changed',
-      message: 'Your Pulse password was successfully reset. If you did not make this change, please contact support immediately.',
-    }).catch((err) => console.error('[ResetPassword] Security alert email error:', err.message));
+    emailService
+      .sendSecurityAlert({
+        to: user.email,
+        displayName: user.displayName,
+        title: "Password Changed",
+        message:
+          "Your Pulse password was successfully reset. If you did not make this change, please contact support immediately.",
+      })
+      .catch((err) =>
+        console.error(
+          "[ResetPassword] Security alert email error:",
+          err.message,
+        ),
+      );
 
     return res.status(200).json({
       success: true,
-      message: 'Password reset successfully. You can now log in with your new password.',
+      message:
+        "Password reset successfully. You can now log in with your new password.",
     });
   } catch (error) {
-    console.error('Reset Password Error:', error);
-    return res.status(500).json({ success: false, message: 'Internal Server Error.' });
+    console.error("Reset Password Error:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error." });
   }
 };

@@ -69,7 +69,11 @@ export default function VerifyEmailPage() {
     setResendMessage('');
 
     try {
-      const res = await apiClient.post('/auth/resend-verification', { email });
+      const res = await apiClient.post(
+        '/auth/resend-verification',
+        { email },
+        { timeout: 15000 } // 15s client timeout to prevent indefinite hang
+      );
       setResendStatus('success');
       setResendMessage(
         res.data?.message || 'Verification link sent! Please check your inbox and spam folders.'
@@ -80,9 +84,12 @@ export default function VerifyEmailPage() {
       setCountdown(60); // 60s cooldown
     } catch (err) {
       setResendStatus('error');
-      setResendMessage(
-        err.response?.data?.message || 'Failed to resend verification email. Please try again later.'
-      );
+      const errorMsg =
+        err.code === 'ECONNABORTED'
+          ? 'Request timed out. Please check your network connection or try again.'
+          : err.response?.data?.message ||
+            'Failed to resend verification email. Please try again later.';
+      setResendMessage(errorMsg);
     }
   };
 

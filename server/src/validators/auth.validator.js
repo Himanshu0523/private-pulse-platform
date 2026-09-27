@@ -11,7 +11,10 @@ const registerSchema = Joi.object({
 
 const loginSchema = Joi.object({
   email: Joi.string().email().required().trim().lowercase(),
-  password: Joi.string().required(),
+  password: Joi.string().min(6).max(128).required().messages({
+    'string.min': 'Password must be at least 6 characters long',
+    'string.max': 'Password must not exceed 128 characters',
+  }),
 }).unknown(true);
 
 const twoFactorVerifySetupSchema = Joi.object({

@@ -181,6 +181,13 @@ async function startServer() {
       console.log(`Server running on http://localhost:${PORT}`);
       startMessageBufferWorker(3000);
       startCleanupUnverifiedUsersJob();
+
+      // Warm SMTP connection pool in the background so the first signup
+      // does NOT pay the full TCP+TLS+AUTH handshake cost (~300-800ms).
+      const emailService = require('./services/email.service');
+      emailService.getTransporter().catch((e) =>
+        console.warn('[Startup] Email pool warm-up notice:', e.message)
+      );
     });
   } catch (error) {
     console.error("Failed to start server:", error);

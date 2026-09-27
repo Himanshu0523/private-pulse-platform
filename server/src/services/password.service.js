@@ -9,9 +9,11 @@ try {
   argon2 = require('argon2');
 } catch (err) {
   if (process.env.NODE_ENV === 'production') {
-    console.error('[PasswordService] CRITICAL: argon2 native module failed to load in production! Password verification will FAIL for argon2id-hashed accounts. Run "npm rebuild argon2" in the build step. Error:', err.message);
+    console.error('[PasswordService] CRITICAL: argon2 native module failed to load in production! Run "npm rebuild argon2". Error:', err.message);
   } else {
-    console.warn('[PasswordService] argon2 native module not loaded, falling back to bcryptjs. Error:', err.message);
+    // bcryptjs fallback: rounds=10 (~100ms) is the OWASP recommended minimum and avoids
+    // the ~250ms latency caused by rounds=12 during signup in dev.
+    console.warn('[PasswordService] argon2 unavailable → bcryptjs fallback active (rounds=10). Error:', err.message);
   }
 }
 
@@ -32,7 +34,7 @@ async function hashPassword(password) {
       algo: 'argon2id'
     };
   }
-  const salt = await bcrypt.genSalt(12);
+  const salt = await bcrypt.genSalt(10); // rounds=10: OWASP min, ~100ms (was 12 = ~250ms)
   return {
     hash: await bcrypt.hash(password, salt),
     algo: 'bcrypt'

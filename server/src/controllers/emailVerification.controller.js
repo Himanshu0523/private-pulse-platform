@@ -115,11 +115,23 @@ exports.resendVerification = async (req, res) => {
     const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
     const verificationUrl = `${clientUrl}/verify-email/${verificationToken}`;
 
-    await emailService.sendVerificationEmail({
-      to: user.email,
-      displayName: user.displayName,
-      verificationUrl,
-    });
+    // Non-blocking email dispatch — avoids HTTP timeout if SMTP handshake takes several seconds
+    emailService
+      .sendVerificationEmail({
+        to: user.email,
+        displayName: user.displayName,
+        verificationUrl,
+      })
+      .then((res) => {
+        if (res?.success) {
+          console.log(`✅ [ResendVerification] Verification email sent to ${user.email} (ID: ${res.messageId})`);
+        } else {
+          console.warn(`⚠️ [ResendVerification] Delivery warning for ${user.email}:`, res?.error);
+        }
+      })
+      .catch((err) => {
+        console.error('[ResendVerification] Email delivery error (non-fatal):', err.message);
+      });
 
     logAction(user._id, 'EMAIL_VERIFICATION_RESENT', req, { email: user.email }, true).catch(() => {});
 

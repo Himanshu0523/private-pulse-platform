@@ -165,16 +165,16 @@ jobs:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK" ]; then
-            echo "ℹ️ No RENDER_DEPLOY_HOOK_URL secret configured, skipping backend deployment."
+            echo " No RENDER_DEPLOY_HOOK_URL secret configured, skipping backend deployment."
             exit 0
           fi
-          echo "🚀 Triggering Render backend deployment hook..."
+          echo " Triggering Render backend deployment hook..."
           HTTP_STATUS=$(curl -s -o response.txt -w "%{http_code}" -X POST "$RENDER_DEPLOY_HOOK")
           if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
-            echo "✅ Render deployment initiated successfully (HTTP $HTTP_STATUS)."
+            echo " Render deployment initiated successfully (HTTP $HTTP_STATUS)."
             cat response.txt
           else
-            echo "⚠️ Render deployment webhook returned HTTP $HTTP_STATUS:"
+            echo " Render deployment webhook returned HTTP $HTTP_STATUS:"
             cat response.txt
             exit 1
           fi
@@ -185,16 +185,16 @@ jobs:
           VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
           if [ -z "$VERCEL_DEPLOY_HOOK" ]; then
-            echo "ℹ️ No VERCEL_DEPLOY_HOOK_URL secret configured, skipping frontend deployment."
+            echo "ℹ No VERCEL_DEPLOY_HOOK_URL secret configured, skipping frontend deployment."
             exit 0
           fi
-          echo "🚀 Triggering Vercel frontend deployment hook..."
+          echo " Triggering Vercel frontend deployment hook..."
           HTTP_STATUS=$(curl -s -o response.txt -w "%{http_code}" -X POST "$VERCEL_DEPLOY_HOOK")
           if [ "$HTTP_STATUS" -ge 200 ] && [ "$HTTP_STATUS" -lt 300 ]; then
-            echo "✅ Vercel deployment initiated successfully (HTTP $HTTP_STATUS)."
+            echo " Vercel deployment initiated successfully (HTTP $HTTP_STATUS)."
             cat response.txt
           else
-            echo "⚠️ Vercel deployment webhook returned HTTP $HTTP_STATUS:"
+            echo " Vercel deployment webhook returned HTTP $HTTP_STATUS:"
             cat response.txt
             exit 1
           fi
