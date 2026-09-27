@@ -129,19 +129,23 @@ class EmailService {
       const host = process.env.SMTP_HOST.trim();
       const port = parseInt(process.env.SMTP_PORT || '587', 10);
       const isGmail = host.includes('gmail.com');
-      const secure = process.env.SMTP_SECURE === 'true' || port === 465;
+      const secure = process.env.SMTP_SECURE !== undefined
+        ? process.env.SMTP_SECURE === 'true'
+        : port === 465;
       const pass = process.env.SMTP_PASS.replace(/\s+/g, '');
       const user = process.env.SMTP_USER.trim();
 
       // NOTE: Gmail's `service` shorthand does NOT support connection pooling.
       // Use explicit host/port so `pool:true` is honoured by nodemailer.
+      // In cloud environments like Render, port 465 is often blocked, so port 587 (STARTTLS)
+      // must be supported dynamically via SMTP_PORT and SMTP_SECURE.
       const gmailConfig = {
         pool: true,           // 🔑 persistent connections — avoids per-email TLS handshake
         maxConnections: 3,    // Gmail allows ~3 concurrent SMTP connections per account
         maxMessages: 50,      // recycle connection after 50 messages to avoid Gmail idle-timeout
         host: 'smtp.gmail.com',
-        port: 465,            // SSL (465) is faster than STARTTLS negotiation on 587
-        secure: true,
+        port,
+        secure,
         auth: { user, pass },
         connectionTimeout: 10000,  // 10s — abort if Gmail refuses connection
         greetingTimeout: 8000,     // 8s — abort if EHLO is slow
@@ -164,7 +168,9 @@ class EmailService {
       };
 
       this.transporter = nodemailer.createTransport(isGmail ? gmailConfig : smtpConfig);
-      const proto = isGmail ? 'Gmail SSL/465 (pooled)' : (secure ? 'SSL/465 (pooled)' : 'STARTTLS/587 (pooled)');
+      const proto = isGmail
+        ? `Gmail ${secure ? 'SSL/' + port : 'STARTTLS/' + port} (pooled)`
+        : (secure ? `SSL/${port} (pooled)` : `STARTTLS/${port} (pooled)`);
       console.log(`✅ Email service: Configured SMTP via ${isGmail ? 'smtp.gmail.com' : host} [${proto}]`);
       await this._verifyTransporter(isGmail ? 'Gmail' : host);
 
