@@ -76,6 +76,13 @@ if (process.env.DISABLE_REDIS === 'true' || process.env.NODE_ENV === 'test') {
   });
 } else {
   redis = new Redis(buildRedisUrl(), buildRedisOptions());
+  redis.on('error', (err) => {
+    if (err?.code === 'ECONNRESET' || err?.code === 'EPIPE' || err?.message?.includes('ECONNRESET')) {
+      console.warn('[Redis main] Peer reset connection. Auto-reconnecting...');
+      return;
+    }
+    console.error('[Redis main] Error:', err);
+  });
 }
 
 module.exports = { redis, buildRedisUrl, buildRedisOptions };

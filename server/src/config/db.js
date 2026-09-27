@@ -51,6 +51,14 @@ const connectDB = async (retries = 5, delay = 2000) => {
             });
             console.log("MongoDB Connected Successfully");
 
+            // Attach handler directly to the underlying MongoClient socket pool
+            if (mongoose.connection.client) {
+                mongoose.connection.client.on('error', (err) => {
+                    if (err?.code === 'ECONNRESET' || err?.message?.includes('ECONNRESET')) return; // Silence raw driver stack traces
+                    console.error('[MongoClient Native] Error:', err);
+                });
+            }
+
             // Seed integration catalog if empty or updated
             const { seedIntegrationCatalog } = require('../seeds/integrationCatalog.seed');
             seedIntegrationCatalog().catch(err => console.warn('[IntegrationCatalog Seed Error]:', err.message));

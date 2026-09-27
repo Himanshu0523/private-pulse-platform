@@ -1,4 +1,23 @@
 require("dotenv").config();
+
+// Global catch for unhandled socket & TCP stream resets — MUST be registered at top of entry point
+process.on("uncaughtException", (err) => {
+  if (err?.code === 'ECONNRESET' || err?.code === 'ETIMEDOUT' || err?.code === 'EPIPE' || err?.syscall === 'read' || err?.syscall === 'write') {
+    console.warn('[Process Warning] Handled uncaught TCP ECONNRESET read/write event:', err.message);
+    return; // Suppress crash & raw stack trace
+  }
+  console.error("Uncaught Exception:", err);
+  process.exit(1);
+});
+
+process.on("unhandledRejection", (reason, promise) => {
+  if (reason && (reason.code === 'ECONNRESET' || reason.code === 'EPIPE' || reason.code === 'ETIMEDOUT' || reason.message?.includes('ECONNRESET'))) {
+    console.warn('[Process Warning] Handled unhandled Promise ECONNRESET rejection:', reason.message || reason);
+    return;
+  }
+  console.error("Unhandled Rejection at:", promise, "reason:", reason);
+});
+
 const http = require("http");
 const { Server } = require("socket.io");
 const express = require("express");
@@ -252,21 +271,3 @@ const gracefulShutdown = async (signal) => {
 
 process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
-
-// Unhandled Rejections & Exceptions 
-process.on("unhandledRejection", (reason, promise) => {
-  if (reason && (reason.code === 'ECONNRESET' || reason.code === 'EPIPE' || reason.code === 'ETIMEDOUT' || reason.message?.includes('ECONNRESET'))) {
-    console.warn("[Network] Unhandled Rejection due to connection reset:", reason.message);
-    return;
-  }
-  console.error("Unhandled Rejection at:", promise, "reason:", reason);
-});
-
-process.on("uncaughtException", (err) => {
-  if (err?.code === 'ECONNRESET' || err?.code === 'ETIMEDOUT' || err?.code === 'EPIPE' || err?.syscall === 'read' || err?.syscall === 'write') {
-    console.warn("Caught unhandled socket ECONNRESET event:", err.message);
-    return; // Suppress crash & raw stack trace
-  }
-  console.error("Uncaught Exception:", err);
-  process.exit(1);
-});
