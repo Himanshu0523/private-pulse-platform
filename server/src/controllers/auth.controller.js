@@ -192,6 +192,16 @@ exports.register = async (req, res) => {
       },
     });
   } catch (error) {
+    // Race-condition defense: if two concurrent requests bypass findOne simultaneously,
+    // MongoDB's unique index on `email` throws E11000. Catch and return 409 cleanly.
+    if (error.code === 11000 || error.name === 'MongoServerError' && error.message.includes('E11000')) {
+      await logAction(null, "REGISTER_FAILED", req, { email: req.body?.email, reason: "Duplicate key race (E11000)" }, false);
+      return res.status(409).json({
+        success: false,
+        message: "Email already registered.",
+      });
+    }
+
     console.error("========== REGISTER ERROR ==========");
     console.error(error);
     console.error(error.stack);
