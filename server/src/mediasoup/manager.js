@@ -18,6 +18,11 @@ class MediasoupManager {
    * Partitions RTC port ranges per worker to prevent port binding conflicts.
    */
   async init() {
+    if (process.env.DISABLE_MEDIASOUP === 'true') {
+      console.log('[MediasoupManager] WebRTC Media SFU worker disabled via DISABLE_MEDIASOUP=true (running in signaling/API mode).');
+      return;
+    }
+
     const numWorkers = config.numWorkers;
     const minPort = config.worker.rtcMinPort;
     const maxPort = config.worker.rtcMaxPort;

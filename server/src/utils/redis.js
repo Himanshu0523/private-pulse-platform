@@ -38,8 +38,8 @@ function buildRedisOptions() {
     keepAlive: 10000,
     connectTimeout: 20000,
     commandTimeout: 20000,
-    // Buffer commands while reconnecting instead of throwing EPIPE / rejecting
-    enableOfflineQueue: true,
+    // Disable offline queueing to avoid EPIPE bursts when flushing buffered commands on broken sockets
+    enableOfflineQueue: false,
     // Required for Upstash TLS — ignored on plain TCP connections
     ...(useTls ? { tls: { rejectUnauthorized: false } } : {}),
     reconnectOnError(err) {
