@@ -1,4 +1,4 @@
-const { redis } = require("../utils/redis");
+const { redis, buildRedisUrl, buildRedisOptions } = require("../utils/redis");
 
 let pubClient;
 let subClient;
@@ -43,6 +43,14 @@ const getRedisClient = () => redis;
 const getPubClient = () => pubClient || redis;
 const getSubClient = () => subClient || redis;
 
-module.exports = { initRedis, getRedis, getRedisClient, getPubClient, getSubClient };
+module.exports = {
+    initRedis,
+    getRedis,
+    getRedisClient,
+    getPubClient,
+    getSubClient,
+    buildRedisUrl,
+    buildRedisOptions,
+};
 
 
