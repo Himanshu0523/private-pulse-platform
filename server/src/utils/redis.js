@@ -1,7 +1,55 @@
 // use ioredis for caching/presence
 const Redis = require('ioredis');
 
-const redisUrl = process.env.REDIS_URL || `redis://${process.env.REDIS_PASSWORD ? `:${process.env.REDIS_PASSWORD}@` : ''}${process.env.REDIS_HOST || 'localhost'}:${process.env.REDIS_PORT || 6379}`;
+/**
+ * Builds the Redis connection URL from environment variables.
+ * Supports both REDIS_URL (full URI) and discrete REDIS_HOST/PORT/PASSWORD/TLS vars.
+ * Upstash requires TLS — set REDIS_TLS=true and it will use rediss:// automatically.
+ */
+function buildRedisUrl() {
+  let url = process.env.REDIS_URL;
+  if (url) {
+    // If it's an Upstash or TLS-enabled URL using redis:// instead of rediss://, fix protocol
+    if ((process.env.REDIS_TLS === 'true' || url.includes('upstash.io')) && url.startsWith('redis://')) {
+      url = url.replace(/^redis:\/\//, 'rediss://');
+    }
+    return url;
+  }
+
+  const host = process.env.REDIS_HOST || 'localhost';
+  const port = process.env.REDIS_PORT || 6379;
+  const password = process.env.REDIS_PASSWORD;
+  const useTls = process.env.REDIS_TLS === 'true' || host.includes('upstash.io');
+
+  const scheme = useTls ? 'rediss' : 'redis';
+  const auth = password ? `:${password}@` : '';
+  return `${scheme}://${auth}${host}:${port}`;
+}
+
+function buildRedisOptions() {
+  const url = process.env.REDIS_URL || '';
+  const host = process.env.REDIS_HOST || '';
+  const useTls = process.env.REDIS_TLS === 'true' || url.startsWith('rediss://') || url.includes('upstash.io') || host.includes('upstash.io');
+
+  return {
+    maxRetriesPerRequest: null,
+    enableReadyCheck: false,
+    // Keep-alive to prevent ECONNRESET on cloud Redis providers (Upstash, Redis.io, etc.)
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
+    connectTimeout: 20000,
+    commandTimeout: 15000,
+    // Required for Upstash TLS — ignored on plain TCP connections
+    ...(useTls ? { tls: { rejectUnauthorized: false } } : {}),
+    reconnectOnError(err) {
+      const targetErrors = ['ECONNRESET', 'ETIMEDOUT', 'READONLY', 'ECONNREFUSED'];
+      return targetErrors.some(target => err.message.includes(target));
+    },
+    retryStrategy(times) {
+      return Math.min(times * 100, 3000);
+    },
+  };
+}
 
 let redis;
 
@@ -27,22 +75,7 @@ if (process.env.DISABLE_REDIS === 'true' || process.env.NODE_ENV === 'test') {
     }
   });
 } else {
-  redis = new Redis(redisUrl, {
-    maxRetriesPerRequest: null,
-    enableReadyCheck: false,
-    // Keep-alive to prevent ECONNRESET on cloud Redis providers (Upstash, Redis.io, etc.)
-    enableKeepAlive: true,
-    keepAliveInitialDelay: 10000,
-    connectTimeout: 20000,
-    commandTimeout: 15000,
-    reconnectOnError(err) {
-      const targetErrors = ['ECONNRESET', 'ETIMEDOUT', 'READONLY', 'ECONNREFUSED'];
-      return targetErrors.some(target => err.message.includes(target));
-    },
-    retryStrategy(times) {
-      return Math.min(times * 100, 3000);
-    },
-  });
+  redis = new Redis(buildRedisUrl(), buildRedisOptions());
 }
 
-module.exports = { redis };
+module.exports = { redis, buildRedisUrl, buildRedisOptions };

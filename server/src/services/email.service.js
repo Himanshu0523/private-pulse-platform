@@ -150,6 +150,9 @@ class EmailService {
         connectionTimeout: 10000,  // 10s — abort if Gmail refuses connection
         greetingTimeout: 8000,     // 8s — abort if EHLO is slow
         socketTimeout: 15000,      // 15s — abort stalled send
+        // Force IPv4 DNS resolution: Render and many cloud containers lack IPv6 routing for
+        // outbound SMTP. Without this, Node.js prefers IPv6 (ENETUNREACH 2607:f8b0:...:465).
+        family: 4,
         tls: { rejectUnauthorized: process.env.NODE_ENV === 'production' },
       };
 
@@ -164,6 +167,7 @@ class EmailService {
         connectionTimeout: 10000,
         greetingTimeout: 8000,
         socketTimeout: 15000,
+        family: 4,  // Force IPv4 — avoids ENETUNREACH on IPv6-deficient cloud environments
         tls: { rejectUnauthorized: process.env.NODE_ENV === 'production' },
       };
 
