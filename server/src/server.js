@@ -44,6 +44,22 @@ const { registerTranscriptHandlers } = require("./socket/transcript.socket");
 
 const server = http.createServer(app);
 
+// Attach a socket-level error handler to every raw TCP connection.
+// Render's health-checker (Go-http-client) sends a probe then abruptly
+// closes the socket — without this, Node emits an unhandled ECONNRESET.
+server.on('connection', (socket) => {
+  socket.on('error', (err) => {
+    if (err?.code === 'ECONNRESET' || err?.code === 'EPIPE') return; // benign LB/probe close
+    console.warn('[HTTP Socket] Unexpected socket error:', err.message);
+  });
+});
+
+// Set keepAliveTimeout slightly below Render's load-balancer idle timeout (75s).
+// This prevents the LB from closing sockets that Node still considers alive,
+// which is what generates the recurring ECONNRESET probe noise.
+server.keepAliveTimeout = 65000;  // 65s (LB timeout is ~75s)
+server.headersTimeout = 66000;    // must be > keepAliveTimeout
+
 const allowedOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
@@ -190,7 +206,14 @@ async function startServer() {
     await mediasoupManager.init();
     console.log("mediasoup worker initialized");
   } catch (error) {
-    console.warn("[MediasoupManager] WARNING: Failed to initialize mediasoup workers:", error.message);
+    // Log the full error so we can see the real worker crash reason
+    // (missing lib, port bind failure, etc.) — not just "code:1".
+    // Set DEBUG=mediasoup* in Render env vars for even more detail.
+    console.warn("[MediasoupManager] WARNING: Failed to initialize mediasoup workers.");
+    console.warn("[MediasoupManager] Worker exit details:", error.message || error);
+    if (error.stack) console.warn("[MediasoupManager] Stack:", error.stack.split('\n').slice(0,4).join(' | '));
+    console.warn("[MediasoupManager] TIP: Set DEBUG=mediasoup* env var to see full worker stderr.");
+    console.warn("[MediasoupManager] Common causes on Render: missing libatomic1, UDP port range blocked (40000-49999), glibc mismatch.");
     console.warn("[MediasoupManager] Server will start WITHOUT WebRTC video/audio calling support.");
     console.warn("[MediasoupManager] All other features (chat, auth, presence, etc.) remain fully operational.");
   }
