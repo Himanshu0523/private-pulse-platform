@@ -76,6 +76,8 @@ const roomSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-roomSchema.index({ 'participants.user': 1, _id: 1 }, { unique: true });
+// Note: participant uniqueness per room is enforced in the application layer (joinRoom checks alreadyJoined).
+// A MongoDB unique index on an array sub-document causes duplicate key errors when a user
+// leaves and re-joins the same room.
 
 module.exports = mongoose.model('Room', roomSchema);

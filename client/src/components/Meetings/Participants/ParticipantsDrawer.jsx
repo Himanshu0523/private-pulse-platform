@@ -103,32 +103,32 @@ export default function ParticipantsDrawer({
       )}
 
       {/* Drawer Container */}
-      <div className={`fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-border bg-surface transition-all duration-300 sm:w-80 md:w-96 ${drawerClasses}`}>
+      <div className={`fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-elevated)] transition-all duration-200 sm:w-80 md:w-96 ${drawerClasses}`}>
         
         {/* Header */}
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
-          <div className="flex items-center gap-2 text-text">
-            <Users className="h-5 w-5 text-primary" />
-            <h3 className="font-semibold text-text">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--pulse-border-subtle)] px-4">
+          <div className="flex items-center gap-2 text-[var(--pulse-text-primary)]">
+            <Users className="h-4.5 w-4.5 text-[var(--pulse-primary-hover)]" />
+            <h3 className="font-medium text-sm text-[var(--pulse-text-primary)]">
               Participants ({participants.length})
             </h3>
           </div>
           <button 
             onClick={onClose}
-            className="rounded-lg p-2 text-muted transition-colors hover:bg-surface2 hover:text-text"
+            className="rounded-[8px] p-1.5 text-[var(--pulse-text-muted)] transition-colors hover:bg-[var(--pulse-surface-hover)] hover:text-[var(--pulse-text-primary)] cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
         {/* Host Tabs (Only shown if host has waiting users) */}
         {showWaitingRoom && (
-          <div className="flex gap-2 border-b border-border p-2 bg-background">
+          <div className="flex gap-2 border-b border-[var(--pulse-border-subtle)] p-2 bg-[var(--pulse-bg-secondary)]">
             <button
               onClick={() => setActiveTab('in-call')}
               className={clsx(
-                "flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                activeTab === 'in-call' ? "bg-surface2 text-text" : "text-muted hover:text-text"
+                "flex-1 rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                activeTab === 'in-call' ? "bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-primary)]" : "text-[var(--pulse-text-muted)] hover:text-[var(--pulse-text-primary)]"
               )}
             >
               In Call ({participants.length})
@@ -136,8 +136,8 @@ export default function ParticipantsDrawer({
             <button
               onClick={() => setActiveTab('waiting')}
               className={clsx(
-                "flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                activeTab === 'waiting' ? "bg-red-500/10 text-red-500" : "text-muted hover:text-red-400"
+                "flex-1 rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                activeTab === 'waiting' ? "bg-[var(--pulse-warning-soft)] text-[var(--pulse-warning)]" : "text-[var(--pulse-text-muted)] hover:text-[var(--pulse-warning)]"
               )}
             >
               Waiting ({waitingUsers.length})
@@ -146,7 +146,7 @@ export default function ParticipantsDrawer({
         )}
 
         {/* Content Area */}
-        <div className="flex flex-1 flex-col overflow-y-auto bg-background p-2">
+        <div className="flex flex-1 flex-col overflow-y-auto bg-[var(--pulse-bg-secondary)] p-2">
           
           {/* IN CALL TAB */}
           {activeTab === 'in-call' && (
@@ -169,28 +169,28 @@ export default function ParticipantsDrawer({
           {activeTab === 'waiting' && showWaitingRoom && (
             <div className="space-y-3 p-2">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted">Action Required</span>
-                <button onClick={onAdmitAll} className="text-xs font-medium text-primary hover:underline">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pulse-text-muted)]">Action Required</span>
+                <button onClick={onAdmitAll} className="text-xs font-medium text-[var(--pulse-primary-hover)] hover:underline cursor-pointer">
                   Admit All
                 </button>
               </div>
               
               {waitingUsers.map(user => (
-                <div key={user.id} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3 shadow-sm">
+                <div key={user.id} className="flex flex-col gap-2 rounded-[10px] border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-3 shadow-xs">
                   <div className="flex items-center gap-3">
-                    <ShieldAlert className="h-5 w-5 text-yellow-500" />
-                    <span className="text-sm font-semibold text-text">{user.displayName}</span>
+                    <ShieldAlert className="h-4.5 w-4.5 text-[var(--pulse-warning)]" />
+                    <span className="text-sm font-medium text-[var(--pulse-text-primary)]">{user.displayName}</span>
                   </div>
                   <div className="flex gap-2 mt-1">
                     <button 
                       onClick={() => onAdmit(user.id)}
-                      className="flex-1 rounded-lg bg-primary/10 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+                      className="flex-1 rounded-[8px] bg-[var(--pulse-primary-soft)] py-1.5 text-xs font-medium text-[var(--pulse-primary-hover)] transition-colors hover:bg-[var(--pulse-primary)]/20 cursor-pointer"
                     >
                       Admit
                     </button>
                     <button 
                       onClick={() => onReject(user.id)}
-                      className="flex-1 rounded-lg bg-surface2 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
+                      className="flex-1 rounded-[8px] bg-[var(--pulse-surface-hover)] py-1.5 text-xs font-medium text-[var(--pulse-text-muted)] transition-colors hover:bg-[var(--pulse-danger)]/15 hover:text-[var(--pulse-danger)] cursor-pointer"
                     >
                       Deny
                     </button>
@@ -203,14 +203,14 @@ export default function ParticipantsDrawer({
 
         {/* Bottom Host Actions */}
         {currentUserIsHost && activeTab === 'in-call' && (
-          <div className="border-t border-border bg-surface p-4">
+          <div className="border-t border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-elevated)] p-3.5">
             <button 
               onClick={onMuteAll}
-              className="w-full rounded-xl border border-border bg-surface2 py-2.5 text-sm font-semibold text-text transition-all hover:bg-border active:scale-[0.98]"
+              className="w-full rounded-[10px] border border-[var(--pulse-border)] bg-[var(--pulse-surface)] py-2 text-xs font-medium text-[var(--pulse-text-primary)] transition-all hover:bg-[var(--pulse-surface-hover)] active:scale-[0.98] cursor-pointer"
             >
               Mute All Participants
             </button>
-            <p className="mt-2 text-center text-[10px] text-muted">
+            <p className="mt-1.5 text-center text-[11px] text-[var(--pulse-text-muted)]">
               Participants will be able to unmute themselves.
             </p>
           </div>

@@ -1,4 +1,3 @@
-import React from 'react';
 import { 
   GitBranch, 
   Terminal, 
@@ -7,7 +6,6 @@ import {
   Kanban, 
   Workflow, 
   MessageSquare, 
-  CheckCircle2, 
   Clock,
   Sparkles 
 } from 'lucide-react';
@@ -86,37 +84,47 @@ export default function IntegrationCard({ integration, connection, onConnect, on
   const IconComponent = theme.icon;
 
   return (
-    <div className={`p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between ${
-      isConnected 
-        ? 'border-emerald-500/40 bg-emerald-500/5 shadow-lg shadow-emerald-500/5' 
-        : 'border-slate-800/90 bg-slate-900/70 hover:border-slate-700/90 hover:bg-slate-900/90'
-    }`}>
+    <div
+      className={`p-6 rounded-xl border transition-all duration-200 flex flex-col justify-between shadow-xl ${
+        isConnected
+          ? 'border-emerald-500/40 bg-emerald-500/5 shadow-emerald-500/5'
+          : 'bg-[#151C28] border-slate-800/80 hover:border-slate-700/80'
+      }`}
+    >
       <div>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
-            <div className={`w-11 h-11 rounded-xl ${theme.bg} ${theme.border} border flex items-center justify-center ${theme.text} shadow-sm`}>
+            <div
+              className={`w-11 h-11 rounded-xl ${theme.bg} ${theme.border} border flex items-center justify-center ${theme.text} shadow-sm shrink-0`}
+            >
               <IconComponent className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-white text-base leading-tight">{integration.name}</h3>
-              <span className="text-[11px] text-slate-400 font-mono tracking-wider">{integration.category}</span>
+              <h3 className="font-semibold text-white text-base leading-snug">
+                {integration.name}
+              </h3>
+              <span className="text-[11px] font-semibold tracking-wider text-indigo-400 uppercase">
+                {integration.category ? integration.category.replace(/_/g, ' ') : ''}
+              </span>
             </div>
           </div>
           {isConnected && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               Connected
             </span>
           )}
           {isComingSoon && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
               <Clock className="w-3 h-3" />
               Coming Soon
             </span>
           )}
         </div>
 
-        <p className="text-xs text-slate-300 mb-4 line-clamp-2 leading-relaxed">{integration.description}</p>
+        <p className="text-xs text-slate-300 mb-4 leading-relaxed">
+          {integration.description}
+        </p>
 
         {/* Capability Badges */}
         <div className="flex flex-wrap gap-1.5 mb-5">
@@ -153,13 +161,13 @@ export default function IntegrationCard({ integration, connection, onConnect, on
           <>
             <button
               onClick={() => onConfigure && onConfigure(integration, connection)}
-              className="flex-1 px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition-colors border border-slate-700"
+              className="flex-1 px-3.5 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors shadow-sm"
             >
               Configure
             </button>
             <button
               onClick={() => onDisconnect && onDisconnect(connection.id)}
-              className="px-3 py-2 text-xs font-medium rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-colors border border-rose-500/20"
+              className="px-3.5 py-2 text-xs font-medium rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-colors"
             >
               Disconnect
             </button>
@@ -168,15 +176,15 @@ export default function IntegrationCard({ integration, connection, onConnect, on
           <button
             disabled={isComingSoon}
             onClick={() => onConnect && onConnect(integration.key)}
-            className={`w-full py-2 px-4 text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
+            className={`w-full py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-1.5 ${
               isComingSoon
-                ? 'bg-slate-800/60 text-slate-500 cursor-not-allowed border border-slate-800'
-                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20'
+                ? 'bg-slate-800/60 text-slate-500 cursor-not-allowed border border-slate-700'
+                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 active:scale-[0.99]'
             }`}
           >
             {isComingSoon ? (
               <>
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="w-4 h-4" />
                 Notify Me
               </>
             ) : (

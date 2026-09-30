@@ -52,7 +52,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── PARTICIPANT MANAGEMENT ─────────────────────────────────────────────────
+  // ─── PARTICIPANT MANAGEMENT 
 
   /**
    * Helper: Verify that the requesting socket user is the host of the room.
@@ -80,7 +80,7 @@ module.exports = (socket, io) => {
     io.to(roomCode).emit(EVENTS.ROOM_UPDATED, payload);
   }
 
-  // ─── 1. MUTE PARTICIPANT (host only) ──────────────────────────────────────
+  //  1. MUTE PARTICIPANT (host only) 
 
   socket.on(EVENTS.MUTE_PARTICIPANT, async ({ roomCode, userId: targetUserId }) => {
     try {
@@ -117,7 +117,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 2. REMOVE PARTICIPANT (host only) ────────────────────────────────────
+  //  2. REMOVE PARTICIPANT (host only) 
 
   socket.on(EVENTS.REMOVE_PARTICIPANT, async ({ roomCode, userId: targetUserId }) => {
     try {
@@ -154,9 +154,9 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 3. RAISE HAND (any participant) ──────────────────────────────────────
+  //  3. RAISE HAND (any participant) 
 
-  socket.on(EVENTS.RAISE_HAND, async (roomCode) => {
+  socket.on(EVENTS.RAISE_HAND, async ({ roomCode } = {}) => {
     try {
       if (!roomCode) return;
 
@@ -190,7 +190,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 4. LOWER HAND (host can lower anyone, user can lower own) ────────────
+  //  4. LOWER HAND (host can lower anyone, user can lower own) 
 
   socket.on(EVENTS.LOWER_HAND, async ({ roomCode, userId: targetUserId }) => {
     try {
@@ -223,7 +223,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 5. MUTE ALL (host only) ──────────────────────────────────────────────
+  //  5. MUTE ALL (host only) 
 
   socket.on(EVENTS.MUTE_ALL, async (roomCode) => {
     try {
@@ -261,7 +261,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── DISCONNECT CLEANUP ───────────────────────────────────────────────────
+  //  DISCONNECT CLEANUP 
 
   socket.on("disconnect", () => {
     if(socket.roomsList) {

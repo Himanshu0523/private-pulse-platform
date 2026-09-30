@@ -128,12 +128,12 @@ exports.leaveRoom = async (req, res) => {
     const room = await Room.findOne({ roomCode: roomCode.toUpperCase() });
     if (!room) return res.status(404).json({ message: 'Room not found' });
 
-    room.participants = room.participants.filter(p => p.user.toString() !== req.user._id);
+    room.participants = room.participants.filter(p => p.user.toString() !== req.user._id.toString());
 
-    if (room.host.toString() === req.user._id && room.type !== 'personal') {
+    if (room.host.toString() === req.user._id.toString() && room.type !== 'personal') {
       room.isActive = false;
     }
-    if (room.type === 'personal' && room.owner.toString() === req.user._id) {
+    if (room.type === 'personal' && room.owner.toString() === req.user._id.toString()) {
       if (room.participants.length > 0) {
         room.host = room.participants[0].user;
       } else {

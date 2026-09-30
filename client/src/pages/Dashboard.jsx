@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useAuthStore } from '@/store/authStore';
 import { useWorkspaceStore } from '@/store/workspaceStore';
 import { useNotificationStore } from '@/store/notificationStore';
@@ -30,15 +30,15 @@ export default function DashboardPage() {
   const onlineFriends = friends?.filter((f) => f.status === 'online') || [];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 pb-12 w-full animate-in fade-in duration-300">
+    <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 pb-12 w-full animate-fadeInUp">
       {/* Welcome Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--pulse-border-subtle)] pb-5">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--pulse-text-primary)] tracking-tight">
             <WelcomeHeader user={user} />
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Real-time workspace overview, communications, and live collaborator presence.
+          <p className="text-sm text-[var(--pulse-text-secondary)] mt-1">
+            Here is what is happening in your workspace right now.
           </p>
         </div>
       </div>

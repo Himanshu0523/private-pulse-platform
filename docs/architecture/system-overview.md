@@ -37,17 +37,17 @@ Browser (Vercel CDN)
        └── Mediasoup Workers     (in-process C++ SFU, forked per CPU core)
 ```
 
-| Layer | Technology | Hosted On |
-|-------|-----------|-----------|
-| Frontend | React 18 + Vite + Tailwind CSS | Vercel |
-| Backend API | Express 5 + Node.js 22 | Render |
-| Realtime | Socket.IO 4 (ws + polling fallback) | Render |
-| WebRTC SFU | Mediasoup 3.20 | In-process on Render |
-| Database | MongoDB 7 via Mongoose | MongoDB Atlas |
-| Cache / Queue | Redis via ioredis + BullMQ | Redis Cloud |
-| Media Storage | Cloudinary (images) + Cloudflare R2 (files) | CDN |
-| AI | Groq SDK (Llama 3) | External API |
-| Email | Nodemailer (SMTP) | External SMTP |
+| Layer         | Technology                                  | Hosted On            |
+| ---------------| ---------------------------------------------| ----------------------|
+| Frontend      | React 18 + Vite + Tailwind CSS              | Vercel               |
+| Backend API   | Express 5 + Node.js 22                      | Render               |
+| Realtime      | Socket.IO 4 (ws + polling fallback)         | Render               |
+| WebRTC SFU    | Mediasoup 3.20                              | In-process on Render |
+| Database      | MongoDB 7 via Mongoose                      | MongoDB Atlas        |
+| Cache / Queue | Redis via ioredis + BullMQ                  | Redis Cloud          |
+| Media Storage | Cloudinary (images) + Cloudflare R2 (files) | CDN                  |
+| AI            | Groq SDK (Llama 3)                          | External API         |
+| Email         | Nodemailer (SMTP)                           | External SMTP        |
 
 ---
 
@@ -167,16 +167,16 @@ User Action (Browser)
 
 ## 6. Key Design Decisions
 
-| Decision | Choice | Rationale |
-|----------|--------|-----------|
-| Realtime transport | Socket.IO (polling → WS upgrade) | Automatic reconnection, state recovery |
-| Video SFU | Mediasoup (in-process) | Low latency, no external SFU cost |
-| Mesh fallback | WebRTC via `room.socket.js` signaling | Small rooms (≤4) without SFU overhead |
-| State management | Zustand (client) | Lightweight, no boilerplate vs Redux |
-| Server cache | Redis | Presence, rate limiting, session, queues |
-| Auth | JWT (access + refresh) + CSRF double-submit | Stateless, cookie-safe |
-| E2E Encryption | Client-side key exchange (EncryptionContext) | Server never sees plaintext |
-| AI | Groq (Llama 3) | Low-latency inference, generous free tier |
+| Decision           | Choice                                       | Rationale                                 |
+| --------------------| ----------------------------------------------| -------------------------------------------|
+| Realtime transport | Socket.IO (polling → WS upgrade)             | Automatic reconnection, state recovery    |
+| Video SFU          | Mediasoup (in-process)                       | Low latency, no external SFU cost         |
+| Mesh fallback      | WebRTC via `room.socket.js` signaling        | Small rooms (≤4) without SFU overhead     |
+| State management   | Zustand (client)                             | Lightweight, no boilerplate vs Redux      |
+| Server cache       | Redis                                        | Presence, rate limiting, session, queues  |
+| Auth               | JWT (access + refresh) + CSRF double-submit  | Stateless, cookie-safe                    |
+| E2E Encryption     | Client-side key exchange (EncryptionContext) | Server never sees plaintext               |
+| AI                 | Groq (Llama 3)                               | Low-latency inference, generous free tier |
 
 ---
 

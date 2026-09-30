@@ -39,27 +39,27 @@ export default function ControlBar({
   onToggleReactions,
 }) {
   const btnBase =
-    'relative flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-2xl transition-all duration-200 border';
+    'relative flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-[10px] transition-all duration-150 border cursor-pointer';
   const btnDefault =
-    'bg-slate-800/80 border-slate-700/60 text-slate-300 hover:text-white hover:bg-slate-700/80 hover:border-slate-600 hover:scale-105';
-  const btnActive =
-    'bg-rose-500/20 border-rose-500/40 text-rose-400 hover:bg-rose-500/30';
+    'bg-[var(--pulse-surface-elevated)] border-[var(--pulse-border)] text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text-primary)] hover:bg-[var(--pulse-surface-hover)] hover:border-[var(--pulse-border-strong)]';
+  const btnDangerTint =
+    'bg-[var(--pulse-danger)]/15 border-[var(--pulse-danger)]/40 text-[var(--pulse-danger)] hover:bg-[var(--pulse-danger)]/25';
   const btnHighlighted =
-    'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-600/30';
+    'bg-[var(--pulse-primary)] border-[var(--pulse-primary-hover)] text-white shadow-sm shadow-[var(--pulse-primary)]/25';
 
   return (
-    <div className="flex w-full items-center justify-center border-t border-slate-800 bg-slate-900/95 backdrop-blur-xl p-3 sm:p-4 z-40">
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+    <div className="flex w-full items-center justify-center pb-4 pt-2 px-3 z-40">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 px-4 py-2.5 rounded-[16px] bg-[var(--pulse-surface-elevated)]/85 backdrop-blur-[18px] border border-[var(--pulse-border)] shadow-lg shadow-black/25">
         {/* Audio Toggle */}
         <button
           onClick={toggleMute}
           title={isMuted ? 'Unmute microphone' : 'Mute microphone'}
-          className={clsx(btnBase, isMuted ? btnActive : btnDefault)}
+          className={clsx(btnBase, isMuted ? btnDangerTint : btnDefault)}
         >
           {isMuted ? (
-            <MicOff className="h-5 w-5" />
+            <MicOff className="h-4.5 w-4.5" />
           ) : (
-            <Mic className="h-5 w-5" />
+            <Mic className="h-4.5 w-4.5" />
           )}
         </button>
 
@@ -67,16 +67,16 @@ export default function ControlBar({
         <button
           onClick={toggleVideo}
           title={isVideoOff ? 'Start camera' : 'Stop camera'}
-          className={clsx(btnBase, isVideoOff ? btnActive : btnDefault)}
+          className={clsx(btnBase, isVideoOff ? btnDangerTint : btnDefault)}
         >
           {isVideoOff ? (
-            <VideoOff className="h-5 w-5" />
+            <VideoOff className="h-4.5 w-4.5" />
           ) : (
-            <Video className="h-5 w-5" />
+            <Video className="h-4.5 w-4.5" />
           )}
         </button>
 
-        <div className="hidden sm:block h-6 w-px bg-slate-800 mx-0.5" />
+        <div className="hidden sm:block h-5 w-px bg-[var(--pulse-border-subtle)] mx-0.5" />
 
         {/* Screen Share */}
         {onShareScreen && (
@@ -88,7 +88,7 @@ export default function ControlBar({
               isSharingScreen ? btnHighlighted : btnDefault
             )}
           >
-            <MonitorUp className="h-5 w-5" />
+            <MonitorUp className="h-4.5 w-4.5" />
           </button>
         )}
 
@@ -102,7 +102,7 @@ export default function ControlBar({
               isWhiteboardActive ? btnHighlighted : btnDefault
             )}
           >
-            <PenTool className="h-5 w-5" />
+            <PenTool className="h-4.5 w-4.5" />
           </button>
         )}
 
@@ -113,9 +113,9 @@ export default function ControlBar({
             title="In-meeting Chat"
             className={clsx(btnBase, chatOpen ? btnHighlighted : btnDefault)}
           >
-            <MessageSquare className="h-5 w-5" />
+            <MessageSquare className="h-4.5 w-4.5" />
             {unreadChats > 0 && !chatOpen && (
-              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500 text-[10px] font-bold text-white shadow-md animate-pulse">
+              <span className="absolute -right-1 -top-1 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[var(--pulse-primary)] text-[10px] font-bold text-white shadow-xs">
                 {unreadChats > 9 ? '9+' : unreadChats}
               </span>
             )}
@@ -132,7 +132,7 @@ export default function ControlBar({
               participantsOpen ? btnHighlighted : btnDefault
             )}
           >
-            <Users className="h-5 w-5" />
+            <Users className="h-4.5 w-4.5" />
           </button>
         )}
 
@@ -143,7 +143,7 @@ export default function ControlBar({
             title="Meeting Files"
             className={clsx(btnBase, filesOpen ? btnHighlighted : btnDefault)}
           >
-            <FolderLock className="h-5 w-5" />
+            <FolderLock className="h-4.5 w-4.5" />
           </button>
         )}
 
@@ -154,7 +154,7 @@ export default function ControlBar({
             title="Shared Meeting Notes"
             className={clsx(btnBase, notesOpen ? btnHighlighted : btnDefault)}
           >
-            <FileText className="h-5 w-5" />
+            <FileText className="h-4.5 w-4.5" />
           </button>
         )}
 
@@ -165,7 +165,7 @@ export default function ControlBar({
             title="Reactions"
             className={clsx(btnBase, btnDefault)}
           >
-            <Smile className="h-5 w-5" />
+            <Smile className="h-4.5 w-4.5" />
           </button>
         )}
 
@@ -177,15 +177,15 @@ export default function ControlBar({
             className={clsx(
               btnBase,
               isRecording
-                ? 'bg-rose-600 border-rose-500 text-white shadow-lg shadow-rose-600/40 animate-pulse'
+                ? 'bg-[var(--pulse-danger)] border-[var(--pulse-danger)] text-white shadow-xs pulse-signal-active'
                 : btnDefault
             )}
           >
-            <Disc className="h-5 w-5" />
+            <Disc className="h-4.5 w-4.5" />
           </button>
         )}
 
-        <div className="hidden sm:block h-6 w-px bg-slate-800 mx-0.5" />
+        <div className="hidden sm:block h-5 w-px bg-[var(--pulse-border-subtle)] mx-0.5" />
 
         {/* Leave / End Meeting */}
         <button
@@ -193,10 +193,10 @@ export default function ControlBar({
           title="Leave Meeting"
           className={clsx(
             btnBase,
-            'bg-rose-600 hover:bg-rose-500 border-rose-500 text-white shadow-lg shadow-rose-600/30 hover:scale-105'
+            'bg-[var(--pulse-danger)] hover:bg-[var(--pulse-danger)]/90 border-[var(--pulse-danger)] text-white shadow-xs'
           )}
         >
-          <PhoneOff className="h-5 w-5" />
+          <PhoneOff className="h-4.5 w-4.5" />
         </button>
       </div>
     </div>

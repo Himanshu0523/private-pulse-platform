@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { MessageSquarePlus, Video, PenTool, Bot, FolderLock, Sparkles } from 'lucide-react';
@@ -45,8 +44,8 @@ export default function QuickActionsGrid() {
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-indigo-400" />
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--pulse-text-secondary)] flex items-center gap-2">
+          <Sparkles className="w-3.5 h-3.5 text-[var(--pulse-primary-hover)]" />
           Quick Actions
         </h3>
       </div>
@@ -56,16 +55,16 @@ export default function QuickActionsGrid() {
           return (
             <Link key={idx} to={action.to} className="group">
               <Card
-                className={`h-full p-4 border bg-gradient-to-b ${action.accent} bg-slate-900/60 rounded-2xl transition-all duration-200 group-hover:scale-[1.02] group-hover:shadow-lg flex flex-col items-start justify-between gap-3`}
+                className="h-full p-4 border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] rounded-[14px] hover:bg-[var(--pulse-surface-hover)] hover:border-[var(--pulse-border)] transition-all duration-200 shadow-xs hover:shadow-md flex flex-col items-start justify-between gap-3 cursor-pointer"
               >
-                <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/50 group-hover:scale-110 transition-transform">
-                  <Icon className="w-5 h-5" />
+                <div className="p-2.5 rounded-[10px] bg-[var(--pulse-bg-secondary)] border border-[var(--pulse-border-subtle)] group-hover:scale-105 transition-transform text-[var(--pulse-primary-hover)]">
+                  <Icon className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold text-white group-hover:text-indigo-200 transition-colors">
+                  <h4 className="text-xs font-semibold text-[var(--pulse-text-primary)] group-hover:text-[var(--pulse-primary-hover)] transition-colors">
                     {action.title}
                   </h4>
-                  <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">
+                  <p className="text-[11px] text-[var(--pulse-text-muted)] line-clamp-1 mt-0.5">
                     {action.description}
                   </p>
                 </div>

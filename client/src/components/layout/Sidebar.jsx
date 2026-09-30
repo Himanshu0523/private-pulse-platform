@@ -70,22 +70,33 @@ export default function Sidebar() {
         style={{
           width: sidebarOpen ? undefined : sidebarWidth,
         }}
-        className={`fixed md:static top-0 left-0 z-50 h-[100dvh] md:h-full w-64 max-w-[80vw] md:max-w-none shrink-0 bg-surface/80 dark:bg-surface2/80 md:bg-surface/50 md:dark:bg-surface2/50 backdrop-blur-xl flex flex-col border-r border-border/60 text-text shadow-sm transition-transform duration-300 ease-in-out select-none ${
+        className={`fixed md:static top-0 left-0 z-50 h-[100dvh] md:h-full w-64 max-w-[80vw] md:max-w-none shrink-0 bg-[var(--pulse-bg-secondary)] flex flex-col border-r border-[var(--pulse-border-subtle)] text-[var(--pulse-text-primary)] shadow-sm transition-transform duration-300 ease-in-out select-none ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
-        {/* Mobile Header in Drawer (Compact, without 'Navigation' text) */}
-        <div className="flex items-center justify-end p-3 border-b border-border/60 md:hidden bg-transparent shrink-0">
+        {/* Sidebar Brand Header */}
+        <div className="flex items-center justify-between px-4 py-3.5 border-b border-[var(--pulse-border-subtle)] shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-[var(--pulse-primary)]/15 border border-[var(--pulse-primary)]/30 flex items-center justify-center text-[var(--pulse-primary)] font-bold text-base shadow-xs">
+              P
+            </div>
+            {(!isNarrow || sidebarOpen) && (
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-sm tracking-wide text-[var(--pulse-text-primary)]">PULSE</span>
+                <span className="w-2 h-2 rounded-full bg-[var(--pulse-cyan)] pulse-signal-active" title="Live System Ready" />
+              </div>
+            )}
+          </div>
           <button
             onClick={() => setSidebarOpen(false)}
             aria-label="Close Sidebar"
-            className="p-2 rounded-xl text-muted hover:text-text hover:bg-surface2 dark:hover:bg-surface transition-colors cursor-pointer"
+            className="md:hidden p-1.5 rounded-lg text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text-primary)] hover:bg-[var(--pulse-surface-hover)] transition-colors cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto overscroll-contain p-2 md:py-3 space-y-1 scrollbar-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] pb-6 md:pb-3">
+        <nav className="flex-1 overflow-y-auto overscroll-contain p-2 space-y-1 scrollbar-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] pb-6 md:pb-3">
           {links.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
@@ -96,26 +107,26 @@ export default function Sidebar() {
               className={({ isActive }) =>
                 `group flex items-center gap-3 px-3 py-2 md:py-2.5 ${
                   isNarrow ? "md:justify-center md:px-0 md:py-2" : ""
-                } rounded-xl transition-all duration-200 cursor-pointer ${
+                } rounded-[10px] transition-all duration-150 cursor-pointer ${
                   isActive
-                    ? "bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20 dark:border-emerald-500/30 shadow-xs"
-                    : "text-muted hover:text-text hover:bg-surface2/80 dark:hover:bg-surface/80 border border-transparent"
+                    ? "bg-indigo-600/20 text-indigo-400 font-medium border border-indigo-500/30 shadow-xs"
+                    : "text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text-primary)] hover:bg-[var(--pulse-surface-hover)] border border-transparent"
                 }`
               }
             >
               {({ isActive }) => (
                 <>
                   <div
-                    className={`h-9 w-9 md:h-10 md:w-10 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200 ${
+                    className={`h-8 w-8 md:h-9 md:w-9 rounded-[8px] flex items-center justify-center shrink-0 transition-all duration-150 ${
                       isActive
-                        ? "bg-emerald-500/20 dark:bg-emerald-500/30 text-emerald-600 dark:text-emerald-400 shadow-xs ring-1 ring-emerald-500/40"
-                        : "bg-surface2/70 dark:bg-surface/70 border border-border/50 text-muted group-hover:text-emerald-600 dark:group-hover:text-emerald-400 group-hover:scale-105 group-hover:border-emerald-500/30"
+                        ? "bg-indigo-500/20 text-indigo-400 shadow-xs ring-1 ring-indigo-500/40"
+                        : "bg-[var(--pulse-surface)] border border-[var(--pulse-border-subtle)] text-[var(--pulse-text-muted)] group-hover:text-[var(--pulse-text-primary)] group-hover:border-[var(--pulse-border)]"
                     }`}
                   >
-                    <Icon className="h-4.5 w-4.5 md:h-5 md:w-5" />
+                    <Icon className="h-4 w-4 md:h-4.5 md:w-4.5 text-indigo-400" />
                   </div>
                   {(!isNarrow || sidebarOpen) && (
-                    <span className={`font-medium text-sm text-text truncate ${isNarrow ? "md:hidden" : ""}`}>
+                    <span className={`text-sm truncate ${isNarrow ? "md:hidden" : ""}`}>
                       {label}
                     </span>
                   )}
@@ -128,7 +139,7 @@ export default function Sidebar() {
         {/* Desktop drag handle on the border */}
         <div
           onMouseDown={startResize}
-          className="hidden md:block absolute top-0 right-[-3px] h-full w-[6px] cursor-col-resize z-50 hover:bg-emerald-500/30 transition-colors"
+          className="hidden md:block absolute top-0 right-[-3px] h-full w-[6px] cursor-col-resize z-50 hover:bg-[var(--pulse-primary)]/30 transition-colors"
         />
       </aside>
     </>

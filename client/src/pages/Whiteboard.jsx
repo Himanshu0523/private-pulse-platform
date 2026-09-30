@@ -55,9 +55,9 @@ export default function WhiteboardPage() {
   const collaboratorCount = Math.max(1, collaborators.size + 1);
 
   return (
-    <div className="h-screen w-screen relative overflow-hidden bg-slate-950 flex flex-col select-none font-sans">
+    <div className="h-screen w-screen relative overflow-hidden bg-[#090B0E] flex flex-col select-none font-sans">
       {/* Top Navigation Header */}
-      <header className="h-14 px-4 border-b border-slate-800 bg-slate-900/90 backdrop-blur-md flex items-center justify-between z-40 text-white shrink-0">
+      <header className="h-14 px-4 border-b border-[var(--pulse-border-subtle)] bg-[var(--pulse-bg-secondary)]/90 backdrop-blur-md flex items-center justify-between z-40 text-[var(--pulse-text-primary)] shrink-0">
         {/* Left Side: Back & Board Info */}
         <div className="flex items-center gap-3">
           <button

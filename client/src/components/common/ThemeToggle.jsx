@@ -7,9 +7,15 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      className="rounded-xl p-2 text-muted transition-all duration-300 hover:bg-surface2 hover:text-text"
+      title={darkMode ? "Switch to Soft Light Theme" : "Switch to Dark Theme"}
+      aria-label="Toggle Theme"
+      className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--pulse-border)] bg-[var(--pulse-surface)] text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text-primary)] hover:bg-[var(--pulse-surface-hover)] hover:border-[var(--pulse-border-strong)] transition-all duration-150 cursor-pointer shadow-xs"
     >
-      {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+      {darkMode ? (
+        <Sun className="h-4.5 w-4.5 text-[var(--pulse-warning)]" />
+      ) : (
+        <Moon className="h-4.5 w-4.5 text-[var(--pulse-primary)]" />
+      )}
     </button>
-  )
+  );
 }

@@ -23,7 +23,7 @@ module.exports = (socket, io) => {
     avatar: socket.user.avatar,
   } : null;
 
-  // ─── 1. JOIN ROOM ───────────────────────────────────────────────────────────
+  // 1. JOIN ROOM 
   socket.on(EVENTS.MS_JOIN_ROOM, async ({ roomId }, callback) => {
     try {
       if (!roomId) throw new Error('roomId is required');
@@ -68,9 +68,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 2. CREATE WEBRTC TRANSPORT ─────────────────────────────────────────────
-  // BUG FIX: must destructure first arg properly; when client omits data, callback
-  // lands as first argument. We handle both cases below.
+  //  2. CREATE WEBRTC TRANSPORT 
   socket.on(EVENTS.MS_CREATE_TRANSPORT, async (data, callback) => {
     // Normalise: client may pass { direction } or omit payload entirely
     if (typeof data === 'function') { callback = data; data = {}; }
@@ -92,7 +90,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 3. CONNECT TRANSPORT (DTLS handshake) ─────────────────────────────────
+  //  3. CONNECT TRANSPORT (DTLS handshake) 
   socket.on(EVENTS.MS_CONNECT_TRANSPORT, async ({ transportId, dtlsParameters }, callback) => {
     try {
       const roomId = socket.msRoomId;
@@ -120,7 +118,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 4. PRODUCE (start sending a track) ─────────────────────────────────────
+  //  4. PRODUCE (start sending a track) 
   socket.on(EVENTS.MS_PRODUCE, async ({ transportId, kind, rtpParameters, screen = false }, callback) => {
     try {
       const roomId = socket.msRoomId;
@@ -131,11 +129,7 @@ module.exports = (socket, io) => {
       if (!transport) throw new Error('Transport not found');
 
       const producer = await transport.produce({ kind, rtpParameters });
-      producer.screen = screen; // Tag screen-share producers
-
-      // BUG FIX: Use mediasoupManager.addProducer() for consistent auto-cleanup wiring.
-      // Previously the handler manually pushed to participant.producers bypassing manager
-      // auto-cleanup hooks (which remove producer on 'close'), causing zombie producers.
+      producer.screen = screen; 
       mediasoupManager.addProducer(roomId, socket.id, producer);
 
       producer.on('transportclose', () => {
@@ -161,7 +155,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 5. CONSUME (subscribe to a remote producer) ────────────────────────────
+  //  5. CONSUME (subscribe to a remote producer) 
   socket.on(EVENTS.MS_CONSUME, async ({ producerId, transportId, rtpCapabilities }, callback) => {
     try {
       const roomId = socket.msRoomId;
@@ -227,7 +221,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 6. RESUME CONSUMER ─────────────────────────────────────────────────────
+  //  6. RESUME CONSUMER 
   socket.on(EVENTS.MS_RESUME_CONSUMER, async ({ consumerId }, callback) => {
     try {
       const roomId = socket.msRoomId;
@@ -245,7 +239,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 7. CLOSE PRODUCER (stop a specific track) ──────────────────────────────
+  //  7. CLOSE PRODUCER (stop a specific track) 
   socket.on(EVENTS.MS_CLOSE_PRODUCER, async ({ producerId }, callback) => {
     try {
       const roomId = socket.msRoomId;
@@ -279,11 +273,8 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 8. LEAVE ROOM (graceful) ───────────────────────────────────────────────
-  // BUG FIX: client calls socket.emit(EVENTS.MS_LEAVE_ROOM, {}) — when no data
-  // payload is provided by old clients, callback becomes the first argument.
+  //  8. LEAVE ROOM (graceful) 
   socket.on(EVENTS.MS_LEAVE_ROOM, async (data, callback) => {
-    // Normalise: handle both socket.emit('ms:leaveRoom') and socket.emit('ms:leaveRoom', {})
     if (typeof data === 'function') { callback = data; }
     try {
       await cleanupSocket(socket, io);
@@ -294,7 +285,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 9. GET ROOM INFO ───────────────────────────────────────────────────────
+  //  9. GET ROOM INFO 
   socket.on(EVENTS.MS_GET_ROOM_INFO, async (_, callback) => {
     try {
       const roomId = socket.msRoomId;
@@ -312,7 +303,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 10. SET PREFERRED LAYERS (Simulcast / Quality control) ─────────────────
+  //  10. SET PREFERRED LAYERS (Simulcast / Quality control) 
   socket.on(EVENTS.MS_SET_PREFERRED_LAYERS, async ({ consumerId, spatialLayer, temporalLayer }, callback) => {
     try {
       const roomId = socket.msRoomId;
@@ -330,7 +321,7 @@ module.exports = (socket, io) => {
     }
   });
 
-  // ─── 11. DISCONNECT CLEANUP ─────────────────────────────────────────────────
+  //  11. DISCONNECT CLEANUP 
   socket.on('disconnect', async () => {
     await cleanupSocket(socket, io);
   });

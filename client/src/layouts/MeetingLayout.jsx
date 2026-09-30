@@ -10,7 +10,7 @@ export default function MeetingLayout() {
   useCallSocket();
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] transition-colors duration-300">
+    <div className="min-h-screen bg-[#090B0E] text-[var(--pulse-text-primary)] transition-colors duration-200">
       <Outlet />
       <IncomingCallOverlay />
       <OutgoingCallOverlay />

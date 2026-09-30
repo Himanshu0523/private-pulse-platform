@@ -20,12 +20,12 @@ import {
 //  FeatureCard Component 
 function FeatureCard({ icon: Icon, title, description }) {
   return (
-    <div className="group flex flex-col items-center rounded-2xl border border-slate-200/60 dark:border-slate-800/60 bg-surface/40 dark:bg-surface2/30 p-6 sm:p-8 text-center backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/40 hover:bg-surface/60 dark:hover:bg-surface2/50 hover:shadow-xl shadow-xs sm:shadow-sm">
-      <div className="mb-4 sm:mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 transition-transform duration-300 group-hover:scale-110 group-hover:bg-emerald-500/20 shrink-0">
-        <Icon className="h-6 w-6" />
+    <div className="group flex flex-col items-center rounded-[14px] border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-6 sm:p-8 text-center transition-all duration-200 hover:border-[var(--pulse-primary)]/40 hover:bg-[var(--pulse-surface-hover)] shadow-xs">
+      <div className="mb-4 sm:mb-5 flex h-11 w-11 items-center justify-center rounded-[10px] bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] transition-transform duration-200 group-hover:scale-105 shrink-0">
+        <Icon className="h-5 w-5" />
       </div>
       <h3 className={STYLES.HEADING_H3}>{title}</h3>
-      <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400">{description}</p>
+      <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--pulse-text-secondary)]">{description}</p>
     </div>
   );
 }
@@ -39,10 +39,10 @@ const PulseDivider = () => {
   const infiniteLoopPath = forwardPath + reversePath;
 
   return (
-    <div >
+    <div>
       <svg
         viewBox="0 0 1200 60"
-        className="w-full h-full text-emerald-500/25 dark:text-emerald-400/20"
+        className="w-full h-full text-[var(--pulse-cyan)]/30"
         preserveAspectRatio="xMidYMid meet"
       >
         {/* Static pulse line */}
@@ -58,8 +58,8 @@ const PulseDivider = () => {
         {/* Animated dot following the line */}
         <circle
           r="4"
-          className="fill-emerald-500 dark:fill-emerald-400"
-          style={{ filter: "drop-shadow(0px 0px 6px #10b981)" }}
+          className="fill-[var(--pulse-cyan)]"
+          style={{ filter: "drop-shadow(0px 0px 6px #5ED9E6)" }}
         >
           <animateMotion
             dur="8s"

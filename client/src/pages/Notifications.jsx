@@ -52,36 +52,38 @@ export default function NotificationsPage() {
   const notifications = data?.pages.flatMap((page) => page?.notifications ?? []) ?? [];
 
   return (
-    <div className="max-w-2xl mx-auto py-6">
+    <div className="max-w-2xl mx-auto py-6 px-4">
       <div className="flex justify-between items-center mb-4">
-        <h1 className="text-2xl font-bold">Notifications</h1>
+        <h1 className="text-xl font-semibold text-[var(--pulse-text-primary)]">Notifications</h1>
         <Button 
           variant="outline" 
           onClick={() => markAllMutation.mutate()} 
           disabled={markAllMutation.isPending}
+          className="rounded-[10px] border border-[var(--pulse-border)] bg-[var(--pulse-surface)] text-xs text-[var(--pulse-text-secondary)] hover:bg-[var(--pulse-surface-hover)] hover:text-[var(--pulse-text-primary)] cursor-pointer"
         >
           {markAllMutation.isPending ? 'Updating...' : 'Mark all read'}
         </Button>
       </div>
       
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+      <div className="bg-[var(--pulse-surface)] border border-[var(--pulse-border-subtle)] rounded-[14px] shadow-xs overflow-hidden">
         {notifications.length > 0 ? (
           notifications.map((n) => (
             <NotificationItem key={n._id} notification={n} />
           ))
         ) : (
-          <div className="p-6 text-center text-gray-500">
-            No notifications yet.
+          <div className="p-8 text-center text-xs text-[var(--pulse-text-muted)] space-y-1">
+            <p className="font-medium text-[var(--pulse-text-primary)]">No notifications yet</p>
+            <p>You are all caught up with your workspace activities.</p>
           </div>
         )}
 
         {hasNextPage && (
-          <div className="p-3 text-center border-t">
+          <div className="p-3 text-center border-t border-[var(--pulse-border-subtle)]">
             <button
               onClick={() => fetchNextPage()}
               disabled={isFetchingNextPage}
               aria-label="Load more notifications"
-              className="text-primary-600 hover:underline text-sm font-medium"
+              className="text-[var(--pulse-primary-hover)] hover:underline text-xs font-medium cursor-pointer"
             >
               {isFetchingNextPage ? 'Loading...' : 'Load more'}
             </button>

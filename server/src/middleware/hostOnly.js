@@ -9,7 +9,7 @@ exports.hostOnly = async (req, res, next) => {
     const room = await Room.findOne({ roomCode, isActive: true });
     if (!room) return res.status(404).json({ message: 'Active room not found' });
 
-    if (room.host.toString() !== req.user._id) {
+    if (room.host.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Only the host can perform this action' });
     }
 

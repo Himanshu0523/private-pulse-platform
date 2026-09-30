@@ -239,19 +239,25 @@ export default function RoomsHub() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto min-h-full flex flex-col p-3 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 overflow-y-auto animate-in fade-in duration-300 text-text">
+    <div className="w-full max-w-7xl mx-auto min-h-full flex flex-col p-3 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 overflow-y-auto animate-fadeInUp text-[var(--pulse-text-primary)]">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 p-5 sm:p-8 text-white shadow-xl">
-        <div className="relative z-10 max-w-2xl space-y-2 sm:space-y-3">
-          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-[11px] sm:text-xs font-semibold uppercase tracking-wider">
-            <Sparkles className="h-3.5 w-3.5" /> WebRTC & Collaboration Hub
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-6 sm:p-8 shadow-md transition-colors duration-200">
+        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-[var(--pulse-primary)]/10 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 right-32 -mb-16 w-48 h-48 rounded-full bg-[var(--pulse-cyan)]/10 blur-2xl pointer-events-none" />
+
+        <div className="relative z-10 max-w-3xl space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary)] border border-[var(--pulse-primary)]/20 text-xs font-bold uppercase tracking-wider">
+            <Sparkles className="h-3.5 w-3.5 text-[var(--pulse-primary)]" />
+            WebRTC & Collaboration Hub
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Rooms Hub</h1>
-          <p className="text-white/85 text-xs sm:text-sm">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--pulse-text-primary)] tracking-tight flex items-center gap-3">
+            <Video className="h-7 w-7 text-[var(--pulse-primary)]" />
+            Rooms Hub
+          </h1>
+          <p className="text-[var(--pulse-text-secondary)] text-sm leading-relaxed max-w-2xl">
             Launch instant video conferences, customize meeting security, enter your personal space, or collaborate live with screen sharing and whiteboards.
           </p>
         </div>
-        <Video className="absolute -right-8 -bottom-8 h-48 sm:h-64 w-48 sm:w-64 text-white/10 pointer-events-none" />
       </div>
 
       {/* Quick Action Cards Grid */}

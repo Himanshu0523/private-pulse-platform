@@ -1,7 +1,6 @@
 import { Outlet } from "react-router-dom";
 import Sidebar from "@/components/layout/Sidebar";
 import Header from "@/components/layout/Header";
-import Logo from "@/components/common/Logo";
 import GatewayRecoveryBanner from "@/components/common/GatewayRecoveryBanner";
 
 // global call overlays
@@ -16,12 +15,12 @@ export default function DashboardLayout() {
   useScheduledSocket();
 
   return (
-    <div className="relative flex flex-col h-screen w-full overflow-hidden bg-background font-sans text-text">
+    <div className="relative flex flex-col h-screen w-full overflow-hidden bg-[var(--pulse-bg)] font-sans text-[var(--pulse-text-primary)]">
       <GatewayRecoveryBanner />
       <Header />
       <div className="flex flex-1 min-h-0 relative z-10">
         <Sidebar />
-        <main className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-surface dark:bg-surface2 md:rounded-tl-2xl md:border-t md:border-l border-border shadow-xs transition-colors duration-300">
+        <main className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-[var(--pulse-surface)] md:rounded-tl-[16px] md:border-t md:border-l border-[var(--pulse-border-subtle)] shadow-xs transition-colors duration-200">
           <div className="w-full h-full flex-1 flex flex-col min-h-0 overflow-y-auto scroll-smooth">
             <div className="animate-fadeInUp flex-1 flex flex-col min-h-full h-full">
               <Outlet />
