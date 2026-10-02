@@ -108,17 +108,17 @@ export default function SettingsForm() {
   return (
     <div className="space-y-4 sm:space-y-6 w-full">
       {/* Responsive Settings Navigation Tabs */}
-      <div className="flex items-center gap-1 p-1 bg-surface2/70 border border-border/80 rounded-2xl overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1 p-1.5 bg-[var(--pulse-surface)] border border-[var(--pulse-border-subtle)] rounded-2xl overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => setActiveTab('general')}
-          className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all flex-1 justify-center whitespace-nowrap min-w-0 ${
+          className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex-1 justify-center whitespace-nowrap min-w-0 cursor-pointer ${
             activeTab === 'general'
-              ? 'bg-primary text-white shadow-md shadow-primary/25'
-              : 'text-muted hover:text-text hover:bg-surface/50'
+              ? 'bg-[var(--pulse-primary)] text-white shadow-md shadow-[var(--pulse-primary)]/20'
+              : 'text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text)] hover:bg-[var(--pulse-surface-hover)]'
           }`}
         >
-          <Sliders className="w-3.5 h-3.5 shrink-0" />
+          <Sliders className="w-4 h-4 shrink-0" />
           <span className="hidden xs:inline sm:inline">General & Appearance</span>
           <span className="xs:hidden sm:hidden">General</span>
         </button>
@@ -126,13 +126,13 @@ export default function SettingsForm() {
         <button
           type="button"
           onClick={() => setActiveTab('security')}
-          className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all flex-1 justify-center whitespace-nowrap min-w-0 ${
+          className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex-1 justify-center whitespace-nowrap min-w-0 cursor-pointer ${
             activeTab === 'security'
-              ? 'bg-primary text-white shadow-md shadow-primary/25'
-              : 'text-muted hover:text-text hover:bg-surface/50'
+              ? 'bg-[var(--pulse-primary)] text-white shadow-md shadow-[var(--pulse-primary)]/20'
+              : 'text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text)] hover:bg-[var(--pulse-surface-hover)]'
           }`}
         >
-          <Shield className="w-3.5 h-3.5 shrink-0" />
+          <Shield className="w-4 h-4 shrink-0" />
           <span className="hidden xs:inline sm:inline">Security & 2FA</span>
           <span className="xs:hidden sm:hidden">Security</span>
         </button>
@@ -140,13 +140,13 @@ export default function SettingsForm() {
         <button
           type="button"
           onClick={() => setActiveTab('privacy')}
-          className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all flex-1 justify-center whitespace-nowrap min-w-0 ${
+          className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex-1 justify-center whitespace-nowrap min-w-0 cursor-pointer ${
             activeTab === 'privacy'
-              ? 'bg-primary text-white shadow-md shadow-primary/25'
-              : 'text-muted hover:text-text hover:bg-surface/50'
+              ? 'bg-[var(--pulse-primary)] text-white shadow-md shadow-[var(--pulse-primary)]/20'
+              : 'text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text)] hover:bg-[var(--pulse-surface-hover)]'
           }`}
         >
-          <FileText className="w-3.5 h-3.5 shrink-0" />
+          <FileText className="w-4 h-4 shrink-0" />
           <span className="hidden xs:inline sm:inline">Privacy & Data</span>
           <span className="xs:hidden sm:hidden">Privacy</span>
         </button>
@@ -271,7 +271,7 @@ export default function SettingsForm() {
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-text">Appearance & Theme</h3>
-                    <p className="text-xs text-muted">Customize the visual theme of your workspace</p>
+                    <p className="text-xs text-muted">Choose light or dark — whatever feels right</p>
                   </div>
                 </div>
               </div>
@@ -299,7 +299,7 @@ export default function SettingsForm() {
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-text">Profile Privacy</h3>
-                    <p className="text-xs text-muted">Control who can view your profile & information</p>
+                    <p className="text-xs text-muted">Choose who can see your profile</p>
                   </div>
                 </div>
               </div>
@@ -324,7 +324,7 @@ export default function SettingsForm() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-text">Notification Preferences</h3>
-                <p className="text-xs text-muted">Choose how you want to be alerted for new messages & activity</p>
+                <p className="text-xs text-muted">Choose how you want to hear about new messages and activity</p>
               </div>
             </div>
 
@@ -335,7 +335,7 @@ export default function SettingsForm() {
                   {...register('emailNotifications')}
                   className="rounded border-border text-primary focus:ring-primary/40"
                 />
-                <span>Email notifications for important mentions and daily digests</span>
+                <span>Send me email digests for mentions and important updates</span>
               </label>
 
               <label className="flex items-center gap-2.5 text-xs text-text cursor-pointer">
@@ -344,7 +344,7 @@ export default function SettingsForm() {
                   {...register('pushNotifications')}
                   className="rounded border-border text-primary focus:ring-primary/40"
                 />
-                <span>In-app and browser desktop push notifications</span>
+                <span>Show browser notifications for new messages</span>
               </label>
             </div>
           </Card>
@@ -366,9 +366,9 @@ export default function SettingsForm() {
                   {twoFactorActive ? <ShieldCheck className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-text truncate">Two-Factor Auth (2FA)</h3>
+                  <h3 className="text-sm font-semibold text-text truncate">Two-step login (2FA)</h3>
                   <p className="text-xs text-muted truncate">
-                    {twoFactorActive ? 'Active and protecting account' : 'Recommended for protection'}
+                    {twoFactorActive ? 'Your account has an extra layer of protection' : 'Add an extra step when you log in'}
                   </p>
                 </div>
               </div>
@@ -379,8 +379,8 @@ export default function SettingsForm() {
 
             <p className="text-xs text-muted leading-relaxed mb-4">
               {twoFactorActive
-                ? 'When you log in, you will be prompted for a 6-digit TOTP code generated by your authenticator app.'
-                : 'Secure your login by requiring a verification code from Google Authenticator, Authy, or 1Password in addition to your password.'}
+                ? 'Each time you sign in, you will enter a code from your authenticator app (Google Authenticator, Authy, or similar).'
+                : 'When enabled, you will need both your password and a code from an authenticator app to sign in. Highly recommended.'}
             </p>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 pt-1">
@@ -425,14 +425,14 @@ export default function SettingsForm() {
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-text">Passkeys & Passwordless</h3>
-                  <p className="text-xs text-muted">Sign in with Touch ID, Face ID, or Windows Hello</p>
+                  <h3 className="text-sm font-semibold text-text">Passkeys</h3>
+                  <p className="text-xs text-muted">Sign in with Touch ID, Face ID, or your device PIN</p>
                 </div>
               </div>
             </div>
 
             <p className="text-xs text-muted leading-relaxed mb-4">
-              Passkeys allow you to sign in with biometric authentication directly from your device without needing a password.
+              Passkeys let you skip the password entirely. Your device verifies you with a fingerprint, face, or PIN — fast and secure.
             </p>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5">
@@ -500,10 +500,10 @@ export default function SettingsForm() {
           <Card className="p-4 sm:p-5">
             <h3 className="text-sm font-semibold text-text mb-1 flex items-center gap-2">
               <Download size={16} className="text-primary" />
-              Data Portability (GDPR Export)
+              Download your data
             </h3>
             <p className="text-xs text-muted mb-4">
-              Download a complete archive containing all your messages, uploaded files, and call histories.
+              Get a copy of everything — your messages, files, and call history, packed into a single download.
             </p>
             <DataExportButton />
           </Card>
@@ -511,14 +511,14 @@ export default function SettingsForm() {
           <Card className="p-4 sm:p-5">
             <h3 className="text-sm font-semibold text-text mb-1 flex items-center gap-2">
               <Blocks size={16} className="text-indigo-400" />
-              Workspace Integrations
+              Connected apps
             </h3>
             <p className="text-xs text-muted mb-4">
-              Connect external tools, GitHub repositories, Jira issues, and alerting webhooks.
+              Link Pulse to your other tools — GitHub, Jira, Slack webhooks, and more.
             </p>
             <Link to="/integrations" className="inline-block w-full sm:w-auto">
               <Button variant="outline" size="sm" className="text-xs w-full sm:w-auto justify-center">
-                Open Integrations Directory →
+                Browse integrations →
               </Button>
             </Link>
           </Card>
@@ -527,10 +527,10 @@ export default function SettingsForm() {
           <Card className="p-4 sm:p-5 border-rose-500/25 bg-rose-500/5">
             <h4 className="text-sm font-semibold mb-1.5 flex items-center gap-1.5 text-rose-500">
               <Trash2 size={16} />
-              Danger Zone
+              Delete account
             </h4>
             <p className="text-xs text-muted mb-4">
-              Permanently delete your account and all associated messages, files, and memberships. This action cannot be undone.
+              Permanently removes your account, messages, and all uploaded files. This cannot be undone.
             </p>
             <button
               type="button"

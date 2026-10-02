@@ -58,48 +58,59 @@
 :root {
   color-scheme: dark;
 
-  --bg: #0B0D10;
-  --bg-secondary: #101318;
-  --surface: #151920;
-  --surface2: #1B2028;
-  --surface-hover: #202631;
-  --surface-active: #252C37;
-  --text: #F2F4F7;
-  --text-muted: #A9B0BC;
-  --border: #252B34;
-  --primary: #6C63FF;
-  --primaryHover: #7A73FF;
-  --hero: #0B0D10;
-  --hero2: #101318;
-  --glass: rgba(21, 25, 32, 0.82);
+  --bg: #0A0D0F;
+  --bg-secondary: #0F1215;
+  --surface: #141719;
+  --surface2: #191D21;
+  --surface-hover: #1E2328;
+  --surface-active: #23292F;
+  --text: #F0F3F6;
+  --text-muted: #A4ABB8;
+  --border: #232930;
+  --primary: #0EA5A0;
+  --primaryHover: #12B8B3;
+  --hero: #0A0D0F;
+  --hero2: #0F1215;
+  --glass: rgba(20, 23, 25, 0.82);
 
-  --pulse-bg: #0B0D10;
-  --pulse-bg-secondary: #101318;
-  --pulse-surface: #151920;
-  --pulse-surface-elevated: #1B2028;
-  --pulse-surface-hover: #202631;
-  --pulse-surface-active: #252C37;
-  --pulse-primary: #6C63FF;
-  --pulse-primary-hover: #7A73FF;
-  --pulse-primary-strong: #5148E5;
-  --pulse-primary-soft: rgba(108, 99, 255, 0.10);
-  --pulse-lavender: #A99BFF;
-  --pulse-lavender-soft: rgba(169, 155, 255, 0.10);
+  --pulse-bg: #0A0D0F;
+  --pulse-bg-secondary: #0F1215;
+  --pulse-surface: #141719;
+  --pulse-surface-elevated: #191D21;
+  --pulse-surface-hover: #1E2328;
+  --pulse-surface-active: #23292F;
+  --pulse-primary: #0EA5A0;
+  --pulse-primary-hover: #12B8B3;
+  --pulse-primary-strong: #0B8A86;
+  --pulse-primary-soft: rgba(14, 165, 160, 0.12);
+  --pulse-lavender: #6CA3D8;
+  --pulse-lavender-soft: rgba(108, 163, 216, 0.10);
   --pulse-cyan: #5ED9E6;
   --pulse-cyan-soft: rgba(94, 217, 230, 0.10);
-  --pulse-text-primary: #F2F4F7;
-  --pulse-text-secondary: #A9B0BC;
-  --pulse-text-muted: #707886;
-  --pulse-text-disabled: #4E5561;
-  --pulse-border-subtle: #1F242C;
-  --pulse-border: #272D36;
-  --pulse-border-strong: #3A424E;
-  --pulse-border-focus: #6C63FF;
-  --pulse-success: #55C99A;
+  --pulse-text-primary: #F0F3F6;
+  --pulse-text-secondary: #A4ABB8;
+  --pulse-text-muted: #697480;
+  --pulse-text-disabled: #4A5260;
+  --pulse-border-subtle: #1D2228;
+  --pulse-border: #252B34;
+  --pulse-border-strong: #363E4A;
+  --pulse-border-focus: #0EA5A0;
+  --pulse-success: #3EC984;
   --pulse-warning: #E9B949;
   --pulse-danger: #F06B75;
-  --pulse-info: #6196E8;
+  --pulse-info: #5E9FE8;
   --pulse-stage: #07090C;
+
+  /* Typography */
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Radius system */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
 }
 
 /* Explicit Dark Class Mode */
@@ -111,48 +122,59 @@ html.dark {
 html.light {
   color-scheme: light;
 
-  --bg: #F2F3F5;
-  --bg-secondary: #EDEFF2;
-  --surface: #F8F9FA;
-  --surface2: #F8F9FA;
-  --surface-hover: #F1F3F5;
-  --surface-active: #E9EBF0;
-  --text: #20232A;
-  --text-muted: #626A78;
-  --border: #D9DDE3;
-  --primary: #5B52D6;
-  --primaryHover: #5047C7;
-  --hero: #F2F3F5;
-  --hero2: #EDEFF2;
-  --glass: rgba(248, 249, 250, 0.88);
+  --bg: #F2F4F6;
+  --bg-secondary: #ECEEF2;
+  --surface: #FFFFFF;
+  --surface2: #F8F9FB;
+  --surface-hover: #F0F2F5;
+  --surface-active: #E8EBF0;
+  --text: #1A1E24;
+  --text-muted: #5E6675;
+  --border: #D6DAE1;
+  --primary: #0A9690;
+  --primaryHover: #08817C;
+  --hero: #F2F4F6;
+  --hero2: #ECEEF2;
+  --glass: rgba(255, 255, 255, 0.90);
 
-  --pulse-bg: #F2F3F5;
-  --pulse-bg-secondary: #EDEFF2;
-  --pulse-surface: #F8F9FA;
-  --pulse-surface-elevated: #FCFCFD;
-  --pulse-surface-hover: #F1F3F5;
-  --pulse-surface-active: #E9EBF0;
-  --pulse-primary: #5B52D6;
-  --pulse-primary-hover: #5047C7;
-  --pulse-primary-strong: #443BB5;
-  --pulse-primary-soft: rgba(91, 82, 214, 0.09);
-  --pulse-lavender: #7669C8;
-  --pulse-lavender-soft: rgba(118, 105, 200, 0.09);
-  --pulse-cyan: #168894;
-  --pulse-cyan-soft: rgba(22, 136, 148, 0.09);
-  --pulse-text-primary: #20232A;
-  --pulse-text-secondary: #626A78;
-  --pulse-text-muted: #8B929D;
-  --pulse-text-disabled: #B5BBC5;
-  --pulse-border-subtle: #E6E8EC;
-  --pulse-border: #D9DDE3;
-  --pulse-border-strong: #C2C7D0;
-  --pulse-border-focus: #5B52D6;
-  --pulse-success: #26845F;
+  --pulse-bg: #F2F4F6;
+  --pulse-bg-secondary: #ECEEF2;
+  --pulse-surface: #FFFFFF;
+  --pulse-surface-elevated: #FAFBFC;
+  --pulse-surface-hover: #F0F2F5;
+  --pulse-surface-active: #E8EBF0;
+  --pulse-primary: #0A9690;
+  --pulse-primary-hover: #08817C;
+  --pulse-primary-strong: #076E6A;
+  --pulse-primary-soft: rgba(10, 150, 144, 0.09);
+  --pulse-lavender: #4A80B8;
+  --pulse-lavender-soft: rgba(74, 128, 184, 0.09);
+  --pulse-cyan: #0B7C8A;
+  --pulse-cyan-soft: rgba(11, 124, 138, 0.09);
+  --pulse-text-primary: #1A1E24;
+  --pulse-text-secondary: #5E6675;
+  --pulse-text-muted: #8A919E;
+  --pulse-text-disabled: #B2B8C3;
+  --pulse-border-subtle: #E4E7EC;
+  --pulse-border: #D6DAE1;
+  --pulse-border-strong: #BFC4CE;
+  --pulse-border-focus: #0A9690;
+  --pulse-success: #1E8A56;
   --pulse-warning: #A56D12;
   --pulse-danger: #C94C57;
-  --pulse-info: #1B72E8;
+  --pulse-info: #1565C8;
   --pulse-stage: #E7E9ED;
+
+  /* Typography */
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Radius system */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
 }
 
 @keyframes shimmer {
@@ -182,10 +204,19 @@ html {
 }
 
 body {
+  font-family: var(--font-body, 'DM Sans', system-ui, sans-serif);
   background-color: var(--bg);
   color: var(--text);
   transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading, 'Space Grotesk', system-ui, sans-serif);
+}
+
+code, kbd, pre, samp, .font-mono {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
 }
 
 /* Smooth theme transition for layout surfaces */

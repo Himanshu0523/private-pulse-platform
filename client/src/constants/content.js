@@ -12,160 +12,147 @@ import {
   Paintbrush,
   UserCheck,
   Link as LinkIcon,
-  GitBranch,
-  Key,
+  Layers,
   Zap,
 } from "lucide-react";
 
 export const HERO_CONTENT = {
-  badge: "Mediasoup SFU · Socket.IO · Redis Pub/Sub",
-  titlePart1: "A real‑time collaboration stack",
-  titleHighlight: "built for developers.",
+  badge: "Private & end-to-end encrypted",
+  titlePart1: "Chat, call, and create together,",
+  titleHighlight: "all in one private space.",
   description:
-    "Deploy chat, voice/video, whiteboard, and E2EE into your app with a single Node.js server. Open source, horizontally scalable.",
-  codeSnippet: `import { io } from "socket.io-client";
-
-const socket = io("https://your-server.com", {
-  auth: { token: jwtToken },
-});
-
-// Join room & send encrypted message
-socket.emit("join-room", roomCode);
-socket.emit("send-message", {
-  conversationId: "67a1b...",
-  content: encryptedPayload,
-});`,
+    "Everything your team needs to message instantly, meet over crisp video, brainstorm on a shared whiteboard, and store key decisions.",
   featurePills: [
-    { icon: GitBranch, label: "MIT Licensed" },
-    { icon: Key, label: "JWT + Refresh" },
-    { icon: Lock, label: "AES‑256‑GCM + ECDH" },
-    { icon: Zap, label: "Simulcast (720p/360p)" },
+    { icon: Shield, label: "Private & encrypted" },
+    { icon: Video, label: "HD video calls" },
+    { icon: Pencil, label: "Live whiteboard" },
+    { icon: Zap, label: "Instant delivery" },
   ],
 };
 
 export const CORE_FEATURES = [
   {
     icon: MessageCircle,
-    title: "WebSocket Messaging",
+    title: "Messages that arrive instantly",
     description:
-      "Socket.IO‑powered messaging with acknowledgments, delivery receipts, and offline message queuing.",
+      "Fast, reliable messaging for 1-on-1 and team chats with typing indicators and read receipts.",
   },
   {
     icon: Video,
-    title: "Mediasoup SFU",
+    title: "Crystal-clear group calls",
     description:
-      "Selective Forwarding Unit for multi‑party video/audio with simulcast, SVC, and bandwidth estimation.",
+      "Audio and video calls that stay smooth and crisp, no matter how many people join.",
   },
   {
     icon: Pencil,
-    title: "Collaborative Canvas",
+    title: "A whiteboard you share live",
     description:
-      "Real‑time synchronized drawing using shared data channels and operational transforms.",
+      "Sketch ideas, draw diagrams, and collaborate on a shared canvas in real time.",
   },
   {
     icon: Users,
-    title: "Rooms & Channels",
+    title: "Workspaces & channels",
     description:
-      "Create public/private rooms, manage participants, and broadcast targeted events.",
+      "Organize your team by project, topic, or department with dedicated channels.",
   },
   {
     icon: Bell,
-    title: "Push & In‑App Notifications",
+    title: "Stay in the loop",
     description:
-      "Real‑time alerts via WebSockets, with FCM/APNs integration for offline delivery.",
+      "Get notified about mentions and direct messages without getting overwhelmed by noise.",
   },
   {
     icon: Shield,
-    title: "End‑to‑End Encryption",
+    title: "Private by design",
     description:
-      "Client‑side AES‑256‑GCM encryption with ECDH key exchange – server stores only ciphertext.",
+      "Your messages and files are encrypted so only you and your recipients can read them.",
   },
 ];
 
 export const GETTING_STARTED_STEPS = [
   {
     step: "01",
-    title: "Install & configure",
-    desc: "Clone the repo, run npm install, and set your .env variables.",
+    title: "Create your workspace",
+    desc: "Set up a private space for your team or project in seconds.",
   },
   {
     step: "02",
-    title: "Connect your clients",
-    desc: "Use the Socket.IO client and REST API to join rooms and send messages.",
+    title: "Invite your people",
+    desc: "Share a simple link to bring your teammates and friends onboard.",
   },
   {
     step: "03",
-    title: "Extend & scale",
-    desc: "Add custom handlers, deploy behind a load balancer, and horizontally scale with Redis.",
+    title: "Start talking",
+    desc: "Send messages, launch a quick video call, or collaborate live.",
   },
 ];
 
 export const ARCHITECTURE_CARDS = [
   {
     type: "terminal",
-    title: "Node.js Server",
-    badges: ["Express 5", "Socket.IO", "Mediasoup"],
+    title: "Real-Time Engine",
+    badges: ["Instant messaging", "Live presence", "Sub-second sync"],
   },
   {
     type: "server",
-    title: "Data & State",
-    badges: ["MongoDB Atlas", "GridFS", "Redis"],
+    title: "Media & Storage",
+    badges: ["HD video streams", "Encrypted files", "Cloud backup"],
   },
   {
     type: "cloud",
-    title: "Infrastructure",
-    badges: ["Docker", "Prometheus", "TURN/STUN"],
+    title: "Security & Cloud",
+    badges: ["Zero-knowledge encryption", "Role permissions", "99.9% Uptime"],
   },
 ];
 
 export const ADVANCED_FEATURES = [
   {
     icon: Lock,
-    title: "E2EE Payload Encryption",
+    title: "End-to-end encryption",
     description:
-      "AES‑256‑GCM client‑side encryption with ECDH key exchange – zero‑knowledge on the server.",
+      "Private encryption ensures only the people in your chat can read your messages.",
   },
   {
     icon: Bot,
-    title: "AI Summarization & Search",
+    title: "AI summary & search",
     description:
-      "REST endpoints to summarize threads and perform natural language search across your data.",
+      "Ask Pulse AI to summarize long threads or find key decisions in seconds.",
   },
   {
     icon: BookOpen,
-    title: "Knowledge Base API",
+    title: "Team knowledge base",
     description:
-      "Create, tag, and query team documentation with full‑text search and role‑based access.",
+      "Keep important decisions, guides, and notes saved and searchable in one place.",
   },
   {
     icon: Clock,
-    title: "Scheduled Message Delivery",
+    title: "Scheduled messages",
     description:
-      "Set future delivery timestamps – messages remain encrypted until dispatch.",
+      "Draft messages now and schedule them to send when your team is online.",
   },
   {
     icon: Paintbrush,
-    title: "Whiteboard Data Channel",
+    title: "Live whiteboard",
     description:
-      "Sync drawing strokes via Socket.IO, with undo/redo and multi‑cursor awareness.",
+      "Brainstorm together using a live canvas with multi-cursor awareness and undo.",
   },
   {
     icon: UserCheck,
-    title: "Live Presence",
+    title: "Active status",
     description:
-      "Online/Away/Busy/Offline status via Redis heartbeat, broadcast in real‑time.",
+      "See who is online, away, or on a call at a glance with live status indicators.",
   },
   {
     icon: LinkIcon,
-    title: "Rich Link Previews",
+    title: "Rich link previews",
     description:
-      "Automatically unfurl GitHub, YouTube, Figma, and Jira links into rich preview cards.",
+      "Automatically preview links from Figma, GitHub, YouTube, and other tools.",
   },
   {
     icon: Users,
-    title: "Workspace Multi‑Tenancy",
+    title: "Multiple workspaces",
     description:
-      "Isolate data per workspace with admin/moderator/member roles and scoped channels.",
+      "Keep separate spaces for different projects, clients, or communities.",
   },
 ];
 
@@ -194,23 +181,24 @@ export const TECH_STACK_CATEGORIES = [
 
 export const FAQ_ITEMS = [
   {
-    question: "Is my data encrypted end‑to‑end?",
+    question: "Is my data encrypted end-to-end?",
     answer:
-      "Yes. Messages are encrypted with AES‑256‑GCM on the client using keys exchanged via ECDH. The server only stores ciphertext and has no access to plaintext. Signaling and WebRTC media are encrypted via DTLS‑SRTP and TLS.",
+      "Yes. Private messages and shared files are encrypted before leaving your device. Only you and the intended recipients have the keys to read them.",
   },
   {
-    question: "Can I self‑host Pulse?",
+    question: "Can anyone at Pulse read my messages?",
     answer:
-      "Absolutely. Pulse is a single Node.js process that you can run on your own infrastructure. You just need MongoDB and Redis. The code is MIT licensed.",
+      "No. Encryption happens right on your device before sending. Pulse cannot read your conversations or access your shared files.",
   },
   {
-    question: "How many participants can join a video call?",
+    question: "How many people can join a video call?",
     answer:
-      "With Mediasoup SFU and simulcast (720p/360p/180p), we comfortably support 50–100 participants per room. Exact limits depend on server CPU and bandwidth.",
+      "Pulse supports up to 100 people in a single video room with crisp HD video and clear audio.",
   },
   {
-    question: "Where are uploaded files stored?",
+    question: "Where are my uploaded files stored?",
     answer:
-      "Files are stored in MongoDB GridFS by default. You can swap to Amazon S3 or any S3‑compatible storage by changing the storage adapter.",
+      "Files are encrypted and stored safely. Only members of the chat where the file was shared can open and view them.",
   },
 ];
+

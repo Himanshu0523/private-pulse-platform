@@ -51,12 +51,12 @@ export default function ResetPasswordPage() {
   return (
     <div className="w-full max-w-md mx-auto">
       <div className="text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--pulse-primary)]/10 text-[var(--pulse-primary)]">
           <Lock className="h-7 w-7" />
         </div>
-        <h2 className="text-3xl font-bold tracking-tight text-text">Set new password</h2>
+        <h2 className="text-3xl font-bold tracking-tight text-text">Set a new password</h2>
         <p className="mt-2 text-sm text-muted">
-          Your new password must be different from previously used passwords.
+          Make it something memorable and different from what you used before.
         </p>
       </div>
 
@@ -73,7 +73,7 @@ export default function ResetPasswordPage() {
             className="mt-6 w-full h-11"
             onClick={() => navigate('/login')}
           >
-            Continue to Login
+            Go to login
           </Button>
         </div>
       ) : (
@@ -110,7 +110,7 @@ export default function ResetPasswordPage() {
               required
             />
             <Button type="submit" className="w-full h-11 text-base" disabled={loading || !token}>
-              {loading ? 'Resetting...' : 'Reset Password'}
+              {loading ? 'Saving...' : 'Set new password'}
             </Button>
           </form>
         </>

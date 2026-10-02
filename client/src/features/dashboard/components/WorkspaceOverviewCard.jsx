@@ -35,7 +35,7 @@ export default function WorkspaceOverviewCard() {
               </span>
             </div>
             <p className="text-xs text-[var(--pulse-text-secondary)] mt-0.5">
-              Slug: <span className="font-mono text-[var(--pulse-text-primary)]">/{currentWorkspace.slug || 'default'}</span> • {members.length} {members.length === 1 ? 'member' : 'members'} enrolled
+              {members.length} {members.length === 1 ? 'member' : 'members'} in this workspace
             </p>
           </div>
         </div>

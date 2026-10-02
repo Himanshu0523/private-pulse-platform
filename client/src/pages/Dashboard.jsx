@@ -11,6 +11,7 @@ import {
   RecentConversationsList,
   ActiveFriendsWidget,
   WorkspaceOverviewCard,
+  GetStartedChecklist,
 } from '@/features/dashboard';
 
 export default function DashboardPage() {
@@ -38,13 +39,19 @@ export default function DashboardPage() {
             <WelcomeHeader user={user} />
           </h1>
           <p className="text-sm text-[var(--pulse-text-secondary)] mt-1">
-            Here is what is happening in your workspace right now.
+            Here's what's new since you were last here.
           </p>
         </div>
       </div>
 
       {/* Workspace Context Card */}
       <WorkspaceOverviewCard />
+
+      {/* Getting Started Checklist (for new/growing workspaces) */}
+      <GetStartedChecklist
+        friendCount={friends?.length || 0}
+        conversationCount={conversations?.length || 0}
+      />
 
       {/* Quick Stats Grid */}
       <QuickStats

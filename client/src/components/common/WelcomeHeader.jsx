@@ -1,90 +1,55 @@
 import { useState, useEffect, useRef } from 'react';
 
+/** Returns a time-of-day greeting word */
+function getGreetingWord() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning,';
+  if (hour < 17) return 'Good afternoon,';
+  return 'Good evening,';
+}
+
+/** Returns the user's first name, falling back to a friendly default */
+function getFirstName(user) {
+  if (!user?.displayName) return 'there';
+  return user.displayName.split(' ')[0];
+}
+
 export default function WelcomeHeader({ user }) {
-  const prefix = 'Welcome back,';
-  const name = user?.displayName ? user.displayName : 'Dear User';
+  const greeting = getGreetingWord();
+  const name = getFirstName(user);
 
-  const [prefixText, setPrefixText] = useState('');
   const [nameText, setNameText] = useState('');
-
   const timerRef = useRef(null);
 
   useEffect(() => {
     let isCancelled = false;
+    let idx = 0;
 
-    const clearTimer = () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-    };
-
-    // Phase 1: Type prefix ONCE
-    let pIndex = 0;
-    const typePrefix = () => {
+    const typeNext = () => {
       if (isCancelled) return;
-      if (pIndex === 0) {
-        setPrefixText('');
-        setNameText('');
-      }
-      if (pIndex <= prefix.length) {
-        setPrefixText(prefix.slice(0, pIndex));
-        pIndex++;
-        timerRef.current = setTimeout(typePrefix, 60);
-      } else {
-        startNameLoop();
+      if (idx <= name.length) {
+        setNameText(name.slice(0, idx));
+        idx++;
+        timerRef.current = setTimeout(typeNext, 70);
       }
     };
 
-    // Phase 2: Infinite loop typing and deleting the name
-    let nIndex = 0;
-    let isDeleting = false;
-
-    const startNameLoop = () => {
-      if (isCancelled) return;
-
-      if (!isDeleting) {
-        if (nIndex <= name.length) {
-          setNameText(name.slice(0, nIndex));
-          nIndex++;
-          timerRef.current = setTimeout(startNameLoop, 85);
-        } else {
-          // Pause when full name is shown
-          timerRef.current = setTimeout(() => {
-            isDeleting = true;
-            startNameLoop();
-          }, 1500);
-        }
-      } else {
-        if (nIndex > 0) {
-          nIndex--;
-          setNameText(name.slice(0, nIndex));
-          timerRef.current = setTimeout(startNameLoop, 45); // Snappy backspace
-        } else {
-          // Pause before retyping
-          timerRef.current = setTimeout(() => {
-            isDeleting = false;
-            nIndex = 0;
-            startNameLoop();
-          }, 450);
-        }
-      }
-    };
-
-    timerRef.current = setTimeout(typePrefix, 60);
+    setNameText('');
+    timerRef.current = setTimeout(typeNext, 120);
 
     return () => {
       isCancelled = true;
-      clearTimer();
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [name]);
 
   return (
-    <span className="inline-flex items-center flex-wrap">
-      <span>{prefixText}</span>
-      {/* Dedicated explicit space gap so words never collide */}
-      <span className="inline-block w-2 sm:w-2.5" aria-hidden="true" />
-      <span className="text-emerald-400 font-semibold">{nameText}</span>
+    <span className="inline-flex items-center flex-wrap gap-x-2">
+      <span>{greeting}</span>
+      <span className="text-[var(--pulse-primary)] font-semibold">
+        {nameText}
+        <span className="animate-pulse">|</span>
+      </span>
     </span>
   );
 }

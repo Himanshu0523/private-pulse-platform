@@ -114,7 +114,7 @@ export default function VerifyEmailPage() {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mb-5 shadow-lg shadow-emerald-500/10">
             <CheckCircle2 className="h-9 w-9" />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">Email verified!</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--pulse-text)]">Email verified!</h2>
           <p className="mt-3 text-sm text-muted max-w-sm mx-auto">
             {verifyMessage || 'Your email address has been verified. Your Pulse account is now active.'}
           </p>
@@ -137,7 +137,7 @@ export default function VerifyEmailPage() {
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 mb-5 shadow-lg shadow-rose-500/10">
               <AlertCircle className="h-9 w-9" />
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-white">Verification Failed</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-[var(--pulse-text)]">Could not verify email</h2>
             <p className="mt-2 text-sm text-rose-300/90 max-w-sm mx-auto">
               {verifyMessage}
             </p>
@@ -247,7 +247,7 @@ export default function VerifyEmailPage() {
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mb-5 shadow-lg shadow-indigo-500/10">
               <Mail className="h-8 w-8" />
             </div>
-            <h2 className="text-3xl font-bold tracking-tight text-white">Check your email</h2>
+            <h2 className="text-3xl font-bold tracking-tight text-[var(--pulse-text)]">Check your email</h2>
             <p className="mt-3 text-sm text-muted max-w-sm mx-auto">
               We have sent a verification link to{' '}
               {email ? <span className="font-semibold text-text">{email}</span> : 'your email address'}.
@@ -336,10 +336,7 @@ export default function VerifyEmailPage() {
           )}
 
           <p className="mt-6 text-center text-xs text-muted">
-            Didn't receive an email? Check your spam/junk folder or verify that you entered the right address.
-          </p>
-          <p className="mt-2 text-center text-[11px] text-muted/70">
-            💡 Local tip: If running locally without SMTP, verification links are also printed directly to your server terminal.
+            Didn't receive an email? Check your spam or junk folder, or make sure the address above is correct.
           </p>
 
           <div className="mt-8 text-center border-t border-white/10 pt-6">

@@ -248,14 +248,14 @@ export default function RoomsHub() {
         <div className="relative z-10 max-w-3xl space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary)] border border-[var(--pulse-primary)]/20 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="h-3.5 w-3.5 text-[var(--pulse-primary)]" />
-            WebRTC & Collaboration Hub
+            Video calls
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--pulse-text-primary)] tracking-tight flex items-center gap-3">
             <Video className="h-7 w-7 text-[var(--pulse-primary)]" />
-            Rooms Hub
+            Meet face to face
           </h1>
           <p className="text-[var(--pulse-text-secondary)] text-sm leading-relaxed max-w-2xl">
-            Launch instant video conferences, customize meeting security, enter your personal space, or collaborate live with screen sharing and whiteboards.
+            Start a meeting in one click, join with a code, or drop into your personal room anytime.
           </p>
         </div>
       </div>
@@ -263,20 +263,20 @@ export default function RoomsHub() {
       {/* Quick Action Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         {/* Instant Meeting Card */}
-        <div className="rounded-2xl border border-border/60 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
           <div className="space-y-3">
-            <div className="h-12 w-12 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-xl bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] flex items-center justify-center">
               <Zap className="h-6 w-6" />
             </div>
-            <h2 className="text-xl font-bold text-text">Instant Meeting</h2>
-            <p className="text-xs text-muted">
-              Configure & create an encrypted live video room with passcode, waiting room, or entry rules.
+            <h2 className="text-xl font-bold text-[var(--pulse-text)]">Start a meeting now</h2>
+            <p className="text-xs text-[var(--pulse-text-secondary)]">
+              Set a passcode or waiting room if you want extra control.
             </p>
           </div>
           <button
             onClick={handleOpenWizard}
             disabled={loading.create}
-            className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50"
+            className="w-full py-3 px-4 rounded-xl bg-[var(--pulse-primary)] hover:bg-[var(--pulse-primary-hover)] text-white font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-[var(--pulse-primary)]/20 border-none disabled:opacity-50"
           >
             <Zap className="h-4 w-4" />
             Start Instant Meeting
@@ -284,21 +284,21 @@ export default function RoomsHub() {
         </div>
 
         {/* Personal Room Card */}
-        <div className="rounded-2xl border border-border/60 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
           <div className="space-y-3">
-            <div className="h-12 w-12 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-xl bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] flex items-center justify-center">
               <Home className="h-6 w-6" />
             </div>
-            <h2 className="text-xl font-bold text-text">Personal Room</h2>
-            <p className="text-xs text-muted">
-              Your dedicated 24/7 meeting space. Always available at your personal room code.
+            <h2 className="text-xl font-bold text-[var(--pulse-text)]">Your room, always open</h2>
+            <p className="text-xs text-[var(--pulse-text-secondary)]">
+              Share the link anytime and anyone can drop in.
             </p>
             {personalRoom && (
-              <div className="flex items-center justify-between p-2.5 rounded-lg bg-surface2 text-xs font-mono text-text border border-border/60">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--pulse-surface-hover)] text-xs font-mono text-[var(--pulse-text)] border border-[var(--pulse-border-subtle)]">
                 <span className="truncate">Code: {personalRoom.roomCode}</span>
                 <button
                   onClick={copyPersonalLink}
-                  className="p-1 rounded hover:bg-surface text-muted hover:text-text transition-colors"
+                  className="p-1 rounded hover:bg-[var(--pulse-surface)] text-[var(--pulse-text-muted)] hover:text-[var(--pulse-text)] transition-colors cursor-pointer"
                   title="Copy link"
                 >
                   {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
@@ -309,22 +309,22 @@ export default function RoomsHub() {
           <button
             onClick={handlePersonalRoom}
             disabled={loading.personal}
-            className="w-full py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-medium text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50"
+            className="w-full py-3 px-4 rounded-xl bg-[var(--pulse-surface-hover)] hover:bg-[var(--pulse-surface)] text-[var(--pulse-text)] font-bold text-sm flex items-center justify-center gap-2 border border-[var(--pulse-border-subtle)] transition-all cursor-pointer disabled:opacity-50"
           >
-            <Home className="h-4 w-4" />
-            {loading.personal ? 'Opening Space...' : 'Enter Personal Room'}
+            <Home className="h-4 w-4 text-[var(--pulse-primary-hover)]" />
+            {loading.personal ? 'Opening Room...' : 'Enter Personal Room'}
           </button>
         </div>
 
         {/* Join Room Card */}
-        <div className="rounded-2xl border border-border/60 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4">
           <div className="space-y-3">
-            <div className="h-12 w-12 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-xl bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] flex items-center justify-center">
               <LogIn className="h-6 w-6" />
             </div>
-            <h2 className="text-xl font-bold text-text">Join Meeting</h2>
-            <p className="text-xs text-muted">
-              Enter an 8-character meeting code provided by your host to join directly.
+            <h2 className="text-xl font-bold text-[var(--pulse-text)]">Join with a code</h2>
+            <p className="text-xs text-[var(--pulse-text-secondary)]">
+              Enter the code from your host to jump straight in.
             </p>
           </div>
           <form onSubmit={handleJoin} className="space-y-3">
@@ -332,14 +332,14 @@ export default function RoomsHub() {
               type="text"
               value={roomCodeInput}
               onChange={(e) => setRoomCodeInput(e.target.value)}
-              placeholder="e.g. ABC123XY"
+              placeholder="Enter room code"
               maxLength={10}
-              className="w-full py-2.5 px-3 rounded-xl border border-border bg-surface2 text-center font-mono uppercase tracking-widest text-sm text-text focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full py-2.5 px-3 rounded-xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-hover)] text-center font-mono uppercase tracking-widest text-sm text-[var(--pulse-text)] placeholder:text-[var(--pulse-text-muted)] focus:outline-none focus:border-[var(--pulse-primary)]"
             />
             <button
               type="submit"
               disabled={loading.join || !roomCodeInput.trim()}
-              className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50"
+              className="w-full py-3 px-4 rounded-xl bg-[var(--pulse-primary)] hover:bg-[var(--pulse-primary-hover)] text-white font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer border-none disabled:opacity-50"
             >
               <LogIn className="h-4 w-4" />
               {loading.join ? 'Joining...' : 'Join Room'}
@@ -354,53 +354,53 @@ export default function RoomsHub() {
         </div>
       )}
 
-      {/* Collaboration Tools Quick Navigation Bar */}
-      <div className="rounded-2xl border border-border/60 bg-surface/50 dark:bg-surface2/50 backdrop-blur-xl p-6 shadow-sm space-y-4">
-        <h2 className="text-lg font-bold flex items-center gap-2 text-text">
-          <Layers className="h-5 w-5 text-indigo-500" /> Collaboration & Room Tools
+      {/* Call & Meeting Tools Navigation Bar */}
+      <div className="rounded-2xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-6 shadow-xs space-y-4">
+        <h2 className="text-lg font-bold flex items-center gap-2 text-[var(--pulse-text)]">
+          <Layers className="h-5 w-5 text-[var(--pulse-primary-hover)]" /> Meeting & call tools
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <button
             onClick={() => navigate('/settings/calls')}
-            className="p-4 rounded-xl border border-border bg-surface2 hover:bg-indigo-500/10 hover:border-indigo-500/30 transition-all text-left space-y-2 group"
+            className="p-4 rounded-xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-hover)] hover:border-[var(--pulse-primary)]/40 transition-all text-left space-y-2 group cursor-pointer"
           >
-            <Settings className="h-5 w-5 text-indigo-500 group-hover:scale-110 transition-transform" />
+            <Settings className="h-5 w-5 text-[var(--pulse-primary-hover)] group-hover:scale-105 transition-transform" />
             <div>
-              <p className="text-sm font-semibold text-text">Device Settings</p>
-              <p className="text-xs text-muted">Mic, Cam & Speaker test</p>
+              <p className="text-sm font-semibold text-[var(--pulse-text)]">Device Settings</p>
+              <p className="text-xs text-[var(--pulse-text-secondary)]">Mic, Cam & Speaker test</p>
             </div>
           </button>
 
           <button
             onClick={() => navigate('/calls/scheduled')}
-            className="p-4 rounded-xl border border-border bg-surface2 hover:bg-purple-500/10 hover:border-purple-500/30 transition-all text-left space-y-2 group"
+            className="p-4 rounded-xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-hover)] hover:border-[var(--pulse-primary)]/40 transition-all text-left space-y-2 group cursor-pointer"
           >
-            <Calendar className="h-5 w-5 text-purple-500 group-hover:scale-110 transition-transform" />
+            <Calendar className="h-5 w-5 text-[var(--pulse-primary-hover)] group-hover:scale-105 transition-transform" />
             <div>
-              <p className="text-sm font-semibold text-text">Scheduled Calls</p>
-              <p className="text-xs text-muted">Upcoming calendar meetings</p>
+              <p className="text-sm font-semibold text-[var(--pulse-text)]">Scheduled Calls</p>
+              <p className="text-xs text-[var(--pulse-text-secondary)]">Upcoming calendar meetings</p>
             </div>
           </button>
 
           <button
             onClick={() => navigate('/whiteboard')}
-            className="p-4 rounded-xl border border-border bg-surface2 hover:bg-pink-500/10 hover:border-pink-500/30 transition-all text-left space-y-2 group"
+            className="p-4 rounded-xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-hover)] hover:border-[var(--pulse-primary)]/40 transition-all text-left space-y-2 group cursor-pointer"
           >
-            <Presentation className="h-5 w-5 text-pink-500 group-hover:scale-110 transition-transform" />
+            <Presentation className="h-5 w-5 text-[var(--pulse-primary-hover)] group-hover:scale-105 transition-transform" />
             <div>
-              <p className="text-sm font-semibold text-text">Live Whiteboard</p>
-              <p className="text-xs text-muted">Realtime canvas drawing</p>
+              <p className="text-sm font-semibold text-[var(--pulse-text)]">Live Whiteboard</p>
+              <p className="text-xs text-[var(--pulse-text-secondary)]">Realtime canvas drawing</p>
             </div>
           </button>
 
           <button
             onClick={() => navigate('/files')}
-            className="p-4 rounded-xl border border-border bg-surface2 hover:bg-emerald-500/10 hover:border-emerald-500/30 transition-all text-left space-y-2 group"
+            className="p-4 rounded-xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-hover)] hover:border-[var(--pulse-primary)]/40 transition-all text-left space-y-2 group cursor-pointer"
           >
-            <Layers className="h-5 w-5 text-emerald-500 group-hover:scale-110 transition-transform" />
+            <Layers className="h-5 w-5 text-[var(--pulse-primary-hover)] group-hover:scale-105 transition-transform" />
             <div>
-              <p className="text-sm font-semibold text-text">File Hub</p>
-              <p className="text-xs text-muted">Shared room attachments</p>
+              <p className="text-sm font-semibold text-[var(--pulse-text)]">Files</p>
+              <p className="text-xs text-[var(--pulse-text-secondary)]">Shared room attachments</p>
             </div>
           </button>
         </div>

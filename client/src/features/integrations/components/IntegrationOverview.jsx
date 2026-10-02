@@ -72,9 +72,9 @@ export default function IntegrationOverview({ workspaceId }) {
 
   if (loading) {
     return (
-      <div className="p-12 text-center text-slate-400">
-        <div className="w-9 h-9 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-        <p className="text-sm font-medium text-slate-300">Loading integration platform catalog...</p>
+      <div className="p-12 text-center">
+        <div className="w-8 h-8 border-2 border-[var(--pulse-primary)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-sm font-medium text-[var(--pulse-text-secondary)]">Loading connected apps…</p>
       </div>
     );
   }
@@ -95,12 +95,12 @@ export default function IntegrationOverview({ workspaceId }) {
           <div className="p-2.5 rounded-xl bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary)] border border-[var(--pulse-primary)]/20 shrink-0">
             <Layers className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--pulse-text-primary)] tracking-tight">
-            Workspace Integrations & Directory
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--pulse-text)] tracking-tight">
+            Connected apps
           </h1>
         </div>
-        <p className="text-[var(--pulse-text-secondary)] text-sm sm:text-base max-w-3xl pl-1 leading-relaxed">
-          Connect developer tools, project tracking, issue alerts, and email bridges directly to your Pulse channels.
+        <p className="text-[var(--pulse-text-secondary)] text-sm max-w-2xl pl-1 leading-relaxed">
+          Link Pulse to your favourite tools — GitHub, Jira, Sentry, email, and more.
         </p>
       </header>
 
@@ -149,8 +149,10 @@ export default function IntegrationOverview({ workspaceId }) {
 
       {/* 3. Cards Grid */}
       {filteredCatalog.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 border border-dashed border-slate-800 rounded-2xl bg-[#151C28]/50">
-          <p className="text-sm font-medium text-slate-300">No integrations match your search query.</p>
+        <div className="p-12 text-center border border-dashed border-[var(--pulse-border-subtle)] rounded-2xl bg-[var(--pulse-surface)]">
+          <div className="text-4xl mb-3">🔌</div>
+          <p className="text-sm font-medium text-[var(--pulse-text)]">No apps match that search.</p>
+          <p className="text-xs text-[var(--pulse-text-secondary)] mt-1">Try a different term or browse all categories.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

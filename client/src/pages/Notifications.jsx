@@ -54,12 +54,15 @@ export default function NotificationsPage() {
   return (
     <div className="max-w-2xl mx-auto py-6 px-4">
       <div className="flex justify-between items-center mb-4">
-        <h1 className="text-xl font-semibold text-[var(--pulse-text-primary)]">Notifications</h1>
+        <div>
+          <h1 className="text-xl font-semibold text-[var(--pulse-text)]">Activity</h1>
+          <p className="text-xs text-[var(--pulse-text-secondary)] mt-0.5">Mentions, replies, and things that need your attention</p>
+        </div>
         <Button 
           variant="outline" 
           onClick={() => markAllMutation.mutate()} 
           disabled={markAllMutation.isPending}
-          className="rounded-[10px] border border-[var(--pulse-border)] bg-[var(--pulse-surface)] text-xs text-[var(--pulse-text-secondary)] hover:bg-[var(--pulse-surface-hover)] hover:text-[var(--pulse-text-primary)] cursor-pointer"
+          className="rounded-[10px] border border-[var(--pulse-border)] bg-[var(--pulse-surface)] text-xs text-[var(--pulse-text-secondary)] hover:bg-[var(--pulse-surface-hover)] hover:text-[var(--pulse-text)] cursor-pointer"
         >
           {markAllMutation.isPending ? 'Updating...' : 'Mark all read'}
         </Button>
@@ -71,9 +74,12 @@ export default function NotificationsPage() {
             <NotificationItem key={n._id} notification={n} />
           ))
         ) : (
-          <div className="p-8 text-center text-xs text-[var(--pulse-text-muted)] space-y-1">
-            <p className="font-medium text-[var(--pulse-text-primary)]">No notifications yet</p>
-            <p>You are all caught up with your workspace activities.</p>
+          <div className="p-10 text-center space-y-2">
+            <div className="text-4xl mb-3">🎉</div>
+            <p className="font-semibold text-[var(--pulse-text)]">You are all caught up!</p>
+            <p className="text-xs text-[var(--pulse-text-secondary)]">
+              No new activity. Notifications from your workspace will show up here.
+            </p>
           </div>
         )}
 
@@ -85,7 +91,7 @@ export default function NotificationsPage() {
               aria-label="Load more notifications"
               className="text-[var(--pulse-primary-hover)] hover:underline text-xs font-medium cursor-pointer"
             >
-              {isFetchingNextPage ? 'Loading...' : 'Load more'}
+              {isFetchingNextPage ? 'Loading...' : 'Show earlier'}
             </button>
           </div>
         )}

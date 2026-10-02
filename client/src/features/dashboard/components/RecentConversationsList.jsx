@@ -23,7 +23,7 @@ export default function RecentConversationsList({ conversations = [] }) {
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--pulse-border-subtle)]">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--pulse-text-secondary)] flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-[var(--pulse-primary-hover)]" />
-            Recent Conversations
+            Recent chats
           </h2>
           {recent.length > 0 && (
             <Link
@@ -40,9 +40,9 @@ export default function RecentConversationsList({ conversations = [] }) {
             <div className="p-3.5 rounded-full bg-[var(--pulse-surface)] border border-[var(--pulse-border-subtle)] text-[var(--pulse-primary-hover)] mb-3 shadow-xs">
               <MessageSquare className="w-5 h-5" />
             </div>
-            <p className="text-sm font-semibold text-[var(--pulse-text-primary)] mb-1">No conversations yet</p>
+            <p className="text-sm font-semibold text-[var(--pulse-text-primary)] mb-1">No chats yet</p>
             <p className="text-xs text-[var(--pulse-text-secondary)] mb-4 max-w-xs">
-              Start a direct conversation with workspace members or create a channel.
+              Say hello to someone. Your chats will show up here.
             </p>
             <Link
               to="/friends"
@@ -56,7 +56,9 @@ export default function RecentConversationsList({ conversations = [] }) {
           <div className="space-y-2">
             {recent.map((conv) => {
               const otherUser = conv.participants?.find((p) => p.user) || conv.participants?.[0];
-              const title = conv.isGroup ? conv.groupName || 'Group Chat' : otherUser?.displayName || 'Direct Chat';
+              const title = conv.isGroup
+                ? conv.groupName || 'Group chat'
+                : otherUser?.displayName || otherUser?.user?.displayName || 'Someone';
               const avatar = otherUser?.avatar;
 
               return (
@@ -90,7 +92,7 @@ export default function RecentConversationsList({ conversations = [] }) {
                         {title}
                       </p>
                       <p className="text-xs text-[var(--pulse-text-muted)] truncate">
-                        {conv.lastMessage?.text || (conv.isEncrypted ? '🔒 End-to-end encrypted' : 'Open chat')}
+                        {conv.lastMessage?.text || (conv.isEncrypted ? 'Message hidden for privacy' : 'Open chat')}
                       </p>
                     </div>
                   </div>

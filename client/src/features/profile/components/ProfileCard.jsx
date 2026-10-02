@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { useSendFriendRequest } from '@/features/friends/hooks/useSendFriendRequest'
 import { useCreateConversation } from '@/features/chat/hooks/useCreateConversation'
 import CustomStatusModal from './CustomStatusModal'
+import { MessageSquare, UserPlus, Settings, Pencil } from 'lucide-react'
 
 export default function ProfileCard({ user, isOwn = false }) {
   const navigate = useNavigate()
@@ -34,92 +35,115 @@ export default function ProfileCard({ user, isOwn = false }) {
   }
 
   const statusColor = {
-    online: 'bg-green-500',
-    away: 'bg-yellow-500',
-    busy: 'bg-red-500',
+    online: 'bg-emerald-500',
+    away: 'bg-amber-400',
+    busy: 'bg-rose-500',
     offline: 'bg-gray-400',
+  }
+
+  const statusLabel = {
+    online: 'Online',
+    away: 'Away',
+    busy: 'Busy',
+    offline: 'Offline',
   }
 
   const status = user.status || 'offline'
 
   return (
-    <Card className="max-w-2xl mx-auto p-6">
-      <div className="flex flex-col items-center gap-4">
+    <Card className="max-w-2xl mx-auto overflow-hidden">
+      {/* Banner gradient */}
+      <div className="h-24 bg-gradient-to-br from-[var(--pulse-primary)]/30 via-[var(--pulse-primary)]/10 to-transparent" />
 
-        <img
-          src={user.avatar || '/default-avatar.png'}
-          alt={user.displayName}
-          className="w-24 h-24 rounded-full object-cover border"
-        />
+      <div className="px-6 pb-6">
+        {/* Avatar */}
+        <div className="relative -mt-12 mb-4 w-fit">
+          <img
+            src={user.avatar || '/default-avatar.png'}
+            alt={user.displayName}
+            className="w-20 h-20 rounded-2xl object-cover border-4 border-[var(--pulse-surface)] shadow-lg"
+          />
+          <span
+            className={`absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full border-2 border-[var(--pulse-surface)] ${statusColor[status]}`}
+          />
+        </div>
 
-        <div className="text-center">
-
-          <h2 className="text-2xl font-bold">
+        {/* Name & status */}
+        <div className="mb-4">
+          <h2 className="text-xl font-bold text-[var(--pulse-text)]">
             {user.displayName}
           </h2>
-
-          <p className="text-gray-500">
-            {user.email}
-          </p>
-
-          <div className="flex items-center justify-center gap-2 mt-2">
-            <span
-              className={`w-2 h-2 rounded-full ${statusColor[status]}`}
-            />
-            <span className="capitalize text-sm font-medium text-slate-300">
-              {status}
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <span className="text-sm text-[var(--pulse-text-secondary)]">{user.email}</span>
+            <span className="text-[var(--pulse-border-subtle)]">·</span>
+            <span className="text-sm font-medium capitalize text-[var(--pulse-text-secondary)]">
+              {statusLabel[status]}
             </span>
           </div>
 
           {user.customStatus && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-slate-800/80 border border-slate-700/60 text-xs text-slate-200">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-[var(--pulse-surface-hover)] border border-[var(--pulse-border-subtle)] text-xs text-[var(--pulse-text)]">
               <span>{user.customStatus}</span>
             </div>
           )}
 
           {user.bio && (
-            <p className="mt-3 text-sm text-slate-400">
+            <p className="mt-3 text-sm text-[var(--pulse-text-secondary)] leading-relaxed max-w-md">
               {user.bio}
             </p>
           )}
-
         </div>
 
+        {/* Actions */}
         {isOwn ? (
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <Button variant="outline" size="sm" onClick={() => setIsStatusModalOpen(true)}>
-              {user.customStatus ? 'Edit Status' : 'Set Status'}
-            </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setIsStatusModalOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] hover:bg-[var(--pulse-surface-hover)] text-[var(--pulse-text)] transition-colors cursor-pointer"
+            >
+              {user.customStatus ? 'Edit status' : 'Set a status'}
+            </button>
             <Link to="/profile/edit">
-              <Button size="sm">Edit Profile</Button>
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--pulse-primary)] hover:bg-[var(--pulse-primary-hover)] text-white transition-colors cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Edit profile
+              </button>
             </Link>
             <Link to="/settings">
-              <Button variant="outline" size="sm">
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] hover:bg-[var(--pulse-surface-hover)] text-[var(--pulse-text)] transition-colors cursor-pointer"
+              >
+                <Settings className="w-3.5 h-3.5" />
                 Settings
-              </Button>
+              </button>
             </Link>
           </div>
         ) : (
-
           <div className="flex gap-3">
-            <Button
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--pulse-primary)] hover:bg-[var(--pulse-primary-hover)] text-white transition-colors cursor-pointer disabled:opacity-60"
               onClick={() => handleMessage(user._id)}
               disabled={creatingConversation}
             >
-              {creatingConversation
-                ? 'Opening...'
-                : 'Send Message'}
-            </Button>
+              <MessageSquare className="w-4 h-4" />
+              {creatingConversation ? 'Opening...' : 'Message'}
+            </button>
 
-            <Button
-              variant="outline"
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] hover:bg-[var(--pulse-surface-hover)] text-[var(--pulse-text)] transition-colors cursor-pointer disabled:opacity-60"
               onClick={handleFriendRequest}
               disabled={sendingRequest}
             >
-              {sendingRequest
-                ? 'Sending...'
-                : 'Add Friend'}
-            </Button>
+              <UserPlus className="w-4 h-4" />
+              {sendingRequest ? 'Sending...' : 'Connect'}
+            </button>
           </div>
         )}
       </div>

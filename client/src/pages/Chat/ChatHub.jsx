@@ -222,12 +222,12 @@ export default function ChatHub() {
             onClick={() => setActiveFilter('all')}
             className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap flex items-center gap-1.5 border transition-all cursor-pointer ${
               activeFilter === 'all'
-                ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-semibold shadow-xs'
-                : 'bg-surface2/60 dark:bg-surface/60 text-muted border-border hover:bg-surface2 hover:text-text font-medium'
+                ? 'bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] border-[var(--pulse-primary)]/30 font-semibold shadow-2xs'
+                : 'bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-secondary)] border-[var(--pulse-border-subtle)] hover:text-[var(--pulse-text)] font-medium'
             }`}
           >
             All <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
-              activeFilter === 'all' ? 'bg-emerald-500 text-white' : 'bg-surface2 dark:bg-surface text-muted'
+              activeFilter === 'all' ? 'bg-[var(--pulse-primary)] text-white' : 'bg-[var(--pulse-surface)] text-[var(--pulse-text-muted)]'
             }`}>{counts.all}</span>
           </button>
 
@@ -235,12 +235,12 @@ export default function ChatHub() {
             onClick={() => setActiveFilter('unread')}
             className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap flex items-center gap-1.5 border transition-all cursor-pointer ${
               activeFilter === 'unread'
-                ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-semibold shadow-xs'
-                : 'bg-surface2/60 dark:bg-surface/60 text-muted border-border hover:bg-surface2 hover:text-text font-medium'
+                ? 'bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] border-[var(--pulse-primary)]/30 font-semibold shadow-2xs'
+                : 'bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-secondary)] border-[var(--pulse-border-subtle)] hover:text-[var(--pulse-text)] font-medium'
             }`}
           >
             Unread <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
-              activeFilter === 'unread' ? 'bg-emerald-500 text-white' : 'bg-surface2 dark:bg-surface text-muted'
+              activeFilter === 'unread' ? 'bg-[var(--pulse-primary)] text-white' : 'bg-[var(--pulse-surface)] text-[var(--pulse-text-muted)]'
             }`}>{counts.unread}</span>
           </button>
 
@@ -248,12 +248,12 @@ export default function ChatHub() {
             onClick={() => setActiveFilter('group')}
             className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap flex items-center gap-1.5 border transition-all cursor-pointer ${
               activeFilter === 'group'
-                ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-semibold shadow-xs'
-                : 'bg-surface2/60 dark:bg-surface/60 text-muted border-border hover:bg-surface2 hover:text-text font-medium'
+                ? 'bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] border-[var(--pulse-primary)]/30 font-semibold shadow-2xs'
+                : 'bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-secondary)] border-[var(--pulse-border-subtle)] hover:text-[var(--pulse-text)] font-medium'
             }`}
           >
             Groups <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
-              activeFilter === 'group' ? 'bg-emerald-500 text-white' : 'bg-surface2 dark:bg-surface text-muted'
+              activeFilter === 'group' ? 'bg-[var(--pulse-primary)] text-white' : 'bg-[var(--pulse-surface)] text-[var(--pulse-text-muted)]'
             }`}>{counts.group}</span>
           </button>
 
@@ -261,19 +261,19 @@ export default function ChatHub() {
             onClick={() => setActiveFilter('favorites')}
             className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap flex items-center gap-1.5 border transition-all cursor-pointer ${
               activeFilter === 'favorites'
-                ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-semibold shadow-xs'
-                : 'bg-surface2/60 dark:bg-surface/60 text-muted border-border hover:bg-surface2 hover:text-text font-medium'
+                ? 'bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] border-[var(--pulse-primary)]/30 font-semibold shadow-2xs'
+                : 'bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-secondary)] border-[var(--pulse-border-subtle)] hover:text-[var(--pulse-text)] font-medium'
             }`}
           >
             Favorites <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
-              activeFilter === 'favorites' ? 'bg-emerald-500 text-white' : 'bg-surface2 dark:bg-surface text-muted'
+              activeFilter === 'favorites' ? 'bg-[var(--pulse-primary)] text-white' : 'bg-[var(--pulse-surface)] text-[var(--pulse-text-muted)]'
             }`}>{counts.favorites}</span>
           </button>
 
           <button
             onClick={() => setIsCreateGroupOpen(true)}
             title="Create New Group"
-            className="w-7 h-7 rounded-xl bg-surface2/80 dark:bg-surface/80 text-muted hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center justify-center hover:bg-surface2 border border-border transition-colors shrink-0 ml-auto cursor-pointer"
+            className="w-7 h-7 rounded-xl bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-muted)] hover:text-[var(--pulse-primary-hover)] flex items-center justify-center border border-[var(--pulse-border-subtle)] transition-colors shrink-0 ml-auto cursor-pointer"
           >
             <Plus className="h-4 w-4" />
           </button>

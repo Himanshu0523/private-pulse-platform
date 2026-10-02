@@ -24,7 +24,7 @@ export default function ActiveFriendsWidget({ onlineFriends = [] }) {
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--pulse-border-subtle)]">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--pulse-text-secondary)] flex items-center gap-2">
             <Users className="w-4 h-4 text-[var(--pulse-success)]" />
-            Online Friends ({onlineFriends.length})
+            Online now ({onlineFriends.length})
           </h2>
           <Link
             to="/friends"
@@ -39,16 +39,16 @@ export default function ActiveFriendsWidget({ onlineFriends = [] }) {
             <div className="p-3.5 rounded-full bg-[var(--pulse-surface)] border border-[var(--pulse-border-subtle)] text-[var(--pulse-success)] mb-3 shadow-xs">
               <UserPlus className="w-5 h-5" />
             </div>
-            <p className="text-sm font-semibold text-[var(--pulse-text-primary)] mb-1">No friends online right now</p>
+            <p className="text-sm font-semibold text-[var(--pulse-text-primary)] mb-1">Quiet right now.</p>
             <p className="text-xs text-[var(--pulse-text-secondary)] mb-4 max-w-xs">
-              Connect with teammates or invite friends to collaborate live.
+              Invite someone to get things moving.
             </p>
             <Link
               to="/friends"
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-[10px] bg-[var(--pulse-surface-hover)] border border-[var(--pulse-border)] hover:bg-[var(--pulse-surface-active)] text-[var(--pulse-text-primary)] transition-all cursor-pointer shadow-xs"
             >
               <UserPlus className="w-4 h-4 text-[var(--pulse-success)]" />
-              Find & Add Friends
+              Invite someone
             </Link>
           </div>
         ) : (

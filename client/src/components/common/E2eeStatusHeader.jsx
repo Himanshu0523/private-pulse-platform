@@ -18,17 +18,17 @@ export default function E2eeStatusHeader() {
             ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/30'
             : 'bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-950/40 animate-pulse'
         }`}
-        title={ready ? 'Chats Locked & Secure (E2EE)' : 'Chats Locked - Click to Unlock'}
+        title={ready ? 'Private & encrypted. Only you and the people in this chat can read your messages. Not even Pulse.' : 'Encryption not active — click to enable'}
       >
         {ready ? (
           <>
             <ShieldCheck className="h-4 w-4" />
-            <span className="hidden sm:inline">E2EE Secured</span>
+            <span className="hidden sm:inline">Private & encrypted</span>
           </>
         ) : (
           <>
             <ShieldAlert className="h-4 w-4" />
-            <span className="hidden sm:inline">Unlock E2EE</span>
+            <span className="hidden sm:inline">Enable encryption</span>
           </>
         )}
       </button>

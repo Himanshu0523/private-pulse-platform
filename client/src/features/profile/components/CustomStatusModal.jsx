@@ -2,18 +2,26 @@ import React, { useState } from 'react';
 import apiClient from '@/services/axios';
 import { useAuthStore } from '@/store/authStore';
 import { usePresenceStore } from '@/store/presenceStore';
+import { X } from 'lucide-react';
 
 const DEFAULT_EMOJIS = ['💬', '🚀', '💻', '☕', '🎯', '🌴', '🎧', '⚡', '🤒', '✈️'];
 
+const MODES = [
+  { id: 'online',  label: 'Online',          dot: 'bg-emerald-500' },
+  { id: 'away',    label: 'Away',            dot: 'bg-amber-400'   },
+  { id: 'busy',    label: 'Do not disturb',  dot: 'bg-rose-500'    },
+  { id: 'offline', label: 'Invisible',       dot: 'bg-gray-400'    },
+];
+
 export default function CustomStatusModal({ isOpen, onClose }) {
-  const user = useAuthStore((state) => state.user);
-  const setUser = useAuthStore((state) => state.setUser);
-  const setPresence = usePresenceStore((state) => state.setUserStatus);
+  const user    = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
+  const setPresence = usePresenceStore((s) => s.setUserStatus);
 
   const [selectedEmoji, setSelectedEmoji] = useState('💬');
-  const [statusText, setStatusText] = useState(user?.customStatus || '');
-  const [statusMode, setStatusMode] = useState(user?.status || 'online');
-  const [loading, setLoading] = useState(false);
+  const [statusText,    setStatusText]    = useState(user?.customStatus || '');
+  const [statusMode,    setStatusMode]    = useState(user?.status || 'online');
+  const [loading,       setLoading]       = useState(false);
 
   if (!isOpen) return null;
 
@@ -26,10 +34,7 @@ export default function CustomStatusModal({ isOpen, onClose }) {
         status: statusMode,
         customStatus: fullStatus,
       });
-
-      if (data.user) {
-        setUser(data.user);
-      }
+      if (data.user) setUser(data.user);
       setPresence(user?._id, statusMode);
       onClose();
     } catch (err) {
@@ -46,9 +51,7 @@ export default function CustomStatusModal({ isOpen, onClose }) {
         status: 'online',
         customStatus: '',
       });
-      if (data.user) {
-        setUser(data.user);
-      }
+      if (data.user) setUser(data.user);
       setStatusText('');
       setPresence(user?._id, 'online');
       onClose();
@@ -61,22 +64,26 @@ export default function CustomStatusModal({ isOpen, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-slate-100 animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-          <h3 className="text-lg font-semibold text-white">Set a custom status</h3>
+      <div className="w-full max-w-md bg-[var(--pulse-surface)] border border-[var(--pulse-border-subtle)] rounded-2xl p-6 shadow-2xl text-[var(--pulse-text)] animate-in fade-in zoom-in-95 duration-150">
+
+        {/* Header */}
+        <div className="flex items-center justify-between pb-4 border-b border-[var(--pulse-border-subtle)]">
+          <h3 className="text-base font-semibold text-[var(--pulse-text)]">Set your status</h3>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors text-xl font-bold"
+            className="p-1.5 rounded-lg text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text)] hover:bg-[var(--pulse-surface-hover)] transition-colors cursor-pointer"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSave} className="space-y-5 pt-4">
-          {/* Quick Emoji Bar */}
+
+          {/* Emoji picker */}
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
-              Choose Icon
+            <label className="block text-xs font-semibold text-[var(--pulse-text-secondary)] uppercase tracking-wider mb-2">
+              Pick an icon
             </label>
             <div className="flex flex-wrap gap-2">
               {DEFAULT_EMOJIS.map((emoji) => (
@@ -84,10 +91,10 @@ export default function CustomStatusModal({ isOpen, onClose }) {
                   type="button"
                   key={emoji}
                   onClick={() => setSelectedEmoji(emoji)}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg transition-all ${
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg transition-all cursor-pointer ${
                     selectedEmoji === emoji
-                      ? 'bg-indigo-600 ring-2 ring-indigo-400 scale-105'
-                      : 'bg-slate-800 hover:bg-slate-700'
+                      ? 'bg-[var(--pulse-primary)] ring-2 ring-[var(--pulse-primary)]/40 scale-105'
+                      : 'bg-[var(--pulse-surface-hover)] hover:bg-[var(--pulse-border-subtle)]'
                   }`}
                 >
                   {emoji}
@@ -96,63 +103,58 @@ export default function CustomStatusModal({ isOpen, onClose }) {
             </div>
           </div>
 
-          {/* Status Message Text */}
+          {/* Status text */}
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
-              Status Message
+            <label className="block text-xs font-semibold text-[var(--pulse-text-secondary)] uppercase tracking-wider mb-2">
+              What are you up to?
             </label>
-            <div className="flex items-center bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 focus-within:border-indigo-500 transition-colors">
-              <span className="text-xl mr-2">{selectedEmoji}</span>
+            <div className="flex items-center bg-[var(--pulse-surface-hover)] border border-[var(--pulse-border-subtle)] rounded-xl px-3 py-2.5 focus-within:border-[var(--pulse-primary)] focus-within:ring-1 focus-within:ring-[var(--pulse-primary)]/30 transition-all">
+              <span className="text-xl mr-2 shrink-0">{selectedEmoji}</span>
               <input
                 type="text"
                 maxLength={80}
-                placeholder="What's on your mind? (e.g. Focus time, Travelling)"
+                placeholder="e.g. In a meeting, Heads down, On a break…"
                 value={statusText}
                 onChange={(e) => setStatusText(e.target.value)}
-                className="w-full bg-transparent text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
+                className="w-full bg-transparent text-sm text-[var(--pulse-text)] placeholder:text-[var(--pulse-text-secondary)] focus:outline-none"
               />
             </div>
           </div>
 
-          {/* Availability Mode */}
+          {/* Availability */}
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
+            <label className="block text-xs font-semibold text-[var(--pulse-text-secondary)] uppercase tracking-wider mb-2">
               Availability
             </label>
             <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: 'online', label: 'Online', color: 'bg-emerald-500' },
-                { id: 'away', label: 'Away', color: 'bg-amber-500' },
-                { id: 'busy', label: 'Do Not Disturb', color: 'bg-rose-500' },
-                { id: 'offline', label: 'Invisible', color: 'bg-slate-500' },
-              ].map((mode) => (
+              {MODES.map((mode) => (
                 <button
                   key={mode.id}
                   type="button"
                   onClick={() => setStatusMode(mode.id)}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                     statusMode === mode.id
-                      ? 'bg-slate-800 border border-indigo-500/80 text-white'
-                      : 'bg-slate-800/40 border border-slate-700/60 text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--pulse-surface-hover)] border border-[var(--pulse-primary)]/60 text-[var(--pulse-text)]'
+                      : 'bg-[var(--pulse-surface-hover)]/50 border border-[var(--pulse-border-subtle)] text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text)] hover:border-[var(--pulse-border-subtle)]'
                   }`}
                 >
-                  <span className={`w-2 h-2 rounded-full ${mode.color}`} />
+                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${mode.dot}`} />
                   {mode.label}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+          {/* Actions */}
+          <div className="flex items-center justify-between pt-2 border-t border-[var(--pulse-border-subtle)]">
             {user?.customStatus ? (
               <button
                 type="button"
                 onClick={handleClear}
                 disabled={loading}
-                className="text-xs text-rose-400 hover:text-rose-300 font-medium transition-colors"
+                className="text-xs text-rose-400 hover:text-rose-300 font-medium transition-colors cursor-pointer"
               >
-                Clear Status
+                Clear status
               </button>
             ) : (
               <div />
@@ -162,19 +164,20 @@ export default function CustomStatusModal({ isOpen, onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition-colors"
+                className="px-4 py-2 text-xs font-medium text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text)] bg-[var(--pulse-surface-hover)] hover:bg-[var(--pulse-border-subtle)] rounded-xl transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="px-5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-95 rounded-xl shadow-lg shadow-indigo-500/20 transition-all disabled:opacity-50"
+                className="px-5 py-2 text-xs font-semibold text-white bg-[var(--pulse-primary)] hover:bg-[var(--pulse-primary-hover)] active:scale-95 rounded-xl shadow-lg shadow-[var(--pulse-primary)]/20 transition-all disabled:opacity-50 cursor-pointer"
               >
-                {loading ? 'Saving...' : 'Save Status'}
+                {loading ? 'Saving...' : 'Save'}
               </button>
             </div>
           </div>
+
         </form>
       </div>
     </div>

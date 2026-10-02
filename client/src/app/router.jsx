@@ -34,6 +34,7 @@ const BlockedUsersPage = lazy(() => import('@/pages/Friends/BlockedUsers'))
 
 // Chat
 const ChatHubPage = lazy(() => import('@/pages/Chat/ChatHub'))
+const ChatEmptyState = lazy(() => import('@/features/chat/components/ChatEmptyState'))
 const CreateGroupPage = lazy(() => import('@/pages/Chat/CreateGroup'))
 const DirectChatPage = lazy(() => import('@/pages/Chat/DirectChat'))
 const GroupChatPage = lazy(() => import('@/pages/Chat/GroupChat'))
@@ -123,11 +124,11 @@ export function AppRouter() {
             <Route path="/friends/search" element={<SearchUsersPage />} />
             <Route path="/friends/blocked" element={<BlockedUsersPage />} />
             <Route path="/friends/:friendId" element={<UserProfilePage />} />
-            <Route path='/friends/list' element={<FriendsListPage />} />
+            <Route path="/friends/list" element={<FriendsListPage />} />
 
             {/* CHAT ROUTES - UPDATED TO NEST INSIDE CHAT_HUB LAYOUT */}
             <Route path="/chat" element={<ChatHubPage />}>
-              <Route index element={<div className="flex-1 flex flex-col items-center justify-center text-muted bg-background p-12 text-center"><h3 className="text-lg font-semibold">Select a conversation</h3><p className="text-sm mt-2 max-w-sm">Choose a chat from the left to start messaging, or start a new conversation.</p></div>} />
+              <Route index element={<ChatEmptyState />} />
               <Route path=":conversationId" element={<DirectChatPage />} />
               <Route path="group/:conversationId" element={<GroupChatPage />} />
             </Route>

@@ -348,10 +348,10 @@ export default function NotificationHub() {
         <div>
           <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5 sm:gap-3">
             <Bell className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
-            <span>Notification & Activity Hub</span>
+            <span>Notifications</span>
           </h1>
           <p className="text-muted mt-1 text-xs sm:text-sm">
-            Live real-time notification stream connecting encrypted messaging, developer plugins, GitHub events, and audio/video calls.
+            Stay on top of messages, mentions, and calls.
           </p>
         </div>
 
@@ -367,25 +367,9 @@ export default function NotificationHub() {
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
-          {/* Test Event Simulator */}
-          <button
-            onClick={() => setShowTestModal(true)}
-            className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 inline-flex bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 border border-indigo-500/20 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors"
-            title="Simulate / Trigger Live Activity Event"
-          >
-            <PlusCircle className="h-4 w-4 shrink-0" />
-            <span>Simulate Event</span>
-          </button>
+          {/* Simulate Event — developer tool, hidden in production UI */}
 
-          {/* Platform Guide Toggle */}
-          <button
-            onClick={() => setShowPlatformGuide(!showPlatformGuide)}
-            className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 inline-flex bg-surface border border-border hover:bg-surface2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-text transition-colors"
-          >
-            <Info className="h-4 w-4 text-primary shrink-0" />
-            <span>{showPlatformGuide ? 'Hide Guide' : 'Guide'}</span>
-            {showPlatformGuide ? <ChevronUp className="h-3.5 w-3.5 text-muted" /> : <ChevronDown className="h-3.5 w-3.5 text-muted" />}
-          </button>
+          {/* Platform Guide Toggle — developer tool, hidden by default */}
 
           {/* Mark All Read */}
           <button
@@ -394,7 +378,7 @@ export default function NotificationHub() {
             className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 inline-flex bg-primary/10 text-primary hover:bg-primary/20 px-3.5 py-2 rounded-xl font-medium transition-colors text-xs sm:text-sm disabled:opacity-50"
           >
             <CheckCheck className="h-4 w-4 shrink-0" />
-            <span className="truncate">Mark All Read</span>
+            <span className="truncate">Mark all as read</span>
           </button>
 
           {/* Clear Read Notifications */}

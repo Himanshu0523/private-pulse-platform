@@ -393,9 +393,11 @@ export default function DirectChatPage() {
       <div className="flex-1 overflow-y-auto p-6 space-y-4 chat-bg">
         {messages.length === 0 && !loading && (
           <div className="text-center py-12">
-            <p className="text-muted">No messages yet. Say hello! 👋</p>
-            {conversation?.isEncrypted && (
-              <p className="text-xs text-muted mt-2">🔒 Messages are end-to-end encrypted.</p>
+            <p className="text-sm font-semibold text-[var(--pulse-text)]">No messages yet. Say hi to {chatTitle} 👋</p>
+            {conversation?.isEncrypted ? (
+              <p className="text-xs text-[var(--pulse-text-muted)] mt-1.5">🔒 Messages are end-to-end encrypted.</p>
+            ) : (
+              <p className="text-xs text-[var(--pulse-text-muted)] mt-1.5">Send a message to kick off the conversation.</p>
             )}
           </div>
         )}

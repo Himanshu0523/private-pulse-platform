@@ -1,9 +1,14 @@
 export default function ComingSoon() {
   return (
-    <div className="flex h-full items-center justify-center">
-      <div className="text-center">
-        <h2 className="text-2xl font-bold text-gray-400">Coming Soon</h2>
-        <p className="text-gray-500 mt-2">This feature is under development.</p>
+    <div className="flex h-full min-h-[50vh] items-center justify-center px-4">
+      <div className="text-center max-w-sm">
+        <div className="text-5xl mb-4">🚧</div>
+        <h2 className="text-xl font-bold text-[var(--pulse-text)] mb-2">
+          Coming soon
+        </h2>
+        <p className="text-sm text-[var(--pulse-text-secondary)] leading-relaxed">
+          We are working on this. Check back soon — it will be worth it.
+        </p>
       </div>
     </div>
   )

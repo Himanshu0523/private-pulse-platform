@@ -37,12 +37,12 @@ export default function ForgotPasswordPage() {
   return (
     <div className="w-full max-w-md mx-auto">
       <div className="text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--pulse-primary)]/10 text-[var(--pulse-primary)]">
           <KeyRound className="h-7 w-7" />
         </div>
-        <h2 className="text-3xl font-bold tracking-tight text-text">Forgot password?</h2>
+        <h2 className="text-3xl font-bold tracking-tight text-text">Forgot your password?</h2>
         <p className="mt-2 text-sm text-muted">
-          No worries, we will send you reset instructions.
+          No problem. Enter your email and we will send you a reset link.
         </p>
       </div>
 
@@ -106,7 +106,7 @@ export default function ForgotPasswordPage() {
             required
           />
           <Button type="submit" className="w-full h-11 text-base" disabled={loading}>
-            {loading ? 'Sending link...' : 'Reset Password'}
+            {loading ? 'Sending...' : 'Send reset link'}
           </Button>
         </form>
       )}

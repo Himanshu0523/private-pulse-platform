@@ -18,7 +18,7 @@ export default function SettingsPage() {
         </button>
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[var(--pulse-text-primary)]">Settings</h1>
-          <p className="text-xs sm:text-sm text-[var(--pulse-text-secondary)] mt-0.5">Manage your appearance, notifications, security credentials, and data privacy</p>
+          <p className="text-xs sm:text-sm text-[var(--pulse-text-secondary)] mt-0.5">Appearance, notifications, security, and privacy — all in one place</p>
         </div>
       </div>
       <SettingsForm />

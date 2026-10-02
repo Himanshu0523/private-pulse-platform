@@ -14,7 +14,7 @@ import {
 } from '@/features/friends/api/friends'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useToast } from '@/context/ToastContext'
-
+import { Users, Inbox, UserPlus, ShieldOff, Search, Check, X, UserMinus, Ban } from 'lucide-react'
 
 function getInitials(name = '') {
   return name
@@ -39,29 +39,13 @@ function Avatar({ src, name, size = 48, status }) {
         <img
           src={src}
           alt={name}
-          style={{
-            width: size,
-            height: size,
-            borderRadius: '50%',
-            objectFit: 'cover',
-            border: '2px solid rgba(139,92,246,0.3)',
-          }}
+          className="rounded-full object-cover border-2 border-[var(--pulse-primary)]/30"
+          style={{ width: size, height: size }}
         />
       ) : (
         <div
-          style={{
-            width: size,
-            height: size,
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, #8b5cf6, #6366f1)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
-            fontWeight: 700,
-            fontSize: size * 0.35,
-            border: '2px solid rgba(139,92,246,0.3)',
-          }}
+          className="rounded-full bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] flex items-center justify-center font-bold border-2 border-[var(--pulse-primary)]/30"
+          style={{ width: size, height: size, fontSize: size * 0.35 }}
         >
           {getInitials(name)}
         </div>
@@ -76,7 +60,7 @@ function Avatar({ src, name, size = 48, status }) {
             height: size * 0.25,
             borderRadius: '50%',
             background: STATUS_COLORS[status] || STATUS_COLORS.offline,
-            border: '2px solid #0f0f1a',
+            border: '2px solid var(--pulse-surface)',
           }}
         />
       )}
@@ -84,41 +68,30 @@ function Avatar({ src, name, size = 48, status }) {
   )
 }
 
-function ActionBtn({ children, onClick, disabled, variant = 'primary', style = {} }) {
-  const base = {
-    border: 'none',
-    borderRadius: 8,
-    padding: '7px 16px',
-    fontSize: 13,
-    fontWeight: 600,
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    opacity: disabled ? 0.6 : 1,
-    transition: 'all 0.2s',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 6,
-    whiteSpace: 'nowrap',
-    ...style,
-  }
+function ActionBtn({ children, onClick, disabled, variant = 'primary', className = '' }) {
+  const base = "px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all duration-200 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed "
   const variants = {
-    primary: { background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff' },
-    danger: { background: 'rgba(239,68,68,0.15)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)' },
-    ghost: { background: 'var(--surface2)', color: 'var(--text-muted)', border: '1px solid var(--border)' },
-    success: { background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' },
+    primary: "bg-[var(--pulse-primary)] hover:bg-[var(--pulse-primary-hover)] text-white shadow-2xs border-none",
+    danger: "bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30",
+    ghost: "bg-[var(--pulse-surface-hover)] hover:bg-[var(--pulse-surface)] text-[var(--pulse-text-secondary)] border border-[var(--pulse-border-subtle)] hover:text-[var(--pulse-text)]",
+    success: "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30",
   }
+
   return (
-    <button onClick={onClick} disabled={disabled} style={{ ...base, ...variants[variant] }}>
+    <button onClick={onClick} disabled={disabled} className={`${base} ${variants[variant]} ${className}`}>
       {children}
     </button>
   )
 }
 
-function EmptyState({ icon, title, subtitle, action }) {
+function EmptyState({ icon: Icon, title, subtitle, action }) {
   return (
-    <div className="text-center py-14 px-5">
-      <div className="text-5xl mb-4">{icon}</div>
-      <h3 className="text-text text-xl font-semibold mb-2">{title}</h3>
-      <p className="text-muted text-sm mb-6">{subtitle}</p>
+    <div className="text-center py-12 sm:py-16 px-5 max-w-md mx-auto">
+      <div className="h-14 w-14 rounded-2xl bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] flex items-center justify-center mx-auto mb-4 border border-[var(--pulse-primary)]/20 shadow-2xs">
+        <Icon className="h-7 w-7" />
+      </div>
+      <h3 className="text-[var(--pulse-text)] text-lg font-bold mb-1.5">{title}</h3>
+      <p className="text-[var(--pulse-text-secondary)] text-sm mb-6 leading-relaxed">{subtitle}</p>
       {action}
     </div>
   )
@@ -130,7 +103,7 @@ function Skeleton() {
       {[1, 2, 3].map((i) => (
         <div
           key={i}
-          className="bg-surface2 rounded-2xl h-20 animate-pulse border border-border"
+          className="bg-[var(--pulse-surface)] rounded-2xl h-20 animate-pulse border border-[var(--pulse-border-subtle)]"
         />
       ))}
     </div>
@@ -139,7 +112,7 @@ function Skeleton() {
 
 // ─── Sub-sections ────────────────────────────────────────────────────────────
 
-function MyFriendsSection() {
+function MyFriendsSection({ onNavigateDiscover }) {
   const { data: friends = [], isLoading } = useFriends()
   const { showToast } = useToast()
   const queryClient = useQueryClient()
@@ -167,30 +140,38 @@ function MyFriendsSection() {
   if (!friends.length)
     return (
       <EmptyState
-        icon="👥"
-        title="No friends yet"
-        subtitle="Search for people to add or check your recommendations below"
+        icon={Users}
+        title="No connections yet"
+        subtitle="Connect with teammates and friends to chat, video call, and collaborate in private."
+        action={
+          <button
+            onClick={onNavigateDiscover}
+            className="px-5 py-2.5 rounded-xl bg-[var(--pulse-primary)] hover:bg-[var(--pulse-primary-hover)] text-white font-semibold text-sm transition-all cursor-pointer shadow-md shadow-[var(--pulse-primary)]/20"
+          >
+            Find people to connect with
+          </button>
+        }
       />
     )
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
       {friends.map((friend) => (
-        <div key={friend._id} className="rounded-2xl border border-border bg-surface p-3.5 sm:p-4 transition-all hover:border-primary/40 hover:shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div key={friend._id} className="rounded-2xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-4 transition-all hover:border-[var(--pulse-primary)]/40 hover:shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <Avatar src={friend.avatar} name={friend.displayName} status={friend.status} size={46} />
             <div className="min-w-0 flex-1">
               <Link
                 to={`/users/${friend._id}`}
-                className="text-text font-semibold text-sm sm:text-base hover:underline block truncate"
+                className="text-[var(--pulse-text)] font-semibold text-sm sm:text-base hover:underline block truncate"
               >
                 {friend.displayName}
               </Link>
-              <p className="text-muted text-xs capitalize">
+              <p className="text-[var(--pulse-text-muted)] text-xs capitalize">
                 {friend.status || 'offline'}
               </p>
               {friend.bio && (
-                <p className="text-muted text-xs mt-0.5 truncate">
+                <p className="text-[var(--pulse-text-secondary)] text-xs mt-0.5 truncate">
                   {friend.bio}
                 </p>
               )}
@@ -202,6 +183,7 @@ function MyFriendsSection() {
               onClick={() => removeMut.mutate(friend._id)}
               disabled={removeMut.isPending}
             >
+              <UserMinus className="h-3.5 w-3.5" />
               Remove
             </ActionBtn>
             <ActionBtn
@@ -209,6 +191,7 @@ function MyFriendsSection() {
               onClick={() => blockMut.mutate(friend._id)}
               disabled={blockMut.isPending}
             >
+              <Ban className="h-3.5 w-3.5" />
               Block
             </ActionBtn>
           </div>
@@ -219,25 +202,29 @@ function MyFriendsSection() {
 }
 
 function RequestsSection() {
-  // ✅ Use the QUERY hook (not mutation) to fetch the list
   const { data: requests = [], isLoading } = useFriendRequestsQuery()
-  // ✅ Use the MUTATIONS hook for accept / reject actions
   const { acceptMutation, rejectMutation } = useFriendRequestsMutations()
 
   if (isLoading) return <Skeleton />
   if (!requests.length)
-    return <EmptyState icon="📬" title="No pending requests" subtitle="You're all caught up!" />
+    return (
+      <EmptyState
+        icon={Inbox}
+        title="No pending requests"
+        subtitle="When someone sends you a connection request, it will appear here."
+      />
+    )
 
   return (
     <div className="flex flex-col gap-3">
       {requests.map((req) => (
-        <div key={req._id} className="rounded-2xl border border-border bg-surface p-3.5 sm:p-4 transition-all hover:border-primary/40 hover:shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div key={req._id} className="rounded-2xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-4 transition-all hover:border-[var(--pulse-primary)]/40 hover:shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <Avatar src={req.requester?.avatar} name={req.requester?.displayName} size={46} />
             <div className="min-w-0 flex-1">
-              <p className="text-text font-semibold text-sm sm:text-base truncate">{req.requester?.displayName}</p>
-              <p className="text-muted text-xs mt-0.5 truncate">{req.requester?.email}</p>
-              <p className="text-primary text-xs mt-0.5 font-medium">Wants to connect with you</p>
+              <p className="text-[var(--pulse-text)] font-semibold text-sm sm:text-base truncate">{req.requester?.displayName}</p>
+              <p className="text-[var(--pulse-text-muted)] text-xs mt-0.5 truncate">{req.requester?.email}</p>
+              <p className="text-[var(--pulse-primary-hover)] text-xs mt-0.5 font-medium">Wants to connect with you</p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
@@ -246,13 +233,15 @@ function RequestsSection() {
               onClick={() => acceptMutation.mutate(req._id)}
               disabled={acceptMutation.isPending}
             >
-              ✓ Accept
+              <Check className="h-3.5 w-3.5" />
+              Accept
             </ActionBtn>
             <ActionBtn
               variant="danger"
               onClick={() => rejectMutation.mutate(req._id)}
               disabled={rejectMutation.isPending}
             >
+              <X className="h-3.5 w-3.5" />
               Decline
             </ActionBtn>
           </div>
@@ -296,64 +285,65 @@ function DiscoverSection() {
   return (
     <div>
       {/* Search bar */}
-      <div style={{ position: 'relative', marginBottom: 28 }}>
-        <span style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 18 }} className="text-muted">🔍</span>
+      <div className="relative mb-6">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--pulse-text-muted)]" />
         <input
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by name or email…"
-          className="w-full py-3.5 pr-4 pl-12 bg-surface2 border border-border rounded-xl text-text text-sm outline-none transition-colors focus:border-primary placeholder:text-muted"
+          className="w-full py-3 pr-4 pl-11 bg-[var(--pulse-surface)] border border-[var(--pulse-border-subtle)] rounded-xl text-[var(--pulse-text)] text-sm outline-none transition-colors focus:border-[var(--pulse-primary)] placeholder:text-[var(--pulse-text-muted)]"
         />
       </div>
 
-      <h3 className="text-muted text-xs font-semibold tracking-wider uppercase mb-4">
-        {isSearchMode ? `Search Results` : '✨ People You May Know'}
+      <h3 className="text-[var(--pulse-text-muted)] text-xs font-semibold tracking-wider uppercase mb-4">
+        {isSearchMode ? `Search Results` : 'People you may know'}
       </h3>
 
       {loading && <Skeleton />}
 
       {!loading && displayUsers.length === 0 && (
         <EmptyState
-          icon={isSearchMode ? '🔍' : '🌐'}
+          icon={isSearchMode ? Search : UserPlus}
           title={isSearchMode ? 'No users found' : 'No suggestions right now'}
-          subtitle={isSearchMode ? 'Try a different name or email' : "Add some friends first and we'll suggest people you might know"}
+          subtitle={isSearchMode ? 'Try a different name or email' : "Add a few connections to see recommended teammates here."}
         />
       )}
 
       {!loading && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {displayUsers.map((user) => (
-            <div key={user._id} style={{ ...cardStyle, flexDirection: 'column', alignItems: 'flex-start', gap: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%' }}>
+            <div key={user._id} className="rounded-2xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-5 flex flex-col justify-between gap-4 transition-all hover:border-[var(--pulse-primary)]/40 hover:shadow-xs">
+              <div className="flex items-center gap-3.5 w-full">
                 <Avatar src={user.avatar} name={user.displayName} status={user.status} size={52} />
-                <div style={{ minWidth: 0, flex: 1 }}>
+                <div className="min-w-0 flex-1">
                   <Link
                     to={`/users/${user._id}`}
-                    className="text-text font-semibold text-[15px] hover:underline"
+                    className="text-[var(--pulse-text)] font-semibold text-base hover:underline truncate block"
                   >
                     {user.displayName}
                   </Link>
-                  <p className="text-muted text-xs mt-0.5">{user.email}</p>
+                  <p className="text-[var(--pulse-text-muted)] text-xs mt-0.5 truncate">{user.email}</p>
                   {user.mutualFriends > 0 && (
-                    <p className="text-primary text-xs mt-1 flex items-center gap-1">
+                    <p className="text-[var(--pulse-primary-hover)] text-xs mt-1 flex items-center gap-1 font-medium">
                       👥 {user.mutualFriends} mutual friend{user.mutualFriends > 1 ? 's' : ''}
                     </p>
                   )}
                 </div>
               </div>
               {user.bio && (
-                <p className="text-muted text-xs line-clamp-2 leading-relaxed">
+                <p className="text-[var(--pulse-text-secondary)] text-xs line-clamp-2 leading-relaxed">
                   {user.bio}
                 </p>
               )}
-              <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+              <div className="flex gap-2 w-full pt-2 border-t border-[var(--pulse-border-subtle)]">
                 <ActionBtn
                   variant="primary"
                   onClick={() => sendMut.mutate(user._id)}
                   disabled={sendMut.isPending}
-                  style={{ flex: 1, justifyContent: 'center' }}
+                  className="flex-1 justify-center"
                 >
-                  ＋ Connect
+                  <UserPlus className="h-3.5 w-3.5" />
+                  Connect
                 </ActionBtn>
                 <ActionBtn
                   variant="danger"
@@ -391,18 +381,26 @@ function BlockedSection() {
 
   if (isLoading) return <Skeleton />
   if (!blockedUsers.length)
-    return <EmptyState icon="🔓" title="No blocked users" subtitle="You haven't blocked anyone" />
+    return (
+      <EmptyState
+        icon={ShieldOff}
+        title="No blocked users"
+        subtitle="People you block will appear here."
+      />
+    )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="flex flex-col gap-3">
       {blockedUsers.map((user) => (
-        <div key={user._id} style={{ ...cardStyle, opacity: 0.85 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1 }}>
+        <div key={user._id} className="rounded-2xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)] p-4 flex items-center justify-between gap-3 opacity-90">
+          <div className="flex items-center gap-3.5 flex-1 min-w-0">
             <Avatar src={user.avatar} name={user.displayName} size={44} />
-            <div>
-              <p className="text-text font-semibold text-[15px]">{user.displayName}</p>
-              <p className="text-muted text-xs mt-0.5">{user.email}</p>
-              <p className="text-red-500 text-xs mt-1">🚫 Blocked</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-[var(--pulse-text)] font-semibold text-sm sm:text-base truncate">{user.displayName}</p>
+              <p className="text-[var(--pulse-text-muted)] text-xs mt-0.5 truncate">{user.email}</p>
+              <p className="text-red-500 text-xs mt-0.5 font-medium flex items-center gap-1">
+                <Ban className="h-3 w-3" /> Blocked
+              </p>
             </div>
           </div>
           <ActionBtn
@@ -418,61 +416,42 @@ function BlockedSection() {
   )
 }
 
-// ─── Shared styles ────────────────────────────────────────────────────────────
-
-const cardStyle = {
-  background: 'var(--surface)',
-  border: '1px solid var(--border)',
-  borderRadius: 16,
-  padding: '18px 20px',
-  display: 'flex',
-  alignItems: 'center',
-  gap: 16,
-  transition: 'background 0.2s, border-color 0.2s',
-}
-
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 const TABS = [
-  { id: 'friends', label: 'My Friends', icon: '👥' },
-  { id: 'requests', label: 'Requests', icon: '📬' },
-  { id: 'discover', label: 'Discover', icon: '✨' },
-  { id: 'blocked', label: 'Blocked', icon: '🚫' },
+  { id: 'friends', label: 'Friends', icon: Users },
+  { id: 'requests', label: 'Requests', icon: Inbox },
+  { id: 'discover', label: 'Find people', icon: UserPlus },
+  { id: 'blocked', label: 'Blocked', icon: ShieldOff },
 ]
 
 export default function FriendsHubPage() {
   const [activeTab, setActiveTab] = useState('friends')
   const { data: friends = [] } = useFriends()
-  // ✅ Use query hook for request count in header
   const { data: requests = [] } = useFriendRequestsQuery()
 
   return (
-    <div className="relative min-h-full w-full max-w-7xl mx-auto overflow-hidden text-text p-3 sm:p-6 lg:p-8 animate-in fade-in duration-300">
-
-      {/* Animated background blobs */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute -left-[200px] -top-[200px] h-[600px] w-[600px] rounded-full bg-primary/10 blur-[120px]" />
-        <div className="absolute -bottom-[100px] -right-[100px] h-[500px] w-[500px] rounded-full bg-blue-500/10 blur-[120px]" />
-      </div>
+    <div className="relative min-h-full w-full max-w-7xl mx-auto overflow-hidden text-[var(--pulse-text)] p-3 sm:p-6 lg:p-8 animate-in fade-in duration-300">
 
       <div className="relative z-10 mx-auto w-full">
 
         {/* Header */}
         <div className="mb-6 sm:mb-8">
-          <h1 className="mb-1.5 sm:mb-2 bg-gradient-to-r from-primary to-primaryHover bg-clip-text text-2xl sm:text-4xl font-extrabold tracking-tight text-transparent">
-            Friends Hub
+          <h1 className="mb-1.5 sm:mb-2 text-2xl sm:text-4xl font-extrabold tracking-tight text-[var(--pulse-text)]">
+            Friends
           </h1>
-          <p className="text-xs sm:text-sm text-muted">
+          <p className="text-xs sm:text-sm text-[var(--pulse-text-secondary)]">
             {friends.length > 0
-              ? `You have ${friends.length} friend${friends.length > 1 ? 's' : ''}`
+              ? `You're connected with ${friends.length} ${friends.length > 1 ? 'people' : 'person'}.`
               : 'Grow your network'}
             {requests.length > 0 && ` · ${requests.length} pending request${requests.length > 1 ? 's' : ''}`}
           </p>
         </div>
 
         {/* Tab Bar */}
-        <div className="mb-6 sm:mb-8 flex gap-1.5 sm:gap-2 overflow-x-auto rounded-2xl bg-surface2 p-1.5 scrollbar-none">
+        <div className="mb-6 sm:mb-8 flex gap-1.5 sm:gap-2 overflow-x-auto rounded-2xl bg-[var(--pulse-surface)] border border-[var(--pulse-border-subtle)] p-1.5 scrollbar-none">
           {TABS.map((tab) => {
+            const TabIcon = tab.icon
             const badge = tab.id === 'requests' && requests.length > 0 ? requests.length : null
             const isActive = activeTab === tab.id
 
@@ -480,13 +459,13 @@ export default function FriendsHubPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex flex-1 min-w-[90px] sm:min-w-[120px] items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap rounded-xl px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold transition-all duration-300 ${
+                className={`relative flex flex-1 min-w-[90px] sm:min-w-[120px] items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap rounded-xl px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                   isActive
-                    ? 'bg-gradient-to-r from-primary to-primaryHover text-white shadow-md shadow-primary/20'
-                    : 'bg-transparent text-muted hover:bg-surface hover:text-text'
+                    ? 'bg-[var(--pulse-primary)] text-white shadow-md shadow-[var(--pulse-primary)]/20'
+                    : 'bg-transparent text-[var(--pulse-text-secondary)] hover:bg-[var(--pulse-surface-hover)] hover:text-[var(--pulse-text)]'
                 }`}
               >
-                <span>{tab.icon}</span>
+                <TabIcon className="h-4 w-4" />
                 <span>{tab.label}</span>
                 {badge && (
                   <span className="flex h-4 w-4 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-red-500 text-[10px] sm:text-[11px] font-bold text-white">
@@ -500,7 +479,7 @@ export default function FriendsHubPage() {
 
         {/* Tab Content */}
         <div className="animate-fadeIn">
-          {activeTab === 'friends' && <MyFriendsSection />}
+          {activeTab === 'friends' && <MyFriendsSection onNavigateDiscover={() => setActiveTab('discover')} />}
           {activeTab === 'requests' && <RequestsSection />}
           {activeTab === 'discover' && <DiscoverSection />}
           {activeTab === 'blocked' && <BlockedSection />}

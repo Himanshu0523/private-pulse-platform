@@ -21,8 +21,8 @@ const links = [
   { to: "/files", icon: FolderOpen, label: "Files" },
   { to: "/calls", icon: Phone, label: "Calls" },
   { to: "/rooms", icon: DoorOpenIcon, label: "Rooms" },
-  { to: "/integrations", icon: Blocks, label: "Integrations" },
-  { to: "/knowledge", icon: BookOpen, label: "Knowledge Base" },
+  { to: "/integrations", icon: Blocks, label: "Apps" },
+  { to: "/knowledge", icon: BookOpen, label: "Knowledge" },
   { to: "/notifications", icon: Bell, label: "Notifications", showBadge: true },
   { to: "/friends/blocked", icon: ShieldOff, label: "Blocked" },
 ];
@@ -109,7 +109,7 @@ export default function Sidebar() {
                   isNarrow ? "md:justify-center md:px-0 md:py-2" : ""
                 } rounded-[10px] transition-all duration-150 cursor-pointer ${
                   isActive
-                    ? "bg-indigo-600/20 text-indigo-400 font-medium border border-indigo-500/30 shadow-xs"
+                    ? "bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] font-medium border border-[var(--pulse-primary)]/30 shadow-xs"
                     : "text-[var(--pulse-text-secondary)] hover:text-[var(--pulse-text-primary)] hover:bg-[var(--pulse-surface-hover)] border border-transparent"
                 }`
               }
@@ -119,11 +119,11 @@ export default function Sidebar() {
                   <div
                     className={`h-8 w-8 md:h-9 md:w-9 rounded-[8px] flex items-center justify-center shrink-0 transition-all duration-150 ${
                       isActive
-                        ? "bg-indigo-500/20 text-indigo-400 shadow-xs ring-1 ring-indigo-500/40"
+                        ? "bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] shadow-xs ring-1 ring-[var(--pulse-primary)]/40"
                         : "bg-[var(--pulse-surface)] border border-[var(--pulse-border-subtle)] text-[var(--pulse-text-muted)] group-hover:text-[var(--pulse-text-primary)] group-hover:border-[var(--pulse-border)]"
                     }`}
                   >
-                    <Icon className="h-4 w-4 md:h-4.5 md:w-4.5 text-indigo-400" />
+                    <Icon className={`h-4 w-4 md:h-4.5 md:w-4.5 ${isActive ? 'text-[var(--pulse-primary-hover)]' : 'text-[var(--pulse-text-muted)] group-hover:text-[var(--pulse-primary)]'}`} />
                   </div>
                   {(!isNarrow || sidebarOpen) && (
                     <span className={`text-sm truncate ${isNarrow ? "md:hidden" : ""}`}>
