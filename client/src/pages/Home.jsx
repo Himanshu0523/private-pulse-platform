@@ -3,15 +3,11 @@ import { Button } from "@/components/ui/Button";
 import ProductPreview from "@/components/landing/ProductPreview";
 import SecurityDisclosure from "@/components/landing/SecurityDisclosure";
 import {
-  ShieldCheck,
   Lock,
   Zap,
   Video,
   GitPullRequest,
   ArrowRight,
-  KeyRound,
-  EyeOff,
-  ServerOff,
   CheckCircle2,
   GitBranch,
   Terminal,
