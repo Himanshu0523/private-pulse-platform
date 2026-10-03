@@ -221,6 +221,23 @@ button, a {
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Minimum touch target size for mobile accessibility */
+button,
+a[role="button"],
+input[type="submit"] {
+  min-height: 44px;
+}
+
+/* Clear keyboard focus states */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--pulse-primary, #0A9690);
+  outline-offset: 2px;
+}
+
 button:active, a:active {
   transform: scale(0.98);
 }

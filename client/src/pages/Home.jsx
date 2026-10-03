@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import ProductPreview from "@/components/landing/ProductPreview";
+import SecurityDisclosure from "@/components/landing/SecurityDisclosure";
 import {
   ShieldCheck,
   Lock,
@@ -20,29 +21,29 @@ export default function HomePage() {
       icon: Lock,
       title: "Private conversations",
       description:
-        "Every message, thread, and file attachment is encrypted on your device. Only intended recipients can decrypt them.",
-      badge: "Zero-Knowledge",
+        "Every message, thread, and file attachment is encrypted in your browser before network transmission. Only intended recipients can decrypt them.",
+      badge: "AES-GCM",
     },
     {
       icon: Zap,
       title: "Real-time collaboration",
       description:
         "Instant delivery with sub-second websocket sync, live typing signals, and real-time interactive canvas whiteboards.",
-      badge: "Sub-second Sync",
+      badge: "WebSocket Sync",
     },
     {
       icon: Video,
       title: "Voice and video calls",
       description:
-        "Crystal-clear WebRTC audio and video rooms with screen sharing, noise suppression, and seamless one-click join.",
-      badge: "HD WebRTC",
+        "Voice and video calls utilize WebRTC DTLS-SRTP media channel encryption with screen sharing and noise suppression.",
+      badge: "DTLS-SRTP",
     },
     {
       icon: Users,
       title: "Organized team spaces",
       description:
         "Structure communication with channels, direct messages, customizable roles, and a central team knowledge hub.",
-      badge: "Team Workspaces",
+      badge: "Workspaces",
     },
   ];
 
@@ -67,18 +68,18 @@ export default function HomePage() {
   const privacyHighlights = [
     {
       icon: KeyRound,
-      title: "Client-Side Cryptography",
-      description: "Encryption keys never leave your browser or native device memory in plaintext.",
+      title: "Client-Side Key Management",
+      description: "Cryptographic keys are generated in your browser and stored securely in local browser storage.",
     },
     {
       icon: EyeOff,
       title: "No Data Harvesting",
-      description: "No ads, no tracking cookies, and zero behavioral telemetry mining.",
+      description: "No advertisements, no behavioral tracking cookies, and zero telemetry mining.",
     },
     {
       icon: ServerOff,
-      title: "Zero-Knowledge Architecture",
-      description: "Even if a server is compromised, your encrypted payloads remain unreadable.",
+      title: "Encrypted at Rest & in Transit",
+      description: "Payloads and attachments are encrypted before dispatch and stored as ciphertext on disk.",
     },
   ];
 
@@ -93,7 +94,7 @@ export default function HomePage() {
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--pulse-primary)]" />
               </span>
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Private workspace · End-to-end encrypted</span>
+              <span>Private team collaboration with client-side message & file encryption</span>
             </div>
 
             <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--pulse-text)] leading-[1.15] sm:leading-[1.1]">
@@ -128,15 +129,7 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-[var(--pulse-text-muted)]">
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-[var(--pulse-primary)]" />
-                No credit card required
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-[var(--pulse-primary)]" />
-                Instant setup
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-[var(--pulse-primary)]" />
-                Self-custody encryption keys
+                Messages and attachments are encrypted in your browser before transmission to the server
               </span>
             </div>
           </div>
@@ -232,7 +225,7 @@ export default function HomePage() {
           <div className="rounded-2xl sm:rounded-3xl border border-[var(--pulse-border)] bg-[var(--pulse-surface-elevated)] p-6 sm:p-10 lg:p-14 shadow-xl">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               <div className="lg:col-span-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-400 mb-4">
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-4">
                   <Lock className="h-3.5 w-3.5" />
                   <span>Privacy-First Philosophy</span>
                 </div>
@@ -271,13 +264,15 @@ export default function HomePage() {
         </div>
       </section>
 
+      <SecurityDisclosure />
+
       <section className="py-16 sm:py-24 border-t border-[var(--pulse-border-subtle)]">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--pulse-text)]">
             Ready to upgrade your team's privacy?
           </h2>
           <p className="mt-4 text-base sm:text-lg text-[var(--pulse-text-secondary)] max-w-xl mx-auto">
-            Experience real-time collaboration with zero-knowledge security. Set up your workspace in minutes.
+            Experience real-time collaboration with client-side security. Set up your workspace in minutes.
           </p>
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
