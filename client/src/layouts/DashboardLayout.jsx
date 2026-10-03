@@ -22,7 +22,7 @@ export default function DashboardLayout() {
         <Sidebar />
         <main className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-[var(--pulse-surface)] md:rounded-tl-[16px] md:border-t md:border-l border-[var(--pulse-border-subtle)] shadow-xs transition-colors duration-200">
           <div className="w-full h-full flex-1 flex flex-col min-h-0 overflow-y-auto scroll-smooth">
-            <div className="animate-fadeInUp flex-1 flex flex-col min-h-full h-full">
+            <div className="animate-fadeInUp flex-1 flex flex-col">
               <Outlet />
             </div>
           </div>

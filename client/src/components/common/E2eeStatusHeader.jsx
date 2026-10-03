@@ -15,7 +15,7 @@ export default function E2eeStatusHeader() {
         }}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
           ready
-            ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/30'
+            ? 'bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-secondary)] border-[var(--pulse-border-subtle)] hover:border-[var(--pulse-primary)]/30'
             : 'bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-950/40 animate-pulse'
         }`}
         title={ready ? 'Private & encrypted. Only you and the people in this chat can read your messages. Not even Pulse.' : 'Encryption not active — click to enable'}

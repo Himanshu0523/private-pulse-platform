@@ -431,7 +431,7 @@ export default function FriendsHubPage() {
   const { data: requests = [] } = useFriendRequestsQuery()
 
   return (
-    <div className="relative min-h-full w-full max-w-7xl mx-auto overflow-hidden text-[var(--pulse-text)] p-3 sm:p-6 lg:p-8 animate-in fade-in duration-300">
+    <div className="relative w-full max-w-7xl mx-auto text-[var(--pulse-text)] p-3 sm:p-6 lg:p-8 animate-in fade-in duration-300">
 
       <div className="relative z-10 mx-auto w-full">
 

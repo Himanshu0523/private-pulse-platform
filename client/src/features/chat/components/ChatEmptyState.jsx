@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { MessageSquarePlus, Shield, Sparkles, UserPlus } from 'lucide-react';
+import { MessageSquare, MessageSquarePlus, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import CreateGroupModal from './CreateGroupModal';
 
-export default function ChatEmptyState() {
+export default function ChatEmptyState({ hasConversations = false }) {
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
 
   return (
@@ -11,15 +11,17 @@ export default function ChatEmptyState() {
       <div className="max-w-md flex flex-col items-center">
         {/* Visual Icon Badge */}
         <div className="h-16 w-16 rounded-3xl bg-[var(--pulse-primary-soft)] border border-[var(--pulse-primary)]/20 flex items-center justify-center text-[var(--pulse-primary-hover)] mb-6 shadow-sm">
-          <Sparkles className="h-8 w-8" />
+          <MessageSquare className="h-8 w-8" />
         </div>
 
         {/* Title & Subtitle */}
         <h2 className="text-xl sm:text-2xl font-bold text-[var(--pulse-text)] tracking-tight">
-          Pick a chat to start talking
+          {hasConversations ? 'Select a conversation' : 'Start your first conversation'}
         </h2>
         <p className="text-sm text-[var(--pulse-text-secondary)] mt-2 leading-relaxed">
-          Choose an existing conversation from the list on the left, or reach out to someone new.
+          {hasConversations
+            ? 'Choose a conversation from the left to continue chatting.'
+            : 'Find a friend or create a group to get started.'}
         </p>
 
         {/* Primary Action Buttons */}
@@ -38,12 +40,6 @@ export default function ChatEmptyState() {
             <MessageSquarePlus className="h-4 w-4 text-[var(--pulse-primary-hover)]" />
             Create group
           </button>
-        </div>
-
-        {/* E2EE badge callout */}
-        <div className="mt-8 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-hover)] text-xs text-[var(--pulse-text-muted)]">
-          <Shield className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-          <span>All 1-on-1 and group chats are private and encrypted</span>
         </div>
       </div>
 

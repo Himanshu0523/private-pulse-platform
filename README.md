@@ -1,4 +1,4 @@
-# Pulse Platform ⚡ — Real-Time Collaboration & Media System
+# Pulse Platform ⚡ — Private Collaboration for Engineering Teams
 
 [![CI Pipeline](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/ci.yml)
 [![Docker Image CI](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/docker-image.yml/badge.svg)](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/docker-image.yml)
@@ -7,18 +7,32 @@
 [![Backend](https://img.shields.io/badge/Backend-Render%20API-46E3B7?style=flat-square&logo=render)](https://private-pulse-platform-backend.onrender.com)
 [![WebRTC SFU](https://img.shields.io/badge/WebRTC-Mediasoup%20SFU-FF6B6B?style=flat-square&logo=webrtc)](https://mediasoup.org)
 
-> 📌 **Live Deployments & Infrastructure Notice:**
-> - **Web Application (Vercel):** [https://private-pulse-platform.vercel.app](https://private-pulse-platform.vercel.app)
-> - **Backend API Service (Render):** [https://private-pulse-platform-backend.onrender.com/api](https://private-pulse-platform-backend.onrender.com/api)
-> - *Note: The backend service is hosted on Render's free tier. If inactive, the initial request may take ~30–50 seconds to spin up from cold sleep.*
+> **Private collaboration for engineering teams—with GitHub activity, team chat, and voice rooms in one workspace.**
 
 ---
 
-## 1. What is Pulse Platform?
+### ⚡ 30-Second Recruiter & Evaluator Fast Track
 
-**Pulse Platform** is a fullstack real-time team collaboration system built from the ground up to support instant messaging, multi-party WebRTC audio/video conferencing, collaborative canvas whiteboards, and third-party webhook integrations.
+| Resource | Link / Value |
+| :--- | :--- |
+| **Live App** | [https://private-pulse-platform.vercel.app](https://private-pulse-platform.vercel.app) |
+| **1-Click Demo** | Click **"Reviewer Demo Mode (1-Click)"** on the Login screen |
+| **Demo Account** | `alex.vance@pulse.dev` / `DemoPassword123!` |
+| **Architecture Spec** | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| **Security Model** | [`SECURITY.md`](SECURITY.md) |
+| **STRIDE Threat Model** | [`THREAT-MODEL.md`](THREAT-MODEL.md) |
+| **Deployment Runbook** | [`DEPLOYMENT.md`](DEPLOYMENT.md) |
+| **Contributing Guide** | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
-Rather than relying on third-party SaaS communication APIs, Pulse implements its own **Selective Forwarding Unit (SFU)** using Mediasoup C++ native workers, an event-driven **Socket.IO + Redis** clustering layer, and a **zero-trust authentication architecture** with hardware passkeys (FIDO2) and token-family rotation.
+---
+
+## 1. What is Pulse?
+
+Pulse is an engineering collaboration platform built specifically for small software teams and open-source maintainers. Instead of noisy multi-purpose chats, Pulse unifies:
+1. **GitHub Inbound Streams**: CI/CD failure alerts, pull request reviews, and commit pushes delivered via signed HMAC-SHA256 webhooks and BullMQ queues.
+2. **Encrypted Engineering Chat**: Channel and incident discussions with client-side Web Crypto AES-GCM message encryption.
+3. **WebRTC Voice Sync Rooms**: Sub-50ms team audio channels powered by a custom Mediasoup C++ Selective Forwarding Unit (SFU) with DTLS-SRTP encryption.
+4. **Zero-Trust Auth & Lineage Rotation**: FIDO2 WebAuthn hardware passkeys and token-family refresh rotation with immediate reuse invalidation.
 
 ### Core Capabilities
 * **High-Throughput Chat**: Channel-based messaging, nested thread discussions, file uploads, unread counts, and live typing indicators.
@@ -245,9 +259,29 @@ docker-compose up --build
 
 For in-depth architectural specifications and subsystem runbooks, visit the [**Master Documentation Hub**](docs/README.md):
 
-* 🏛️ [**Architecture Blueprints**](docs/architecture/overview.md) — Domain boundaries, SFU topology, and database design.
+* 🏛️ [**Architecture Blueprints**](ARCHITECTURE.md) & [Docs Architecture](docs/architecture/overview.md) — Domain boundaries, SFU topology, and database design.
+* 🛡️ [**Cryptographic Security Model**](SECURITY.md) — Primitives (AES-GCM, Argon2id, DTLS-SRTP) and trust boundaries.
+* 🔍 [**STRIDE Threat Model**](THREAT-MODEL.md) — Attack vectors, spoofing/tampering analysis, and mitigations.
+* 🚀 [**Deployment Runbook**](DEPLOYMENT.md) & [Docs Operations](docs/operations/deployment-guide.md) — Production setup for Render, Vercel, Docker, and Coturn TURN.
+* 🤝 [**Contributing Guide**](CONTRIBUTING.md) — Local setup, linting, testing, and PR conventions.
 * 📡 [**API Specification**](docs/api/api-specification.md) — REST endpoint schemas, error envelopes, and Socket.IO events.
-* 🛡️ [**Security Matrix**](docs/security/authorization-matrix.md) — RBAC role permissions and [73-Point Testing Checklist](docs/security/testing-checklist.md).
-* 🚀 [**Deployment Runbook**](docs/operations/deployment-guide.md) — Step-by-step production setup for Render, Vercel, and Docker.
-* 📖 [**Codebase Walkthrough**](docs/guides/codebase-walkthrough.md) — Component catalog and [Folder Structure](docs/guides/folder-structure.md).
-* 📐 [**Architecture Decision Records (ADRs)**](docs/adr/) — Formal records on SFU selection, storage tiers, and Redis caching.
+
+---
+
+## 9. Honest Cryptographic Boundaries & Security Model
+
+Pulse adheres to precise cryptographic honesty:
+
+* **What is encrypted client-side**: Direct messages and sensitive channel posts are encrypted in the browser with AES-256-GCM via the Web Crypto API before transmission.
+* **What the server sees**: The backend manages routing, authentication, timestamps, workspace memberships, and encrypted blobs. The server never has access to client-side private keys stored in browser IndexedDB.
+* **Voice & Video Media**: Media streams use WebRTC DTLS-SRTP. The Mediasoup SFU terminates the DTLS handshake to route RTP packets without decoding/transcoding video frames.
+* **Server Secrets**: Integration credentials (e.g. GitHub OAuth tokens) are stored in MongoDB encrypted via AES-256-GCM with tenant-isolated Additional Authenticated Data (AAD).
+
+---
+
+## 10. Known Limitations & Production Trade-Offs
+
+1. **Free Tier Cold Starts**: The backend is hosted on Render's free tier. Inactive instances take ~30–50s to wake from sleep.
+2. **SFU NAT Traversal**: In restrictive corporate networks with symmetric NATs, WebRTC requires an active TURN relay server (`coturn`).
+3. **Multi-Device Key Sync**: Client-side encryption keys currently reside in browser local storage / IndexedDB; cross-device key backup is in progress.
+4. **Queue Scalability**: BullMQ worker processing relies on single-cluster Redis memory capacity before sharding.

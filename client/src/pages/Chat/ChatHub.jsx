@@ -15,7 +15,7 @@ import {
   UserPlus,
   Settings,
   CheckCheck,
-  ShieldCheck
+  MessageSquare
 } from 'lucide-react';
 
 import CreateGroupModal from '@/features/chat/components/CreateGroupModal';
@@ -132,11 +132,19 @@ export default function ChatHub() {
               title="Global Search (Ctrl+K)"
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-muted hover:text-text bg-surface2/60 dark:bg-surface/60 hover:bg-surface2 dark:hover:bg-surface transition-colors border border-border"
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <Search className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Search</span>
               <kbd className="hidden sm:flex items-center gap-0.5 text-[10px] font-mono opacity-60">
                 <span>⌃</span><span>K</span>
               </kbd>
+            </button>
+            <button
+              onClick={() => setIsCreateGroupOpen(true)}
+              title="New conversation"
+              aria-label="New conversation"
+              className="p-2 rounded-xl text-muted hover:text-[var(--pulse-primary-hover)] hover:bg-surface2 dark:hover:bg-surface transition-colors cursor-pointer"
+            >
+              <Plus className="h-5 w-5" />
             </button>
             <button
               onClick={() => setIsMenuOpen((prev) => !prev)}
@@ -226,9 +234,9 @@ export default function ChatHub() {
                 : 'bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-secondary)] border-[var(--pulse-border-subtle)] hover:text-[var(--pulse-text)] font-medium'
             }`}
           >
-            All <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
+            All{counts.all > 0 && <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
               activeFilter === 'all' ? 'bg-[var(--pulse-primary)] text-white' : 'bg-[var(--pulse-surface)] text-[var(--pulse-text-muted)]'
-            }`}>{counts.all}</span>
+            }`}>{counts.all}</span>}
           </button>
 
           <button
@@ -239,9 +247,9 @@ export default function ChatHub() {
                 : 'bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-secondary)] border-[var(--pulse-border-subtle)] hover:text-[var(--pulse-text)] font-medium'
             }`}
           >
-            Unread <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
+            Unread{counts.unread > 0 && <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
               activeFilter === 'unread' ? 'bg-[var(--pulse-primary)] text-white' : 'bg-[var(--pulse-surface)] text-[var(--pulse-text-muted)]'
-            }`}>{counts.unread}</span>
+            }`}>{counts.unread}</span>}
           </button>
 
           <button
@@ -252,9 +260,9 @@ export default function ChatHub() {
                 : 'bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-secondary)] border-[var(--pulse-border-subtle)] hover:text-[var(--pulse-text)] font-medium'
             }`}
           >
-            Groups <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
+            Groups{counts.group > 0 && <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
               activeFilter === 'group' ? 'bg-[var(--pulse-primary)] text-white' : 'bg-[var(--pulse-surface)] text-[var(--pulse-text-muted)]'
-            }`}>{counts.group}</span>
+            }`}>{counts.group}</span>}
           </button>
 
           <button
@@ -265,28 +273,32 @@ export default function ChatHub() {
                 : 'bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-secondary)] border-[var(--pulse-border-subtle)] hover:text-[var(--pulse-text)] font-medium'
             }`}
           >
-            Favorites <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
+            Favorites{counts.favorites > 0 && <span className={`text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full ${
               activeFilter === 'favorites' ? 'bg-[var(--pulse-primary)] text-white' : 'bg-[var(--pulse-surface)] text-[var(--pulse-text-muted)]'
-            }`}>{counts.favorites}</span>
+            }`}>{counts.favorites}</span>}
           </button>
 
-          <button
-            onClick={() => setIsCreateGroupOpen(true)}
-            title="Create New Group"
-            className="w-7 h-7 rounded-xl bg-[var(--pulse-surface-hover)] text-[var(--pulse-text-muted)] hover:text-[var(--pulse-primary-hover)] flex items-center justify-center border border-[var(--pulse-border-subtle)] transition-colors shrink-0 ml-auto cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
         </div>
 
         {/* 4. Flat Chat List */}
         <div className="flex-1 overflow-y-auto">
           {filteredConversations.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-muted space-y-2 p-6 text-center">
+            <div className="flex flex-col items-center justify-center h-full text-muted space-y-3 p-6 text-center">
               <div className="bg-surface2 dark:bg-surface p-4 rounded-2xl border border-border">
-                <Users className="h-8 w-8 text-muted" />
+                <MessageSquare className="h-8 w-8 text-muted" />
               </div>
-              <p className="text-sm font-medium">No chats found</p>
+              <div>
+                <p className="text-sm font-semibold text-text">No chats yet</p>
+                <p className="text-xs text-muted mt-1">{searchQuery ? 'Try a different name' : 'Start a conversation to get going'}</p>
+              </div>
+              {!searchQuery && (
+                <button
+                  onClick={() => navigate('/friends')}
+                  className="mt-1 px-4 py-2 rounded-xl bg-[var(--pulse-primary)]/10 text-[var(--pulse-primary-hover)] text-xs font-semibold hover:bg-[var(--pulse-primary)]/20 transition-colors border border-[var(--pulse-primary)]/20"
+                >
+                  + New chat
+                </button>
+              )}
             </div>
           ) : (
             filteredConversations.map((conv) => {
@@ -383,10 +395,14 @@ export default function ChatHub() {
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-text text-sm font-semibold truncate">
-                {currentUser?.displayName || 'User'}
+                {currentUser?.displayName
+                  ? currentUser.displayName.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+                  : 'User'}
               </span>
               <span className="text-muted text-[11px] truncate">
-                {currentUser?.status || 'online'}
+                {currentUser?.status
+                  ? currentUser.status.charAt(0).toUpperCase() + currentUser.status.slice(1)
+                  : 'Online'}
               </span>
             </div>
           </div>

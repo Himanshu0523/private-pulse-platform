@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Sparkles, Loader2, X, Filter, Calendar, MessageSquare, User } from 'lucide-react';
+import { Search, Sparkles, Loader2, X } from 'lucide-react';
 import apiClient from "@/services/axios";
 import { useChatStore } from "@/features/chat/store/chatStore";
 import { getFriends } from "@/features/friends/api/friends";
@@ -252,7 +252,7 @@ export const SmartSearch = () => {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 transition-all border border-indigo-500/20 shrink-0 text-xs sm:text-sm font-medium"
+        className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--pulse-primary-soft)] text-[var(--pulse-primary-hover)] hover:bg-[var(--pulse-primary)]/20 transition-all border border-[var(--pulse-primary)]/20 shrink-0 text-xs sm:text-sm font-medium"
         title="AI Smart Search"
       >
         <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />

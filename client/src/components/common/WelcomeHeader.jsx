@@ -34,7 +34,7 @@ export default function WelcomeHeader({ user }) {
       }
     };
 
-    setNameText('');
+    // Start from blank via the first setTimeout frame — no synchronous setState
     timerRef.current = setTimeout(typeNext, 120);
 
     return () => {
@@ -43,12 +43,12 @@ export default function WelcomeHeader({ user }) {
     };
   }, [name]);
 
+
   return (
     <span className="inline-flex items-center flex-wrap gap-x-2">
       <span>{greeting}</span>
       <span className="text-[var(--pulse-primary)] font-semibold">
         {nameText}
-        <span className="animate-pulse">|</span>
       </span>
     </span>
   );

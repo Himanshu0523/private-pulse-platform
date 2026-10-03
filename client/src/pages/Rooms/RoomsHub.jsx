@@ -28,6 +28,7 @@ import {
   Share2,
   SlidersHorizontal,
   ExternalLink,
+  Paperclip,
 } from 'lucide-react';
 
 export default function RoomsHub() {
@@ -279,7 +280,7 @@ export default function RoomsHub() {
             className="w-full py-3 px-4 rounded-xl bg-[var(--pulse-primary)] hover:bg-[var(--pulse-primary-hover)] text-white font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-[var(--pulse-primary)]/20 border-none disabled:opacity-50"
           >
             <Zap className="h-4 w-4" />
-            Start Instant Meeting
+            Start meeting
           </button>
         </div>
 
@@ -295,7 +296,9 @@ export default function RoomsHub() {
             </p>
             {personalRoom && (
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--pulse-surface-hover)] text-xs font-mono text-[var(--pulse-text)] border border-[var(--pulse-border-subtle)]">
-                <span className="truncate">Code: {personalRoom.roomCode}</span>
+                <span className="truncate text-[var(--pulse-primary-hover)] font-medium">
+                  {`${window.location.hostname}/r/${personalRoom.roomCode.toLowerCase()}`}
+                </span>
                 <button
                   onClick={copyPersonalLink}
                   className="p-1 rounded hover:bg-[var(--pulse-surface)] text-[var(--pulse-text-muted)] hover:text-[var(--pulse-text)] transition-colors cursor-pointer"
@@ -397,7 +400,7 @@ export default function RoomsHub() {
             onClick={() => navigate('/files')}
             className="p-4 rounded-xl border border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-hover)] hover:border-[var(--pulse-primary)]/40 transition-all text-left space-y-2 group cursor-pointer"
           >
-            <Layers className="h-5 w-5 text-[var(--pulse-primary-hover)] group-hover:scale-105 transition-transform" />
+            <Paperclip className="h-5 w-5 text-[var(--pulse-primary-hover)] group-hover:scale-105 transition-transform" />
             <div>
               <p className="text-sm font-semibold text-[var(--pulse-text)]">Files</p>
               <p className="text-xs text-[var(--pulse-text-secondary)]">Shared room attachments</p>

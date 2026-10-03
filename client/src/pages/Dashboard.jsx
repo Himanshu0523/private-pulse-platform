@@ -39,7 +39,9 @@ export default function DashboardPage() {
             <WelcomeHeader user={user} />
           </h1>
           <p className="text-sm text-[var(--pulse-text-secondary)] mt-1">
-            Here's what's new since you were last here.
+            {(conversations?.length || 0) === 0 && (friends?.length || 0) === 0 && !unreadCount
+              ? "You're all caught up."
+              : "Here's what's happening."}
           </p>
         </div>
       </div>

@@ -1,34 +1,46 @@
-import { Link } from 'react-router-dom';
-import { UserPlus, MessageSquare, Video, CheckCircle2, Circle } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CheckCircle2, Circle, Copy, Check } from 'lucide-react';
 
 export default function GetStartedChecklist({ friendCount = 0, conversationCount = 0 }) {
+  const navigate = useNavigate();
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleCopyInviteLink = (e) => {
+    e.stopPropagation();
+    const inviteUrl = `${window.location.origin}/register`;
+    navigator.clipboard.writeText(inviteUrl).catch(() => {});
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2500);
+  };
+
   const steps = [
     {
-      id: 'friend',
-      title: 'Invite your first teammate or friend',
-      description: 'Connect with people to chat, call, and share files.',
+      num: 1,
+      title: 'Invite your first teammate',
+      description: 'Share your invite link and start collaborating.',
       completed: friendCount > 0,
-      link: '/friends',
-      actionText: 'Find friends',
-      icon: UserPlus,
+      action: handleCopyInviteLink,
+      actionLabel: linkCopied ? 'Copied!' : 'Copy invite link',
+      actionIcon: linkCopied ? Check : Copy,
     },
     {
-      id: 'chat',
+      num: 2,
       title: 'Start a direct chat',
       description: 'Send encrypted messages, share links, or post files.',
       completed: conversationCount > 0,
-      link: '/chat',
-      actionText: 'Start chat',
-      icon: MessageSquare,
+      action: () => navigate('/chat'),
+      actionLabel: 'Start chat',
+      actionIcon: null,
     },
     {
-      id: 'room',
+      num: 3,
       title: 'Try a video call',
       description: 'Host an instant meeting or join with a room code.',
-      completed: false, // interactive prompt
-      link: '/rooms',
-      actionText: 'Open video room',
-      icon: Video,
+      completed: false,
+      action: () => navigate('/rooms'),
+      actionLabel: 'Open video room',
+      actionIcon: null,
     },
   ];
 
@@ -46,7 +58,7 @@ export default function GetStartedChecklist({ friendCount = 0, conversationCount
             Getting started with Pulse
           </h2>
           <p className="text-xs text-[var(--pulse-text-secondary)] mt-0.5">
-            {completedCount} of {steps.length} completed
+            {completedCount} of {steps.length} done
           </p>
         </div>
         {/* Progress bar */}
@@ -60,14 +72,15 @@ export default function GetStartedChecklist({ friendCount = 0, conversationCount
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {steps.map((step) => {
-          const StepIcon = step.icon;
+          const ActionIcon = step.actionIcon;
           return (
-            <div
-              key={step.id}
-              className={`flex flex-col justify-between p-4 rounded-xl border transition-all ${
+            <button
+              key={step.num}
+              onClick={step.action}
+              className={`flex flex-col justify-between p-4 rounded-xl border text-left transition-all w-full ${
                 step.completed
-                  ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400'
-                  : 'border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-hover)] hover:border-[var(--pulse-primary)]/40'
+                  ? 'border-emerald-500/20 bg-emerald-500/5 cursor-default'
+                  : 'border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface-hover)] hover:border-[var(--pulse-primary)]/40 hover:bg-[var(--pulse-surface)] cursor-pointer'
               }`}
             >
               <div>
@@ -77,11 +90,11 @@ export default function GetStartedChecklist({ friendCount = 0, conversationCount
                   ) : (
                     <Circle className="h-4 w-4 text-[var(--pulse-text-muted)] shrink-0" />
                   )}
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--pulse-text-muted)]">
-                    Step
+                  <span className="text-xs font-semibold text-[var(--pulse-text-muted)]">
+                    {step.num}
                   </span>
                 </div>
-                <h3 className="text-sm font-bold text-[var(--pulse-text)] line-clamp-1">
+                <h3 className={`text-sm font-bold line-clamp-1 ${step.completed ? 'text-emerald-700 dark:text-emerald-400' : 'text-[var(--pulse-text)]'}`}>
                   {step.title}
                 </h3>
                 <p className="text-xs text-[var(--pulse-text-secondary)] mt-1 line-clamp-2">
@@ -89,21 +102,13 @@ export default function GetStartedChecklist({ friendCount = 0, conversationCount
                 </p>
               </div>
 
-              <div className="mt-4 pt-2 border-t border-[var(--pulse-border-subtle)] flex items-center justify-between">
-                <span className="text-xs font-medium text-[var(--pulse-text-muted)] flex items-center gap-1.5">
-                  <StepIcon className="h-3.5 w-3.5" />
-                  {step.actionText}
-                </span>
-                {!step.completed && (
-                  <Link
-                    to={step.link}
-                    className="text-xs font-bold text-[var(--pulse-primary-hover)] hover:underline"
-                  >
-                    Go &rarr;
-                  </Link>
-                )}
-              </div>
-            </div>
+              {!step.completed && (
+                <div className="mt-4 pt-2 border-t border-[var(--pulse-border-subtle)] flex items-center gap-1.5 text-xs font-semibold text-[var(--pulse-primary-hover)]">
+                  {ActionIcon && <ActionIcon className="h-3.5 w-3.5 shrink-0" />}
+                  {step.actionLabel}
+                </div>
+              )}
+            </button>
           );
         })}
       </div>
