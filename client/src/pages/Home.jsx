@@ -4,13 +4,10 @@ import ProductPreview from "@/components/landing/ProductPreview";
 import {
   ShieldCheck,
   Lock,
-  MessageSquare,
   Zap,
   Video,
   Users,
-  Layers,
   ArrowRight,
-  Sparkles,
   KeyRound,
   EyeOff,
   ServerOff,
@@ -87,15 +84,9 @@ export default function HomePage() {
 
   return (
     <div className="w-full text-[var(--pulse-text)]">
-      {/* ────────────────────────────────────────────────────────────────────────
-          1. HERO SECTION
-         ──────────────────────────────────────────────────────────────────────── */}
       <section className="relative pt-6 sm:pt-10 lg:pt-14 pb-14 sm:pb-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          
-          {/* Hero Header Content */}
           <div className="mx-auto max-w-3xl text-center flex flex-col items-center">
-            {/* Status indicator badge */}
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--pulse-primary)]/30 bg-[var(--pulse-primary-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--pulse-primary-hover)] backdrop-blur-md mb-6">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--pulse-primary)] opacity-75" />
@@ -105,17 +96,14 @@ export default function HomePage() {
               <span>Private workspace · End-to-end encrypted</span>
             </div>
 
-            {/* Clear, focused headline */}
             <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--pulse-text)] leading-[1.15] sm:leading-[1.1]">
               Stay connected without losing control.
             </h1>
 
-            {/* Concise description */}
             <p className="mt-5 text-base sm:text-lg lg:text-xl text-[var(--pulse-text-secondary)] font-normal max-w-2xl leading-relaxed">
               Private Pulse gives your team a focused space for conversations, updates, and real-time collaboration.
             </p>
 
-            {/* Two primary action buttons (approx 44px+ touch targets) */}
             <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3.5 w-full sm:w-auto">
               <Link to="/register" className="w-full sm:w-auto">
                 <Button
@@ -137,7 +125,6 @@ export default function HomePage() {
               </a>
             </div>
 
-            {/* Quick feature checklist */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-[var(--pulse-text-muted)]">
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-[var(--pulse-primary)]" />
@@ -154,22 +141,14 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* ────────────────────────────────────────────────────────────────────────
-              2. PRODUCT PREVIEW
-             ──────────────────────────────────────────────────────────────────────── */}
           <div className="mt-12 sm:mt-16 lg:mt-20">
             <ProductPreview />
           </div>
-
         </div>
       </section>
 
-      {/* ────────────────────────────────────────────────────────────────────────
-          3. FEATURES SECTION
-         ──────────────────────────────────────────────────────────────────────── */}
       <section id="features" className="py-16 sm:py-24 border-t border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)]/40">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          
           <div className="mx-auto max-w-2xl text-center mb-12 sm:mb-16">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--pulse-primary-hover)]">
               Core Capabilities
@@ -208,16 +187,11 @@ export default function HomePage() {
               );
             })}
           </div>
-
         </div>
       </section>
 
-      {/* ────────────────────────────────────────────────────────────────────────
-          4. HOW IT WORKS SECTION
-         ──────────────────────────────────────────────────────────────────────── */}
       <section id="how-it-works" className="py-16 sm:py-24 border-t border-[var(--pulse-border-subtle)]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          
           <div className="mx-auto max-w-2xl text-center mb-12 sm:mb-16">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--pulse-primary-hover)]">
               Workflow
@@ -250,20 +224,13 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-
         </div>
       </section>
 
-      {/* ────────────────────────────────────────────────────────────────────────
-          5. PRIVACY & TRUST SECTION
-         ──────────────────────────────────────────────────────────────────────── */}
       <section id="privacy" className="py-16 sm:py-24 border-t border-[var(--pulse-border-subtle)] bg-[var(--pulse-surface)]/50">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          
           <div className="rounded-2xl sm:rounded-3xl border border-[var(--pulse-border)] bg-[var(--pulse-surface-elevated)] p-6 sm:p-10 lg:p-14 shadow-xl">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              
-              {/* Left Column: Heading & Value Prop */}
               <div className="lg:col-span-6">
                 <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-400 mb-4">
                   <Lock className="h-3.5 w-3.5" />
@@ -278,7 +245,6 @@ export default function HomePage() {
                 </p>
               </div>
 
-              {/* Right Column: Key Trust Pillars */}
               <div className="lg:col-span-6 space-y-4">
                 {privacyHighlights.map((pillar, idx) => {
                   const Icon = pillar.icon;
@@ -300,19 +266,13 @@ export default function HomePage() {
                   );
                 })}
               </div>
-
             </div>
           </div>
-
         </div>
       </section>
 
-      {/* ────────────────────────────────────────────────────────────────────────
-          6. CALL-TO-ACTION SECTION
-         ──────────────────────────────────────────────────────────────────────── */}
       <section className="py-16 sm:py-24 border-t border-[var(--pulse-border-subtle)]">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 text-center">
-          
           <h2 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--pulse-text)]">
             Ready to upgrade your team's privacy?
           </h2>
@@ -340,10 +300,8 @@ export default function HomePage() {
               </Button>
             </Link>
           </div>
-
         </div>
       </section>
-
     </div>
   );
 }

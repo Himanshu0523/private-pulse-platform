@@ -12,20 +12,14 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  // Monitor scroll state for enhanced glassmorphism header
   useEffect(() => {
     const handleScroll = () => {
-      if (window.scrollY > 20) {
-        setScrolled(true);
-      } else {
-        setScrolled(false);
-      }
+      setScrolled(window.scrollY > 20);
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close mobile menu on route changes
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
@@ -45,7 +39,6 @@ export default function Navbar() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand & Logo */}
         <Link
           to="/"
           className="group flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pulse-primary)] rounded-lg p-1"
@@ -62,7 +55,6 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop Navigation Links */}
         <nav className="hidden md:flex items-center gap-6 lg:gap-8" aria-label="Main Navigation">
           {navLinks.map((link) => (
             <a
@@ -75,7 +67,6 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Desktop Actions & Theme Toggle */}
         <div className="hidden md:flex items-center gap-4">
           <ThemeToggle />
 
@@ -109,7 +100,6 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile Controls (Theme Toggle + Hamburger) */}
         <div className="flex items-center gap-2 md:hidden">
           <ThemeToggle />
           <button
@@ -124,7 +114,6 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="md:hidden border-b border-[var(--pulse-border)] bg-[var(--pulse-surface)]/95 backdrop-blur-2xl px-4 pt-3 pb-6 animate-fadeInUp">
           <div className="flex flex-col space-y-1">
