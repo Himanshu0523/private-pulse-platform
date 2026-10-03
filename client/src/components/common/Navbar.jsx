@@ -4,7 +4,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/Button';
 import ThemeToggle from './ThemeToggle';
 import Logo from '@/components/common/Logo';
-import { Menu, X, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Menu, X, ArrowRight, Terminal } from 'lucide-react';
 
 export default function Navbar() {
   const user = useAuthStore((state) => state.user);
@@ -20,9 +20,11 @@ export default function Navbar() {
   }, []);
 
   const navLinks = [
-    { name: 'Features', href: '#features' },
+    { name: 'Benefits', href: '#benefits' },
     { name: 'How It Works', href: '#how-it-works' },
-    { name: 'Privacy & Security', href: '#privacy' },
+    { name: 'Security Disclosure', href: '#security-disclosure' },
+    { name: 'Pricing', href: '#pricing' },
+    { name: 'FAQ', href: '#faq' },
   ];
 
   return (
@@ -37,15 +39,15 @@ export default function Navbar() {
         <Link
           to="/"
           className="group flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pulse-primary)] rounded-lg p-1"
-          aria-label="Private Pulse Home"
+          aria-label="Pulse Home"
         >
           <Logo imageSize="h-8 w-8 sm:h-9 sm:w-9" />
           <div className="flex flex-col">
             <span className="font-display text-base sm:text-lg font-bold tracking-tight text-[var(--pulse-text)] group-hover:text-[var(--pulse-primary-hover)] transition-colors">
-              Private Pulse
+              Pulse
             </span>
             <span className="hidden sm:inline-flex text-[10px] font-medium tracking-wide uppercase text-[var(--pulse-text-muted)]">
-              Secure Collaboration
+              Engineering Workspace
             </span>
           </div>
         </Link>
@@ -88,7 +90,7 @@ export default function Navbar() {
                   size="sm"
                   className="min-h-[44px] bg-[var(--pulse-primary)] hover:bg-[var(--pulse-primary-hover)] text-white font-semibold rounded-xl px-5 border-none shadow-sm shadow-[var(--pulse-primary)]/25 cursor-pointer"
                 >
-                  Get Started
+                  Create a workspace
                 </Button>
               </Link>
             </div>
@@ -143,14 +145,14 @@ export default function Navbar() {
                 </Link>
                 <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
                   <Button className="w-full min-h-[48px] bg-[var(--pulse-primary)] hover:bg-[var(--pulse-primary-hover)] text-white font-semibold rounded-xl">
-                    Get Started Free
+                    Create a workspace
                   </Button>
                 </Link>
               </>
             )}
             <div className="mt-2 flex items-center justify-center gap-1.5 text-xs text-[var(--pulse-text-muted)]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[var(--pulse-primary)]" />
-              <span>Zero-knowledge client-side encryption</span>
+              <Terminal className="h-3.5 w-3.5 text-[var(--pulse-primary)]" />
+              <span>Client-side message encryption</span>
             </div>
           </div>
         </div>
