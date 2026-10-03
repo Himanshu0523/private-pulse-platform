@@ -5,28 +5,21 @@ import GatewayRecoveryBanner from '@/components/common/GatewayRecoveryBanner';
 
 export default function MainLayout() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-background text-text">
+    <div className="relative flex min-h-screen flex-col bg-background text-text selection:bg-[var(--pulse-primary-soft)] selection:text-[var(--pulse-primary-hover)]">
       <GatewayRecoveryBanner />
       
-      {/* 2. Global Navigation */}
+      {/* 1. Global Navigation */}
       <Navbar />
 
-      {/* 3. Main Content Area - Added pt-20 to clear the fixed Navbar */}
-      <main className="relative z-10 flex-1 pt-20">
-        {/* Container to center content and add padding (changed py-8 to pb-8 since top is covered) */}
-        <div className="mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
-          
-          {/* 4. Dynamic Page Content (Home, Dashboard, etc.) */}
-          <div className="animate-fadeInUp">
-            <Outlet />
-          </div>
-
+      {/* 2. Main Content Area */}
+      <main className="relative z-10 flex-1 pt-16">
+        <div className="animate-fadeInUp w-full">
+          <Outlet />
         </div>
       </main>
 
-      {/* 5. Global Footer */}
+      {/* 3. Global Footer */}
       <Footer />
-      
     </div>
   );
 }
