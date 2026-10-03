@@ -146,11 +146,11 @@ export default function HomePage() {
             </div>
 
             <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--pulse-text)] leading-[1.15] sm:leading-[1.1]">
-              Private collaboration for engineering teams—with GitHub activity, team chat, and voice rooms in one workspace.
+              Private collaboration for engineering teams.
             </h1>
 
             <p className="mt-5 text-base sm:text-lg lg:text-xl text-[var(--pulse-text-secondary)] font-normal max-w-2xl leading-relaxed">
-              Pulse gives software development teams a focused space for code discussions, incident response, voice standups, and client-encrypted file sharing.
+              GitHub activity, encrypted team chat, and voice sync rooms in one focused workspace.
             </p>
 
             <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3.5 w-full sm:w-auto">

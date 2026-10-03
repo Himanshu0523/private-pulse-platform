@@ -7,7 +7,7 @@
 [![Backend](https://img.shields.io/badge/Backend-Render%20API-46E3B7?style=flat-square&logo=render)](https://private-pulse-platform-backend.onrender.com)
 [![WebRTC SFU](https://img.shields.io/badge/WebRTC-Mediasoup%20SFU-FF6B6B?style=flat-square&logo=webrtc)](https://mediasoup.org)
 
-> **Private collaboration for engineering teams—with GitHub activity, team chat, and voice rooms in one workspace.**
+> **Private collaboration for engineering teams — GitHub events, team chat, and voice rooms in one workspace.**
 
 ---
 

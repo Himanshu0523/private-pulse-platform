@@ -4,7 +4,18 @@ Welcome to the central documentation index for the **Private Pulse Platform** (`
 
 ---
 
-## 🧭 Documentation Sitemap & Navigation
+## 📌 Root Engineering Specifications
+For rapid review, these standalone documents reside at the repository root:
+* 🏛️ [**`ARCHITECTURE.md`**](../ARCHITECTURE.md) — System topology, Mediasoup SFU data paths, and component contracts.
+* 🛡️ [**`SECURITY.md`**](../SECURITY.md) — Cryptographic primitives (Web Crypto AES-GCM, Argon2id, DTLS-SRTP) and trust boundaries.
+* 🔍 [**`THREAT-MODEL.md`**](../THREAT-MODEL.md) — STRIDE threat matrix, attack vectors, and mitigations.
+* 🚀 [**`DEPLOYMENT.md`**](../DEPLOYMENT.md) — Production runbook (Docker Compose, Render, Vercel, Coturn TURN).
+* 🤝 [**`CONTRIBUTING.md`**](../CONTRIBUTING.md) — Developer setup, prerequisites, and PR conventions.
+* 📝 [**`CHANGELOG.md`**](../CHANGELOG.md) — Release notes and milestone history.
+
+---
+
+## 🧭 Master Documentation Hub (`docs/`)
 
 ```
 docs/
