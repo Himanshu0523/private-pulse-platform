@@ -7,6 +7,7 @@ export const useThemeStore = create((set) => ({
       const newMode = !state.darkMode
       localStorage.setItem('theme', newMode ? 'dark' : 'light')
       document.documentElement.classList.toggle('dark', newMode)
+      document.documentElement.classList.toggle('light', !newMode)
       return { darkMode: newMode }
     })
   },
