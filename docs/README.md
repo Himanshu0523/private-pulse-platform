@@ -20,52 +20,63 @@ For rapid review, these standalone documents reside at the repository root:
 ```
 docs/
 ├── README.md                          # Master Documentation Hub (You are here)
+├── ARCHITECTURE.md                    # Core System Architecture & Topology Specification
+├── SECURITY.md                        # Cryptographic Primitives & Trust Boundaries
+├── THREAT-MODEL.md                    # STRIDE Threat Model & Attack Mitigations
+├── DEPLOYMENT.md                      # Production Deployment Runbook (Docker, Render, Vercel)
+├── CONTRIBUTING.md                    # Developer Setup & PR Conventions
+├── CHANGELOG.md                       # Release Milestones & Version History
 │
-├── architecture/                      # System Architecture & Technical Specifications
-│   ├── overview.md                    # Core architecture deep dive, domain ownership, and design foundations
-│   ├── system-overview.md             # Component topology, layer responsibilities, C4 context
-│   ├── backend-architecture.md        # Node.js, Express, middleware pipeline & service contracts
-│   ├── realtime-architecture.md       # Socket.IO event buses, Redis pub/sub adapter, heartbeats
-│   ├── webrtc-architecture.md         # Mediasoup SFU topologies, simulcast, RTP transport pipelines
-│   ├── chat-architecture.md           # E2EE messaging, thread replies, buffer queues & offline sync
-│   ├── call-architecture.md           # Multi-party audio/video routing & SFU worker core balancing
-│   ├── data-architecture.md           # MongoDB schemas, compound indices, GridFS storage, Redis keys
-│   ├── database-design.md             # Entity Relationship Diagrams (ERD) & relational data maps
-│   ├── domain-boundaries.md           # Frozen V1/V2 domain matrices and module contracts
-│   ├── integration-architecture.md    # Pluggable adapter framework, HMAC webhooks, BullMQ queues
-│   └── integrations-deep-dive.md      # Detailed event schema & execution pipeline specifications
+├── architecture/                      # Architecture Deep Dives
+│   ├── ARCHITECTURE.md                # System Topology & Component breakdown
+│   ├── overview.md                    # Architecture deep dive & foundations
+│   ├── system-overview.md             # Component topology & layer responsibilities
+│   ├── backend-architecture.md        # Node.js Express 5 pipeline & middleware
+│   ├── realtime-architecture.md       # Socket.IO & Redis Pub/Sub adapter
+│   ├── webrtc-architecture.md         # Mediasoup SFU topologies & RTP pipelines
+│   ├── chat-architecture.md           # Client-side AES-GCM & thread queues
+│   ├── call-architecture.md           # Multi-party audio/video routing & SFU workers
+│   ├── data-architecture.md           # MongoDB schemas & Redis key design
+│   ├── database-design.md             # Entity Relationship Diagrams (ERD)
+│   ├── domain-boundaries.md           # Domain contracts & module isolation
+│   ├── integration-architecture.md    # HMAC-SHA256 webhooks & BullMQ queues
+│   └── integrations-deep-dive.md      # Detailed event schema & execution pipeline
 │
 ├── api/                               # API, WebSocket & Protocol Specifications
-│   ├── api-specification.md           # REST endpoint schemas, headers, status codes & envelopes
-│   ├── frontend-integration-guide.md  # Comprehensive guide for frontend devs with socket events
-│   └── authentication-flow.md         # Dual JWT token families, rotation, WebAuthn & Argon2id
+│   ├── api-specification.md           # REST endpoint catalog & envelopes
+│   ├── frontend-integration-guide.md  # Client integration guide with socket events
+│   └── authentication-flow.md         # Token-family rotation, WebAuthn & Argon2id
 │
-├── security/                          # Security Engineering & Compliance Blueprints
-│   ├── authorization-matrix.md        # Granular RBAC permissions matrix & multi-tenant isolation rules
-│   └── testing-checklist.md           # 73-point enterprise security & penetration testing checklist
+├── security/                          # Security Engineering & Threat Analysis
+│   ├── SECURITY.md                    # Cryptographic Baseline & Key Lifecycle
+│   ├── THREAT-MODEL.md                # STRIDE Threat Matrix & Mitigations
+│   ├── authorization-matrix.md        # RBAC permissions & tenant isolation
+│   └── testing-checklist.md           # 73-point security & pentest checklist
 │
 ├── adr/                               # Architecture Decision Records (ADRs)
 │   ├── ADR-001-mediasoup-sfu-vs-mesh.md         # Decision: Mediasoup SFU over P2P Mesh
-│   ├── ADR-002-socketio-with-redis-adapter.md   # Decision: Socket.IO with Redis adapter for horizontal scale
-│   ├── ADR-003-hybrid-cloud-storage.md          # Decision: GridFS vs Cloudinary / S3 storage tiers
-│   ├── ADR-004-jwt-token-rotation-and-csrf.md   # Decision: Token-family rotation and double-submit CSRF
-│   └── ADR-005-message-buffer-write-pipeline.md # Decision: Redis buffer write pipeline for high-volume chat
+│   ├── ADR-002-socketio-with-redis-adapter.md   # Decision: Socket.IO with Redis adapter
+│   ├── ADR-003-hybrid-cloud-storage.md          # Decision: GridFS vs S3 / Cloudinary
+│   ├── ADR-004-jwt-token-rotation-and-csrf.md   # Decision: Token-family rotation
+│   └── ADR-005-message-buffer-write-pipeline.md # Decision: Redis buffer write pipeline
 │
 ├── operations/                        # Deployment, Infrastructure & CI/CD
-│   ├── deployment-guide.md            # Production deployment runbook (Render, Vercel, Docker)
-│   └── git-workflow.md                # Branching conventions, pull requests, automated checks
+│   ├── DEPLOYMENT.md                  # Unified Production Runbook
+│   ├── deployment-guide.md            # Detailed deployment guide (Render/Vercel)
+│   └── git-workflow.md                # Git workflow & branching conventions
 │
 ├── guides/                            # Developer & Contributor Guides
-│   ├── codebase-walkthrough.md        # Comprehensive component, controller, hook, and service catalog
-│   ├── folder-structure.md            # Complete file tree, naming conventions, and file roles
-│   └── sfu-collaboration-blueprint.md # Original design blueprint for real-time collaboration
+│   ├── CONTRIBUTING.md                # Contributing & development guide
+│   ├── codebase-walkthrough.md        # Component & service catalog
+│   ├── folder-structure.md            # Complete file tree & naming conventions
+│   └── sfu-collaboration-blueprint.md # SFU real-time design blueprint
 │
-└── roadmap/                           # Product Roadmap, Planning & Milestones
-    ├── enterprise-roadmap.md          # Multi-tenant workspace backlog & enterprise feature plans
-    ├── migration-v1-to-v2.md          # V1 to V2 migration roadmap (microservices & event buses)
-    ├── competition-analysis.md        # In-depth competitive analysis vs Slack, Teams, and Discord
-    ├── execution-tracker.md           # Phase milestone execution tracker and feature completion status
-    └── implementation-plan.md         # System rollout strategy and deployment schedule
+└── roadmap/                           # Product Roadmap & Milestones
+    ├── enterprise-roadmap.md          # Workspace backlog & enterprise features
+    ├── migration-v1-to-v2.md          # Distributed microservices roadmap
+    ├── competition-analysis.md        # Competitive analysis vs Slack/Discord/Teams
+    ├── execution-tracker.md           # Milestone execution tracker
+    └── implementation-plan.md         # Rollout strategy & timeline
 ```
 
 ---
