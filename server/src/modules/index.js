@@ -27,6 +27,10 @@ exports.chatModule = {
   pollModel: require('../models/Poll'),
 };
 
+// Modular Messaging Domain Layer (Strangler Migration)
+exports.messagingDomain = require('./messaging');
+
+
 // Calls & Audio/Video Calling Domain Module
 exports.callsModule = {
   callRoutes: require('../routes/call.routes'),

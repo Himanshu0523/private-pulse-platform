@@ -191,5 +191,10 @@ messageSchema.index({ threadRoot: 1 , createdAt: 1});
 messageSchema.index({ conversation: 1, isThreadReply: 1, lastReplyAt: -1});
 // Multi-tenant blind search: fast O(log N) lookup by workspace + blind hash token
 messageSchema.index({ workspace: 1, blindIndexes: 1 });
+// Per-channel idempotency index: prevents duplicate event insertion race conditions across concurrent workers
+messageSchema.index(
+  { conversation: 1, 'integrationMeta.idempotencyKey': 1 },
+  { unique: true, partialFilterExpression: { 'integrationMeta.idempotencyKey': { $type: 'string' } } }
+);
 
 module.exports = mongoose.model("Message", messageSchema);

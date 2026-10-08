@@ -72,6 +72,12 @@ exports.createRule = async (req, res) => {
 
     await checkWorkspaceAccess(workspaceId, req.user._id, ['owner', 'admin', 'moderator']);
 
+    const Conversation = require('../models/Conversation');
+    const conversation = await Conversation.findOne({ _id: channelId, workspace: workspaceId });
+    if (!conversation) {
+      return res.status(400).json({ message: 'Target channel does not exist in this workspace' });
+    }
+
     const rule = await IntegrationRoutingRule.create({
       workspaceId,
       integrationId,

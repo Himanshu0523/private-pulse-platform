@@ -98,6 +98,7 @@ class IntegrationPipelineService {
     for (const msg of messages) {
       const channelId = msg.conversation?.toString();
       if (channelId && io) {
+        io.to(channelId).emit('receiveMessage', msg);
         io.to(channelId).emit('message', msg);
       }
     }
@@ -133,26 +134,34 @@ class IntegrationPipelineService {
 
   async _createIntegrationMessage({ rule, normalized, idempotencyKey, rawPayload }) {
     const text = this._renderMessageText(normalized);
-    const msg = await Message.create({
-      conversation: rule.channelId,
-      senderType: 'INTEGRATION',
-      type: 'system',
-      text,
-      integrationMeta: {
-        provider: normalized.source,
-        eventType: normalized.eventType,
-        resource: normalized.resource,
-        idempotencyKey,
-        actor: normalized.actor,
-        url: normalized.url,
-        status: normalized.status,
-        title: normalized.title,
-        description: normalized.description,
-        repository: normalized.repository,
-        rawPayload: rawPayload ? JSON.stringify(rawPayload).substring(0, 1024) : undefined,
-      },
-    });
-    return msg;
+    try {
+      const msg = await Message.create({
+        conversation: rule.channelId,
+        senderType: 'INTEGRATION',
+        type: 'system',
+        text,
+        integrationMeta: {
+          provider: normalized.source,
+          eventType: normalized.eventType,
+          resource: normalized.resource,
+          idempotencyKey,
+          actor: normalized.actor,
+          url: normalized.url,
+          status: normalized.status,
+          title: normalized.title,
+          description: normalized.description,
+          repository: normalized.repository,
+          rawPayload: rawPayload ? JSON.stringify(rawPayload).substring(0, 1024) : undefined,
+        },
+      });
+      return msg;
+    } catch (err) {
+      if (err.code === 11000) {
+        console.warn(`[pipeline] Duplicate event insertion caught by E11000 index for key ${idempotencyKey}`);
+        return await Message.findOne({ conversation: rule.channelId, 'integrationMeta.idempotencyKey': idempotencyKey });
+      }
+      throw err;
+    }
   }
 
   _renderMessageText(normalized) {

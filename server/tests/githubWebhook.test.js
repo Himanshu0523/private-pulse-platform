@@ -26,6 +26,7 @@ function buildRequest(body, secret, overrideSig) {
       'x-github-event': 'pull_request',
       'user-agent': 'GitHub-Hookshot/test',
     },
+    params: {},
     body,
     rawBody,
     ip: '127.0.0.1',

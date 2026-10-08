@@ -57,8 +57,19 @@ const verifyGitHubSignature = async (req, res, next) => {
       return res.status(400).json({ error: 'Missing X-GitHub-Delivery header' });
     }
 
-    // Resolve workspace from payload
-    const workspaceIntegration = await findWorkspaceIntegrationForGitHub(req.body || {});
+    // Resolve workspace: 1. From route param :integrationId (preferred for tenant isolation)
+    let workspaceIntegration = null;
+    if (req.params?.integrationId) {
+      workspaceIntegration = await WorkspaceIntegration.findOne({
+        _id: req.params.integrationId,
+        status: 'ACTIVE',
+      });
+    }
+
+    // Fallback: Resolve workspace from payload attributes
+    if (!workspaceIntegration) {
+      workspaceIntegration = await findWorkspaceIntegrationForGitHub(req.body || {});
+    }
 
     if (!workspaceIntegration) {
       await logSecurityFailure(req, 'UNKNOWN_WORKSPACE', deliveryId, eventType);

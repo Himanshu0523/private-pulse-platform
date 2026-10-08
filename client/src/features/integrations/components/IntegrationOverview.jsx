@@ -14,7 +14,7 @@ const CATEGORY_LABELS = {
 };
 
 export default function IntegrationOverview({ workspaceId }) {
-  const { catalog, connections, loading, error, connectIntegration, disconnectIntegration } = useIntegrations(workspaceId);
+  const { catalog, connections, loading, error, refresh, connectIntegration, disconnectIntegration } = useIntegrations(workspaceId);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
 
@@ -45,12 +45,55 @@ export default function IntegrationOverview({ workspaceId }) {
       if (integrationKey === 'github') {
         const res = await axios.get(`/integrations/github/auth-url?workspaceId=${workspaceId}`);
         if (res.data?.isMock && res.data?.mockCallbackUrl) {
+          // Full URL already includes base; axios baseURL will prepend correctly
           await axios.get(res.data.mockCallbackUrl);
-          await connectIntegration(integrationKey);
+          await refresh();
           return;
         }
         if (res.data?.authUrl && !res.data?.isMock) {
-          window.location.href = res.data.authUrl;
+          // Open GitHub OAuth in a centered popup for better UX
+          const width = 600, height = 700;
+          const left = window.screenX + (window.outerWidth - width) / 2;
+          const top = window.screenY + (window.outerHeight - height) / 2;
+          const popup = window.open(
+            '',
+ '_blank',
+            `width=${width},height=${height},left=${left},top=${top}`
+          );
+          if (!popup) {
+            console.warn('Popup blocked — redirecting to full page instead');
+            window.location.href = res.data.authUrl;
+            return;
+          }
+          popup.location.href = res.data.authUrl;
+
+          // Listen for the callback URL the popup navigates to
+          const poll = setInterval(async () => {
+            try {
+              const url = new URL(popup.location.href);
+              if (url.searchParams.has('code') || url.searchParams.has('error')) {
+                clearInterval(poll);
+                popup.close();
+
+                if (url.searchParams.get('error')) {
+                  console.error('GitHub OAuth denied:', url.searchParams.get('error_description'));
+                  return;
+                }
+                // Forward the callback code+state to the backend
+                try {
+                  await axios.post('/integrations/github/callback', {
+                    code: url.searchParams.get('code'),
+                    state: url.searchParams.get('state'),
+                  });
+                  await refresh();
+                } catch (callbackErr) {
+                  console.error('GitHub callback exchange failed:', callbackErr.message);
+                }
+              }
+            } catch {
+              // Cross-origin while on github.com — ignore and keep polling
+            }
+          }, 500);
           return;
         }
       }

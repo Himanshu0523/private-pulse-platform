@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const UserIntegrationCredential = require('../models/UserIntegrationCredential');
+const OAuthState = require('../models/OAuthState');
 const encryptionService = require('./credentialEncryption.service');
 
 class CredentialService {
@@ -9,33 +10,52 @@ class CredentialService {
 
   /**
    * Generate an OAuth CSRF state parameter bound to a user and workspace.
+   * Persisted to MongoDB so it survives server restarts.
    */
-  generateOAuthState(userId, workspaceId, provider = 'github') {
+  async generateOAuthState(userId, workspaceId, provider = 'github') {
     const state = crypto.randomBytes(32).toString('hex');
-    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes TTL
-    this._oauthStates.set(state, {
-      userId: userId.toString(),
-      workspaceId: workspaceId.toString(),
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes TTL
+
+    const doc = await OAuthState.create({
+      state,
+      userId,
+      workspaceId,
       provider,
       expiresAt,
     });
+
     return state;
   }
 
   /**
    * Validate and consume an OAuth CSRF state parameter.
+   * One-time consumption: the record is deleted on success.
    */
-  validateOAuthState(state) {
-    if (!state || !this._oauthStates.has(state)) {
+  async validateOAuthState(state, expectedUserId = null) {
+    if (!state) {
       return null;
     }
-    const data = this._oauthStates.get(state);
-    this._oauthStates.delete(state); // One-time consumption
 
-    if (Date.now() > data.expiresAt) {
-      return null; // Expired state
+    const query = {
+      state,
+      expiresAt: { $gt: new Date() },
+    };
+
+    if (expectedUserId) {
+      query.userId = expectedUserId.toString();
     }
-    return data;
+
+    const data = await OAuthState.findOneAndDelete(query);
+
+    if (!data) {
+      return null; // Invalid, expired, user mismatch, or already consumed
+    }
+
+    return {
+      userId: data.userId,
+      workspaceId: data.workspaceId,
+      provider: data.provider,
+    };
   }
 
   /**
@@ -66,6 +86,7 @@ class CredentialService {
 
     const credential = await UserIntegrationCredential.findOneAndUpdate(filter, update, {
       upsert: true,
+      new: true,
       returnDocument: 'after',
       runValidators: true,
     });

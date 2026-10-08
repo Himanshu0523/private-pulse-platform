@@ -94,9 +94,6 @@ app.use(metricsMiddleware);
 app.use(helmet());
 app.use(compression());
 
-// ─── Raw Body capture (must run BEFORE express.json) ─────────────────────
-// Required for HMAC-SHA256 webhook signature verification.
-// Scoped only to /api/webhooks to avoid impacting other routes.
 app.use('/api/webhooks', (req, _res, next) => {
   let data = [];
   req.on('data', chunk => data.push(chunk));
@@ -164,6 +161,7 @@ app.use('/api/integrations', require('./routes/integrationEvents.routes'));
 app.use('/api/integrations', require('./routes/githubAuth.routes'));
 app.use('/api/integrations', require('./routes/integrationActions.routes'));
 app.use('/api/integrations', require('./routes/customWebhook.routes'));
+
 // Email Bridge management API (Phase 6)
 app.use('/api/integrations', require('./routes/emailBridge.routes'));
 

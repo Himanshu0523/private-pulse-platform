@@ -19,28 +19,28 @@ describe('Phase 3 — GitHub Outbound Actions & Token Management', () => {
   });
 
   describe('3.2 & 3.3 — OAuth CSRF State Protection', () => {
-    test('generateOAuthState creates valid one-time CSRF token', () => {
+    test('generateOAuthState creates valid one-time CSRF token', async () => {
       const userId = new mongoose.Types.ObjectId();
       const workspaceId = new mongoose.Types.ObjectId();
 
-      const state = credentialService.generateOAuthState(userId, workspaceId, 'github');
+      const state = await credentialService.generateOAuthState(userId, workspaceId, 'github');
       expect(state).toBeDefined();
       expect(typeof state).toBe('string');
       expect(state.length).toBe(64); // 32-byte hex string
 
       // Validate state
-      const validated = credentialService.validateOAuthState(state);
+      const validated = await credentialService.validateOAuthState(state);
       expect(validated).not.toBeNull();
-      expect(validated.userId).toBe(userId.toString());
-      expect(validated.workspaceId).toBe(workspaceId.toString());
+      expect(validated.userId.toString()).toBe(userId.toString());
+      expect(validated.workspaceId.toString()).toBe(workspaceId.toString());
 
       // Attempt second validation (should fail because one-time consumed)
-      const revalidated = credentialService.validateOAuthState(state);
+      const revalidated = await credentialService.validateOAuthState(state);
       expect(revalidated).toBeNull();
     });
 
-    test('validateOAuthState rejects fake or expired state', () => {
-      const invalid = credentialService.validateOAuthState('fake_invalid_state_123');
+    test('validateOAuthState rejects fake or expired state', async () => {
+      const invalid = await credentialService.validateOAuthState('fake_invalid_state_123');
       expect(invalid).toBeNull();
     });
   });

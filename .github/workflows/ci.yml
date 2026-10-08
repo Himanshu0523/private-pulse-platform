@@ -79,6 +79,91 @@ jobs:
           REQUIRE_EMAIL_VERIFICATION: 'true'
         run: npm test -- --forceExit
 
+  # 1.5 PERFORMANCE GATE & STRESS BENCHMARK
+  performance-gate:
+    name: Performance Gate & Stress Benchmark
+    needs: [test-server]
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (v22.x LTS)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 make g++
+
+      - name: Install Backend Dependencies
+        working-directory: ./server
+        run: npm ci
+
+      - name: Start Server Background Process
+        working-directory: ./server
+        env:
+          NODE_ENV: test
+          PORT: 5000
+          MONGO_URI: mongodb://localhost:27017/pulse_perf_test
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: 6379
+          JWT_SECRET: test_jwt_secret_ci_key_minimum_length_32_characters
+          JWT_ACCESS_SECRET: test_jwt_access_secret_ci_key_minimum_length_32_characters
+          JWT_REFRESH_SECRET: test_jwt_refresh_secret_ci_key_minimum_length_32_characters
+        run: |
+          npm start &
+          echo "Waiting for server to listen on port 5000..."
+          for i in {1..30}; do
+            if curl -s http://localhost:5000/ > /dev/null; then
+              echo "Server is live and responding!"
+              break
+            fi
+            sleep 1
+          done
+
+      - name: Run Performance Benchmark & Stress Test
+        env:
+          TARGET_URL: "http://localhost:5000/"
+          STRESS_TEST: ${{ github.ref == 'refs/heads/main' }}
+          MAX_ERROR_RATE: "1.0"
+          MAX_P95_MS: "500"
+        run: node tests/load/benchmark-runner.js
+
+      - name: Upload Load Test Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulse-load-test-report
+          path: tests/load/load-test-report.md
+          retention-days: 7
+
   # 2. CLIENT PIPELINE: Linting, Typecheck & Production Build
   build-client:
     name: Frontend — Lint & Build
@@ -151,7 +236,7 @@ jobs:
   # 4. CONTINUOUS DEPLOYMENT (CD): Production Release
   deploy:
     name: Deployment — Production Release
-    needs: [test-server, build-client, docker-check]
+    needs: [test-server, build-client, docker-check, performance-gate]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event.inputs.deploy == true)
     runs-on: ubuntu-latest
 

@@ -1,4 +1,8 @@
-# Backend Architecture
+<details>
+<summary># Backend Architecture</summary>
+
+
+</details>
 
 > **Scope:** Express server, middleware pipeline, route organization, services, and jobs.
 
