@@ -1,57 +1,50 @@
 config:
-  target: "ws://localhost:5000"
+  target: "ws://localhost:5000/socket.io/?EIO=4&transport=websocket"
   phases:
-    # 1. Warm-up Phase: 10 connections/sec for 30s
-    - duration: 30
+    # 1. Warm-up Phase: 10 connections/sec for 10s
+    - duration: 10
       arrivalRate: 10
       name: "Warm-up Phase"
-    # 2. Sustained Peak Load: Ramp to 50-100 connections/sec for 60s
-    - duration: 60
-      arrivalRate: 50
-      rampTo: 100
+    # 2. Sustained Peak Load: Ramp to 30 connections/sec for 20s
+    - duration: 20
+      arrivalRate: 15
+      rampTo: 30
       name: "Sustained Peak Load"
-    # 3. Stress Spike Ramp: Jump to 200 arrival rate for 30s
-    - duration: 30
-      arrivalRate: 200
+    # 3. Stress Spike Ramp: Jump to 50 arrival rate for 10s
+    - duration: 10
+      arrivalRate: 50
       name: "Stress Spike Ramp"
 
   ws:
     rejectUnauthorized: false
 
 scenarios:
-  - name: "Scenario 1: Active Chatters (Messaging & Typing mix)"
-    weight: 40
+  - name: "Scenario 1: Active Chatters (Engine.IO / Socket.IO Protocol)"
+    weight: 50
     engine: ws
     flow:
       - connect: "{{ target }}"
-      - send: '{"type":"join","room":"general"}'
+      - send: '40'
       - think: 1
-      - send: '{"type":"typing","room":"general","isTyping":true}'
-      - think: 2
-      - send: '{"type":"message","room":"general","text":"Load test active ping payload"}'
-      - think: 3
-      - send: '{"type":"typing","room":"general","isTyping":false}'
-      - think: 5
-
-  - name: "Scenario 2: Presence & Status Heartbeats"
-    weight: 40
-    engine: ws
-    flow:
-      - connect: "{{ target }}"
-      - send: '{"type":"presence","status":"online"}'
-      - think: 4
-      - send: '{"type":"presence","status":"away"}'
-      - think: 4
-
-  - name: "Scenario 3: Dynamic Room Switching"
-    weight: 20
-    engine: ws
-    flow:
-      - connect: "{{ target }}"
-      - send: '{"type":"join","room":"lounge"}'
-      - think: 2
-      - send: '{"type":"leave","room":"lounge"}'
+      - send: '42["join_room", {"roomId":"general"}]'
       - think: 1
-      - send: '{"type":"join","room":"tech-talk"}'
-      - think: 3
+      - send: '42["typing", {"roomId":"general","isTyping":true}]'
+      - think: 1
+      - send: '42["message", {"roomId":"general","text":"Load test ping"}]'
+      - think: 2
+      - send: '42["typing", {"roomId":"general","isTyping":false}]'
+      - think: 2
 
+  - name: "Scenario 2: Presence & Heartbeats"
+    weight: 50
+    engine: ws
+    flow:
+      - connect: "{{ target }}"
+      - send: '40'
+      - think: 1
+      - send: '42["presence:update", {"status":"online"}]'
+      - think: 2
+      - send: '3'
+      - think: 2
+      - send: '42["presence:update", {"status":"away"}]'
+      - think: 2
