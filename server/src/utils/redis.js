@@ -61,26 +61,63 @@ function buildRedisOptions() {
 let redis;
 
 if (process.env.DISABLE_REDIS === 'true' || process.env.NODE_ENV === 'test') {
-  const dummyFn = async () => null;
-  redis = new Proxy({}, {
-    get: function(target, prop) {
-      if (prop === 'pipeline' || prop === 'multi') {
-        return () => new Proxy({}, {
-          get: (t, p) => (p === 'exec' ? async () => [] : () => t)
-        });
+  const memoryStore = new Map();
+  const setsStore = new Map();
+
+  redis = {
+    get: async (key) => memoryStore.get(key) || null,
+    set: async (key, val, ...args) => {
+      // Handle NX (only set if not exists)
+      if (args.includes('NX') && memoryStore.has(key)) {
+        return null;
       }
-      if (prop === 'scan') return async () => ['0', []];
-      if (prop === 'hgetall') return async () => ({});
-      if (prop === 'lrange') return async () => [];
-      if (prop === 'lpop') return async () => [];
-      if (prop === 'del') return async () => 1;
-      if (prop === 'get') return async () => null;
-      if (prop === 'set') return async () => 'OK';
-      if (prop === 'ping') return async () => 'PONG';
-      if (prop === 'on' || prop === 'defineCommand') return () => {};
-      return dummyFn;
-    }
-  });
+      memoryStore.set(key, val.toString());
+      return 'OK';
+    },
+    del: async (key) => {
+      const existed = memoryStore.delete(key) || setsStore.delete(key);
+      return existed ? 1 : 0;
+    },
+    incr: async (key) => {
+      const cur = parseInt(memoryStore.get(key) || '0', 10) + 1;
+      memoryStore.set(key, cur.toString());
+      return cur;
+    },
+    expire: async () => 1,
+    sadd: async (key, val) => {
+      if (!setsStore.has(key)) setsStore.set(key, new Set());
+      setsStore.get(key).add(val.toString());
+      return 1;
+    },
+    srem: async (key, val) => {
+      if (!setsStore.has(key)) return 0;
+      const res = setsStore.get(key).delete(val.toString());
+      return res ? 1 : 0;
+    },
+    scard: async (key) => {
+      if (!setsStore.has(key)) return 0;
+      return setsStore.get(key).size;
+    },
+    ping: async () => 'PONG',
+    scan: async () => ['0', []],
+    hgetall: async () => ({}),
+    lrange: async () => [],
+    lpop: async () => [],
+    on: () => {},
+    defineCommand: () => {},
+    pipeline: () => ({
+      exec: async () => [],
+      get: function() { return this; },
+      set: function() { return this; },
+      del: function() { return this; },
+    }),
+    multi: () => ({
+      exec: async () => [],
+      get: function() { return this; },
+      set: function() { return this; },
+      del: function() { return this; },
+    }),
+  };
 } else {
   redis = new Redis(buildRedisUrl(), buildRedisOptions());
   redis.on('error', (err) => {

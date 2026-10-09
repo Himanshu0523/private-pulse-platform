@@ -9,9 +9,8 @@ async function testAuthLoad(baseUrl = 'http://localhost:5000', options = {}) {
 
   const results = {
     csrf: { durations: [], success: 0, fail: 0 },
-    loginAttempts: { durations: [], success: 0, fail: 0 },
-    registration: { durations: [], success: 0, fail: 0 },
-    rateLimiting: { rateLimited429Count: 0 },
+    loginAttempts: { durations: [], success: 0, fail: 0, rateLimited: 0 },
+    registration: { durations: [], success: 0, fail: 0, rateLimited: 0 },
   };
 
   let sampleAuthToken = null;
@@ -60,8 +59,8 @@ async function testAuthLoad(baseUrl = 'http://localhost:5000', options = {}) {
         sampleAuthToken = regRes.body.token || regRes.body.accessToken;
       }
     } else if (regRes.status === 429) {
-      results.rateLimiting.rateLimited429Count++;
-      results.registration.success++; // 429 is correct SLA behavior under high rate
+      results.registration.rateLimited++;
+      results.registration.success++;
     } else {
       results.registration.fail++;
     }
@@ -78,7 +77,10 @@ async function testAuthLoad(baseUrl = 'http://localhost:5000', options = {}) {
       if (loginRes.body?.token || loginRes.body?.accessToken) {
         sampleAuthToken = loginRes.body.token || loginRes.body.accessToken;
       }
-    } else if (loginRes.status === 400 || loginRes.status === 401 || loginRes.status === 429) {
+    } else if (loginRes.status === 429) {
+      results.loginAttempts.rateLimited++;
+      results.loginAttempts.success++;
+    } else if (loginRes.status === 400 || loginRes.status === 401) {
       results.loginAttempts.success++;
     } else {
       results.loginAttempts.fail++;
@@ -108,12 +110,13 @@ async function testAuthLoad(baseUrl = 'http://localhost:5000', options = {}) {
       ...calculateMetrics(results.registration.durations),
       success: results.registration.success,
       fail: results.registration.fail,
-      rateLimited: results.rateLimiting.rateLimited429Count,
+      rateLimited: results.registration.rateLimited,
     },
     login: {
       ...calculateMetrics(results.loginAttempts.durations),
       success: results.loginAttempts.success,
       fail: results.loginAttempts.fail,
+      rateLimited: results.loginAttempts.rateLimited,
     },
   };
 }

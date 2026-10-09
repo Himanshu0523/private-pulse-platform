@@ -51,7 +51,7 @@ async function runAllLoadTests() {
       'Avg (ms)': authResults.registration.avg,
       'p95 (ms)': authResults.registration.p95,
       'p99 (ms)': authResults.registration.p99,
-      SLA: authResults.registration.fail === 0 ? '✅ PASS' : (authResults.registration.p95 <= 1500 ? '✅ PASS (Rate-limited)' : '❌ FAIL'),
+      SLA: authResults.registration.fail === 0 ? '✅ PASS' : '❌ FAIL',
     },
     {
       Feature: 'Auth: Login Verification',
