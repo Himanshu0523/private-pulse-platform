@@ -24,6 +24,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const { startMessageQueueWorker } = require("./jobs/messageQueue.job");
 const { startMessageBufferWorker } = require("./jobs/messageBuffer.job");
+const { startIntegrationWorkers } = require("./workers/integrationWorker");
 
 const app = require("./app");
 const connectDB = require("./config/db");
@@ -241,6 +242,12 @@ async function startServer() {
       emailService.getTransporter().catch((e) =>
         console.warn('[Startup] Email pool warm-up notice:', e.message)
       );
+
+      // Start BullMQ integration event workers (GitHub, Sentry, Email, Custom)
+      if (process.env.DISABLE_REDIS !== 'true') {
+        startIntegrationWorkers(io);
+        console.log('✅ Integration event workers started (queues: integration-events, integration-events-high)');
+      }
     });
   } catch (error) {
     console.error("Failed to start server:", error);

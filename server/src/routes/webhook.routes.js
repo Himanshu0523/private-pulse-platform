@@ -16,9 +16,9 @@ router.post('/github/:conversationId', webhookController.handleGithubWebhook);
 // Jira Webhook — simple route (conversationId required)
 router.post('/jira/:conversationId', webhookController.handleJiraWebhook);
 
-// ─── Secured Pipeline Routes (Phase 1-5) 
-// GitHub Webhook — secured pipeline (workspace resolved from payload/installation ID)
-// Requires: HMAC-SHA256 signature verification via x-hub-signature-256
+// GitHub Webhook — secured pipeline with explicit integrationId route (tenant isolation)
+router.post('/github/:integrationId/events', verifyGitHubSignature, webhookController.handleGitHubWebhookSecured);
+router.post('/github/:integrationId', verifyGitHubSignature, webhookController.handleGitHubWebhookSecured);
 router.post('/github', verifyGitHubSignature, webhookController.handleGitHubWebhookSecured);
 
 // Sentry Incident Webhook (Phase 4)

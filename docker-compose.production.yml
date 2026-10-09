@@ -1,0 +1,207 @@
+# PULSE PLATFORM - PRODUCTION MULTI-INSTANCE SCALED TOPOLOGY (10,000+ CCU)
+# This Docker Compose orchestrates the modular Pulse services isolated into:
+# 1. NGINX Reverse Proxy (Sticky Sessions for Sockets + Round Robin for REST)
+# 2. Pulse API Cluster (Stateless REST / Auth / CRUD)
+# 3. Pulse Realtime Cluster (Dedicated Socket.IO + Redis Adapter)
+# 4. Pulse Worker Cluster (BullMQ background queues for AI, emails, webhooks)
+# 5. Redis Standalone / Cluster (Pub/Sub, Presence, Distributed Locks, Rate Limits)
+# 6. MongoDB Replica Set (Primary + Secondary read tier)
+
+version: '3.8'
+
+services:
+  # 1. LOAD BALANCER & REVERSE PROXY (NGINX)
+  load-balancer:
+    image: nginx:alpine
+    container_name: pulse-lb
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api-node-1
+      - api-node-2
+      - realtime-node-1
+      - realtime-node-2
+    networks:
+      - pulse-edge-net
+      - pulse-internal-net
+
+  # 2. STATELESS HTTP API INSTANCES (x2 -> Scale to x4-x8 for 10k CCU)
+  api-node-1:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: pulse-api-1
+    restart: always
+    environment:
+      - PORT=5001
+      - NODE_ENV=production
+      - SERVICE_TYPE=api
+      - MONGO_URI=mongodb://mongo-primary:27017,mongo-secondary:27017/pulse_chat?replicaSet=rs0&readPreference=secondaryPreferred
+      - REDIS_HOST=redis-master
+      - REDIS_PORT=6379
+      - JWT_SECRET=pulse_production_jwt_secret_key_10k_users
+      - CLIENT_URL=http://localhost
+    depends_on:
+      mongo-primary:
+        condition: service_healthy
+      redis-master:
+        condition: service_healthy
+    networks:
+      - pulse-internal-net
+
+  api-node-2:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: pulse-api-2
+    restart: always
+    environment:
+      - PORT=5002
+      - NODE_ENV=production
+      - SERVICE_TYPE=api
+      - MONGO_URI=mongodb://mongo-primary:27017,mongo-secondary:27017/pulse_chat?replicaSet=rs0&readPreference=secondaryPreferred
+      - REDIS_HOST=redis-master
+      - REDIS_PORT=6379
+      - JWT_SECRET=pulse_production_jwt_secret_key_10k_users
+      - CLIENT_URL=http://localhost
+    depends_on:
+      mongo-primary:
+        condition: service_healthy
+      redis-master:
+        condition: service_healthy
+    networks:
+      - pulse-internal-net
+
+  # 3. REALTIME SOCKET.IO INSTANCES (x2 -> Scale to x6-x10 for 10k CCU)
+  realtime-node-1:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: pulse-realtime-1
+    restart: always
+    ports:
+      - "10000-10050:10000-10050/udp"
+    environment:
+      - PORT=5011
+      - NODE_ENV=production
+      - SERVICE_TYPE=realtime
+      - MONGO_URI=mongodb://mongo-primary:27017,mongo-secondary:27017/pulse_chat?replicaSet=rs0&readPreference=secondaryPreferred
+      - REDIS_HOST=redis-master
+      - REDIS_PORT=6379
+      - JWT_SECRET=pulse_production_jwt_secret_key_10k_users
+      - MEDIASOUP_LISTEN_IP=0.0.0.0
+      - MEDIASOUP_ANNOUNCED_IP=127.0.0.1
+    depends_on:
+      redis-master:
+        condition: service_healthy
+    networks:
+      - pulse-internal-net
+
+  realtime-node-2:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: pulse-realtime-2
+    restart: always
+    ports:
+      - "10051-10100:10051-10100/udp"
+    environment:
+      - PORT=5012
+      - NODE_ENV=production
+      - SERVICE_TYPE=realtime
+      - MONGO_URI=mongodb://mongo-primary:27017,mongo-secondary:27017/pulse_chat?replicaSet=rs0&readPreference=secondaryPreferred
+      - REDIS_HOST=redis-master
+      - REDIS_PORT=6379
+      - JWT_SECRET=pulse_production_jwt_secret_key_10k_users
+      - MEDIASOUP_LISTEN_IP=0.0.0.0
+      - MEDIASOUP_ANNOUNCED_IP=127.0.0.1
+    depends_on:
+      redis-master:
+        condition: service_healthy
+    networks:
+      - pulse-internal-net
+
+  # 4. BACKGROUND QUEUE WORKERS (BullMQ for AI, Webhooks, Transcodes)
+  worker-node-1:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: pulse-worker-1
+    restart: always
+    command: ["node", "src/workers/worker.bootstrap.js"]
+    environment:
+      - NODE_ENV=production
+      - SERVICE_TYPE=worker
+      - MONGO_URI=mongodb://mongo-primary:27017,mongo-secondary:27017/pulse_chat?replicaSet=rs0
+      - REDIS_HOST=redis-master
+      - REDIS_PORT=6379
+    depends_on:
+      mongo-primary:
+        condition: service_healthy
+      redis-master:
+        condition: service_healthy
+    networks:
+      - pulse-internal-net
+
+  # 5. DATA TIER (Redis Cache/PubSub & MongoDB)
+  redis-master:
+    image: redis:7-alpine
+    container_name: pulse-redis-master
+    restart: always
+    command: ["redis-server", "--save", "60", "1", "--maxmemory", "4gb", "--maxmemory-policy", "volatile-lru"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_prod_data:/data
+    networks:
+      - pulse-internal-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mongo-primary:
+    image: mongo:7.0
+    container_name: pulse-mongo-primary
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_prod_primary:/data/db
+    networks:
+      - pulse-internal-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo-secondary:
+    image: mongo:7.0
+    container_name: pulse-mongo-secondary
+    restart: always
+    volumes:
+      - mongo_prod_secondary:/data/db
+    networks:
+      - pulse-internal-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  redis_prod_data:
+  mongo_prod_primary:
+  mongo_prod_secondary:
+
+networks:
+  pulse-edge-net:
+    driver: bridge
+  pulse-internal-net:
+    driver: bridge

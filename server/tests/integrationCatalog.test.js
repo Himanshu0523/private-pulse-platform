@@ -53,6 +53,7 @@ describe('Integration Catalog', () => {
   });
 
   it('rejects duplicate key', async () => {
+    await IntegrationCatalog.init();
     const item1 = new IntegrationCatalog({
       key: 'duplicate-key',
       name: 'Dup 1',

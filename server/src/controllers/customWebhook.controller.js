@@ -27,8 +27,10 @@ exports.createCustomWebhook = async (req, res, next) => {
         name: 'Custom Generic Webhook',
         description: 'Connect any application or script via custom webhook URL',
         provider: 'generic',
+        icon: 'webhook',
         category: 'CUSTOM',
         status: 'ACTIVE',
+        authType: 'WEBHOOK_SECRET',
         capabilities: {
           customWebhookSupported: true,
         },

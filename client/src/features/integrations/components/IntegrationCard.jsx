@@ -166,7 +166,7 @@ export default function IntegrationCard({ integration, connection, onConnect, on
               Configure
             </button>
             <button
-              onClick={() => onDisconnect && onDisconnect(connection.id)}
+              onClick={() => onDisconnect && onDisconnect(connection._id || connection.id)}
               className="px-3.5 py-2 text-xs font-medium rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-colors cursor-pointer"
             >
               Disconnect

@@ -1,18 +1,50 @@
 config:
-  target: "ws://localhost:5000"
+  target: "ws://localhost:5000/socket.io/?EIO=4&transport=websocket"
   phases:
-    - duration: 60
-      arrivalRate: 20 # Ramps up to 1,200 connections over 60s
+    # 1. Warm-up Phase: 10 connections/sec for 10s
+    - duration: 10
+      arrivalRate: 10
+      name: "Warm-up Phase"
+    # 2. Sustained Peak Load: Ramp to 30 connections/sec for 20s
+    - duration: 20
+      arrivalRate: 15
+      rampTo: 30
+      name: "Sustained Peak Load"
+    # 3. Stress Spike Ramp: Jump to 50 arrival rate for 10s
+    - duration: 10
+      arrivalRate: 50
+      name: "Stress Spike Ramp"
+
   ws:
-    # Reject unauthorized SSL if testing staging/self-signed
     rejectUnauthorized: false
 
 scenarios:
-  - name: "WebSocket Chat & Presence Scenario"
+  - name: "Scenario 1: Active Chatters (Engine.IO / Socket.IO Protocol)"
+    weight: 50
     engine: ws
     flow:
       - connect: "{{ target }}"
-      - send: '{"type":"join","room":"general"}'
+      - send: '40'
+      - think: 1
+      - send: '42["join_room", {"roomId":"general"}]'
+      - think: 1
+      - send: '42["typing", {"roomId":"general","isTyping":true}]'
+      - think: 1
+      - send: '42["message", {"roomId":"general","text":"Load test ping"}]'
       - think: 2
-      - send: '{"type":"message","text":"Load test ping"}'
-      - think: 5
+      - send: '42["typing", {"roomId":"general","isTyping":false}]'
+      - think: 2
+
+  - name: "Scenario 2: Presence & Heartbeats"
+    weight: 50
+    engine: ws
+    flow:
+      - connect: "{{ target }}"
+      - send: '40'
+      - think: 1
+      - send: '42["presence:update", {"status":"online"}]'
+      - think: 2
+      - send: '3'
+      - think: 2
+      - send: '42["presence:update", {"status":"away"}]'
+      - think: 2

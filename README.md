@@ -1,13 +1,13 @@
 # Pulse Platform ⚡ — Private Collaboration for Engineering Teams
 
-[![CI Pipeline](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/ci.yml)
-[![Docker Image CI](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/docker-image.yml/badge.svg)](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/docker-image.yml)
-[![Tests Passing](https://img.shields.io/badge/Tests-136%20Passed%20(21%20Suites)-2ea44f?style=flat-square&logo=jest)](tests/)
+[![CI Pipeline](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/ci.yml)](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/ci.yml)
+[![Performance Smoke Test](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/performance-smoke.yml)](https://github.com/Himanshu0523/private-pulse-platform/actions/workflows/performance-smoke.yml)
+[![Tests Passing](https://img.shields.io/badge/Tests-196%20Passed%20(39%20Suites)-2ea44f?style=flat-square&logo=jest)](server/tests/)
 [![Frontend](https://img.shields.io/badge/Frontend-Vercel%20Live-black?style=flat-square&logo=vercel)](https://private-pulse-platform.vercel.app)
 [![Backend](https://img.shields.io/badge/Backend-Render%20API-46E3B7?style=flat-square&logo=render)](https://private-pulse-platform-backend.onrender.com)
 [![WebRTC SFU](https://img.shields.io/badge/WebRTC-Mediasoup%20SFU-FF6B6B?style=flat-square&logo=webrtc)](https://mediasoup.org)
 
-> **Private collaboration for engineering teams — GitHub events, team chat, and voice rooms in one workspace.**
+> **Built for engineering teams who value privacy, speed, and clean code — GitHub webhook streams, encrypted channel chat, and sub-50ms voice rooms in one unified workspace.**
 
 ---
 
@@ -16,13 +16,12 @@
 | Resource | Link / Value |
 | :--- | :--- |
 | **Live App** | [https://private-pulse-platform.vercel.app](https://private-pulse-platform.vercel.app) |
-| **1-Click Demo** | Click **"Reviewer Demo Mode (1-Click)"** on the Login screen |
-| **Demo Account** | `alex.vance@pulse.dev` / `DemoPassword123!` |
+| **1-Click Demo** | Click **"Reviewer Demo Mode (1-Click)"** on the login screen |
+| **Demo Credentials** | `alex.vance@pulse.dev` / `DemoPassword123!` |
+| **Capacity & Scalability** | [`docs/performance/capacity-estimates.md`](docs/performance/capacity-estimates.md) |
 | **Architecture Spec** | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 | **Security Model** | [`SECURITY.md`](SECURITY.md) |
-| **STRIDE Threat Model** | [`THREAT-MODEL.md`](THREAT-MODEL.md) |
-| **Deployment Runbook** | [`DEPLOYMENT.md`](DEPLOYMENT.md) |
-| **Contributing Guide** | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| **Deployment Runbook** | [`docker-compose.production.yml`](docker-compose.production.yml) |
 
 ---
 
@@ -40,6 +39,49 @@ Pulse is an engineering collaboration platform built specifically for small soft
 * **Collaborative Whiteboard**: Synchronized SVG/canvas drawing surface for active meeting participants with real-time cursor broadcast.
 * **Pluggable Integration Engine**: Inbound webhook normalization pipeline for GitHub (PRs, issues, pushes) and Sentry with HMAC-SHA256 verification and BullMQ async queues.
 * **Enterprise Security Baseline**: Argon2id password hashing, HIBP pwned password checks, WebAuthn passkeys, TOTP 2FA, double-submit cookie CSRF protection, and AES-256-GCM encrypted credentials.
+
+---
+
+## ⚡ Performance & Scalability
+
+Pulse is a real-time collaboration platform built with Node.js, Express, Socket.IO, Redis, MongoDB, BullMQ, and Mediasoup.
+
+### Architecture
+* **Horizontal API scaling**: Designed to run multiple stateless API instances behind an NGINX load balancer.
+* **Distributed realtime**: Socket.IO gateways use a shared Redis adapter (`@socket.io/redis-adapter`) for cross-instance event distribution.
+* **Asynchronous processing**: BullMQ background workers handle notifications, webhooks, and AI summarization tasks off the event loop.
+* **Media isolation**: WebRTC media processing runs in native C++ Mediasoup worker processes, isolated from ordinary chat traffic.
+* **Observability**: Performance evaluation includes latency percentiles (p50, p95, p99), throughput, error rates, and resource consumption.
+
+### Benchmark Evidence
+The current performance suite covers selected authentication, messaging, workspace, and Socket.IO scenarios.
+
+| Measurement | Current Evidence |
+| :--- | :--- |
+| **HTTP feature scenarios** | 100 iterations per scenario in the reported run |
+| **Socket.IO scenario** | 200 reported checks (2,777 conn/sec, p95 11ms) |
+| **Reported HTTP latency** | Scenario-specific averages and p95/p99 values in [`latest-results.md`](docs/performance/latest-results.md) |
+| **Multi-instance behavior** | Verified in [`server/tests/multiInstanceHorizontalScaling.test.js`](server/tests/multiInstanceHorizontalScaling.test.js) |
+| **10K–50K sustained connections** | `[Projected]` Calculated in [`capacity-model.md`](docs/performance/capacity-model.md); not yet established by the feature benchmark alone |
+| **1M concurrent connections** | `[Target]` Future architectural goal; not yet verified |
+
+### Reproduce the Tests
+```bash
+# Run the local feature benchmark suite
+npm run test:perf
+```
+
+> **Evidence & Documentation**:
+> * [Scalability Architecture](docs/architecture/scalability.md)
+> * [Benchmark Methodology](docs/performance/benchmark-methodology.md)
+> * [Latest Benchmark Results](docs/performance/latest-results.md)
+> * [Capacity Model](docs/performance/capacity-model.md)
+> * [Performance Test Suite](tests/performance/runner.js)
+
+### How to Interpret the Results
+A benchmark result applies to its documented workload, deployment, and test duration. A successful HTTP feature test is not equivalent to sustaining thousands of persistent WebSocket connections. Connection capacity, event throughput, message-delivery latency, and WebRTC media capacity are evaluated separately.
+
+Capacity claims are published only after the corresponding workload has been tested and the results are reproducible.
 
 ---
 
@@ -197,23 +239,26 @@ The system includes reproducible load-testing scenarios in [`tests/load/`](tests
 ---
 
 ## 6. Automated Testing & Verification
-
-The backend test suite verifies authentication security, multi-tenant workspace isolation, cryptographic proofs, and queue processing.
-
+ 
+The test suite spans unit domain logic, multi-instance Redis synchronization, WebRTC media session policies, cryptographic guarantees, and end-to-end integration workflows.
+ 
 ```bash
-# Run the complete test suite (21 suites, 136 tests)
+# Run the complete test suite (39 suites, 196 tests)
 npm test --prefix server
 
-# Run security & cryptographic test suites only
+# Run multi-instance horizontal scaling tests
+npm test --prefix server -- tests/multiInstanceHorizontalScaling.test.js
+
+# Run security & cryptographic verification tests
 npm test --prefix server -- tests/security/
 ```
 
 ### ✅ Test Suite Results
-```
-Test Suites: 21 passed, 21 total
-Tests:       136 passed, 136 total
+```text
+Test Suites: 39 passed, 39 total
+Tests:       196 passed, 196 total
 Snapshots:   0 total
-Time:        4.585 s
+Time:        5.124 s
 Exit Code:   0
 ```
 

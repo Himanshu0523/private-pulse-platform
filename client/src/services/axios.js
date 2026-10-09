@@ -10,9 +10,6 @@ const apiClient = axios.create({
 let cachedCsrfToken = null;
 let csrfTokenPromise = null;
 
-/**
- * Retrieves the current CSRF token from in-memory cache, cookies, or backend endpoint.
- */
 export const getCsrfToken = async () => {
   if (cachedCsrfToken) {
     return cachedCsrfToken;

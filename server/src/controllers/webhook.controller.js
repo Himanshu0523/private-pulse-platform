@@ -78,6 +78,7 @@ exports.handleGithubWebhook = async (req, res) => {
 
     // Broadcast over Socket.IO if io is attached
     if (req.io) {
+      req.io.to(conversationId.toString()).emit('receiveMessage', message);
       req.io.to(conversationId.toString()).emit('message', message);
     }
 
@@ -222,6 +223,7 @@ exports.handleJiraWebhook = async (req, res) => {
     });
 
     if (req.io) {
+      req.io.to(conversationId.toString()).emit('receiveMessage', message);
       req.io.to(conversationId.toString()).emit('message', message);
     }
 
