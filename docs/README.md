@@ -20,15 +20,9 @@ For rapid review, these standalone documents reside at the repository root:
 ```
 docs/
 ├── README.md                          # Master Documentation Hub (You are here)
-├── ARCHITECTURE.md                    # Core System Architecture & Topology Specification
-├── SECURITY.md                        # Cryptographic Primitives & Trust Boundaries
-├── THREAT-MODEL.md                    # STRIDE Threat Model & Attack Mitigations
-├── DEPLOYMENT.md                      # Production Deployment Runbook (Docker, Render, Vercel)
-├── CONTRIBUTING.md                    # Developer Setup & PR Conventions
-├── CHANGELOG.md                       # Release Milestones & Version History
 │
 ├── architecture/                      # Architecture Deep Dives
-│   ├── ARCHITECTURE.md                # System Topology & Component breakdown
+│   ├── scalability.md                 # Horizontal multi-instance scaling & distributed runtime
 │   ├── overview.md                    # Architecture deep dive & foundations
 │   ├── system-overview.md             # Component topology & layer responsibilities
 │   ├── backend-architecture.md        # Node.js Express 5 pipeline & middleware
@@ -42,14 +36,20 @@ docs/
 │   ├── integration-architecture.md    # HMAC-SHA256 webhooks & BullMQ queues
 │   └── integrations-deep-dive.md      # Detailed event schema & execution pipeline
 │
+├── performance/                       # Performance, Load Testing & Capacity
+│   ├── README.md                      # Performance evidence hub & quick reproduction
+│   ├── capacity-estimates.md          # 5-tier rigor status & external factors
+│   ├── benchmark-methodology.md       # Workload generation rules & strict 429 accounting
+│   ├── latest-results.md              # Measured latency percentiles (p50/p95/p99) & commit SHA
+│   ├── capacity-model.md              # Mathematical scaling equations for 10K–50K CCU
+│   └── failure-testing.md             # Node crash recovery & failover behaviors
+│
 ├── api/                               # API, WebSocket & Protocol Specifications
 │   ├── api-specification.md           # REST endpoint catalog & envelopes
 │   ├── frontend-integration-guide.md  # Client integration guide with socket events
 │   └── authentication-flow.md         # Token-family rotation, WebAuthn & Argon2id
 │
 ├── security/                          # Security Engineering & Threat Analysis
-│   ├── SECURITY.md                    # Cryptographic Baseline & Key Lifecycle
-│   ├── THREAT-MODEL.md                # STRIDE Threat Matrix & Mitigations
 │   ├── authorization-matrix.md        # RBAC permissions & tenant isolation
 │   └── testing-checklist.md           # 73-point security & pentest checklist
 │
@@ -61,18 +61,18 @@ docs/
 │   └── ADR-005-message-buffer-write-pipeline.md # Decision: Redis buffer write pipeline
 │
 ├── operations/                        # Deployment, Infrastructure & CI/CD
-│   ├── DEPLOYMENT.md                  # Unified Production Runbook
 │   ├── deployment-guide.md            # Detailed deployment guide (Render/Vercel)
 │   └── git-workflow.md                # Git workflow & branching conventions
 │
 ├── guides/                            # Developer & Contributor Guides
-│   ├── CONTRIBUTING.md                # Contributing & development guide
 │   ├── codebase-walkthrough.md        # Component & service catalog
 │   ├── folder-structure.md            # Complete file tree & naming conventions
 │   └── sfu-collaboration-blueprint.md # SFU real-time design blueprint
 │
-├── performance/                       # Performance, Load Testing & Capacity
-│   └── capacity-estimates.md          # 5-tier rigor status, hardware limits & benchmark guide
+├── code-samples/                      # Production Code Snippets
+│   ├── aes-gcm-credential-encryption.js
+│   ├── hmac-webhook-verification.js
+│   └── token-family-rotation.js
 │
 └── roadmap/                           # Product Roadmap & Milestones
     ├── enterprise-roadmap.md          # Workspace backlog & enterprise features
