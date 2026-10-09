@@ -1,0 +1,76 @@
+name: Performance Smoke Test
+
+on:
+  push:
+    branches: [ main, architecture/scalable-runtime ]
+  pull_request:
+    branches: [ main, architecture/scalable-runtime ]
+  workflow_dispatch:
+
+jobs:
+  performance-gate:
+    runs-on: ubuntu-latest
+    name: Performance SLA & Multi-Instance Smoke Test
+
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Multi-Instance Cross-Node Tests
+        run: npm test -- server/tests/multiInstanceHorizontalScaling.test.js
+        env:
+          NODE_ENV: test
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+
+      - name: Start Server in Background
+        run: |
+          npm run dev:server &
+          sleep 5
+        env:
+          PORT: 5000
+          NODE_ENV: production
+          MONGO_URI: mongodb://localhost:27017/pulse_perf_test
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+          JWT_SECRET: ci_performance_test_secret_key_32_bytes_min
+
+      - name: Run Feature Load & Latency Smoke Test
+        run: node tests/performance/runner.js
+        env:
+          TARGET_URL: http://localhost:5000
+          CONCURRENCY: 25
+          ITERATIONS: 100
+
+      - name: Upload Performance Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-load-test-report
+          path: tests/performance/load-test-report.md
+          retention-days: 14

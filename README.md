@@ -43,6 +43,49 @@ Pulse is an engineering collaboration platform built specifically for small soft
 
 ---
 
+## ⚡ Performance & Scalability
+
+Pulse is a real-time collaboration platform built with Node.js, Express, Socket.IO, Redis, MongoDB, BullMQ, and Mediasoup.
+
+### Architecture
+* **Horizontal API scaling**: Designed to run multiple stateless API instances behind an NGINX load balancer.
+* **Distributed realtime**: Socket.IO gateways use a shared Redis adapter (`@socket.io/redis-adapter`) for cross-instance event distribution.
+* **Asynchronous processing**: BullMQ background workers handle notifications, webhooks, and AI summarization tasks off the event loop.
+* **Media isolation**: WebRTC media processing runs in native C++ Mediasoup worker processes, isolated from ordinary chat traffic.
+* **Observability**: Performance evaluation includes latency percentiles (p50, p95, p99), throughput, error rates, and resource consumption.
+
+### Benchmark Evidence
+The current performance suite covers selected authentication, messaging, workspace, and Socket.IO scenarios.
+
+| Measurement | Current Evidence |
+| :--- | :--- |
+| **HTTP feature scenarios** | 100 iterations per scenario in the reported run |
+| **Socket.IO scenario** | 200 reported checks (2,777 conn/sec, p95 11ms) |
+| **Reported HTTP latency** | Scenario-specific averages and p95/p99 values in [`latest-results.md`](docs/performance/latest-results.md) |
+| **Multi-instance behavior** | Verified in [`server/tests/multiInstanceHorizontalScaling.test.js`](server/tests/multiInstanceHorizontalScaling.test.js) |
+| **10K–50K sustained connections** | `[Projected]` Calculated in [`capacity-model.md`](docs/performance/capacity-model.md); not yet established by the feature benchmark alone |
+| **1M concurrent connections** | `[Target]` Future architectural goal; not yet verified |
+
+### Reproduce the Tests
+```bash
+# Run the local feature benchmark suite
+npm run test:perf
+```
+
+> **Evidence & Documentation**:
+> * [Scalability Architecture](docs/architecture/scalability.md)
+> * [Benchmark Methodology](docs/performance/benchmark-methodology.md)
+> * [Latest Benchmark Results](docs/performance/latest-results.md)
+> * [Capacity Model](docs/performance/capacity-model.md)
+> * [Performance Test Suite](tests/performance/runner.js)
+
+### How to Interpret the Results
+A benchmark result applies to its documented workload, deployment, and test duration. A successful HTTP feature test is not equivalent to sustaining thousands of persistent WebSocket connections. Connection capacity, event throughput, message-delivery latency, and WebRTC media capacity are evaluated separately.
+
+Capacity claims are published only after the corresponding workload has been tested and the results are reproducible.
+
+---
+
 ## 2. System Architecture at a Glance
 
 ```mermaid
