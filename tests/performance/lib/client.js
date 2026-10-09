@@ -1,4 +1,23 @@
 const http = require('http');
+const path = require('path');
+
+let jwtUtils = null;
+try {
+  jwtUtils = require('../../server/src/utils/jwt');
+} catch (e) {
+  try {
+    jwtUtils = require(path.join(__dirname, '../../../server/src/utils/jwt'));
+  } catch (err) {}
+}
+
+function createMockAuthToken(userId = '507f1f77bcf86cd799439011') {
+  try {
+    if (jwtUtils && jwtUtils.createAccessToken) {
+      return jwtUtils.createAccessToken(userId);
+    }
+  } catch (err) {}
+  return null;
+}
 
 class TestHttpClient {
   constructor(baseUrl = 'http://localhost:5000') {
@@ -124,4 +143,5 @@ function calculateMetrics(durations) {
 module.exports = {
   TestHttpClient,
   calculateMetrics,
+  createMockAuthToken,
 };
