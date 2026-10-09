@@ -30,7 +30,7 @@ async function testWorkspaceLoad(baseUrl = 'http://localhost:5000', options = {}
       results.catalog.success++;
     } else if (catRes.status === 429) {
       results.catalog.rateLimited++;
-      results.catalog.success++;
+      results.catalog.fail++;
     } else {
       results.catalog.fail++;
     }
@@ -42,7 +42,7 @@ async function testWorkspaceLoad(baseUrl = 'http://localhost:5000', options = {}
       results.workspaces.success++;
     } else if (wsRes.status === 429) {
       results.workspaces.rateLimited++;
-      results.workspaces.success++;
+      results.workspaces.fail++;
     } else {
       results.workspaces.fail++;
     }
@@ -54,7 +54,7 @@ async function testWorkspaceLoad(baseUrl = 'http://localhost:5000', options = {}
       results.knowledge.success++;
     } else if (knRes.status === 429) {
       results.knowledge.rateLimited++;
-      results.knowledge.success++;
+      results.knowledge.fail++;
     } else {
       results.knowledge.fail++;
     }

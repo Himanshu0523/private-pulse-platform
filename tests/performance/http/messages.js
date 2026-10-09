@@ -30,7 +30,7 @@ async function testMessagesLoad(baseUrl = 'http://localhost:5000', options = {})
       results.conversationsList.success++;
     } else if (convRes.status === 429) {
       results.conversationsList.rateLimited++;
-      results.conversationsList.success++;
+      results.conversationsList.fail++;
     } else {
       results.conversationsList.fail++;
     }
@@ -42,7 +42,7 @@ async function testMessagesLoad(baseUrl = 'http://localhost:5000', options = {})
       results.pollsQuery.success++;
     } else if (pollRes.status === 429) {
       results.pollsQuery.rateLimited++;
-      results.pollsQuery.success++;
+      results.pollsQuery.fail++;
     } else {
       results.pollsQuery.fail++;
     }
@@ -54,7 +54,7 @@ async function testMessagesLoad(baseUrl = 'http://localhost:5000', options = {})
       results.messageHistory.success++;
     } else if (msgRes.status === 429) {
       results.messageHistory.rateLimited++;
-      results.messageHistory.success++;
+      results.messageHistory.fail++;
     } else {
       results.messageHistory.fail++;
     }

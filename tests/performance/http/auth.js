@@ -60,7 +60,7 @@ async function testAuthLoad(baseUrl = 'http://localhost:5000', options = {}) {
       }
     } else if (regRes.status === 429) {
       results.registration.rateLimited++;
-      results.registration.success++;
+      results.registration.fail++;
     } else {
       results.registration.fail++;
     }
@@ -79,7 +79,7 @@ async function testAuthLoad(baseUrl = 'http://localhost:5000', options = {}) {
       }
     } else if (loginRes.status === 429) {
       results.loginAttempts.rateLimited++;
-      results.loginAttempts.success++;
+      results.loginAttempts.fail++;
     } else if (loginRes.status === 400 || loginRes.status === 401) {
       results.loginAttempts.success++;
     } else {
