@@ -71,6 +71,9 @@ docs/
 │   ├── folder-structure.md            # Complete file tree & naming conventions
 │   └── sfu-collaboration-blueprint.md # SFU real-time design blueprint
 │
+├── performance/                       # Performance, Load Testing & Capacity
+│   └── capacity-estimates.md          # 5-tier rigor status, hardware limits & benchmark guide
+│
 └── roadmap/                           # Product Roadmap & Milestones
     ├── enterprise-roadmap.md          # Workspace backlog & enterprise features
     ├── migration-v1-to-v2.md          # Distributed microservices roadmap
@@ -87,6 +90,7 @@ docs/
 | :--- | :--- |
 | **New Frontend Developer** | 1. [`guides/codebase-walkthrough.md`](./guides/codebase-walkthrough.md)<br>2. [`api/frontend-integration-guide.md`](./api/frontend-integration-guide.md)<br>3. [`api/api-specification.md`](./api/api-specification.md)<br>4. [`architecture/realtime-architecture.md`](./architecture/realtime-architecture.md) |
 | **Backend & Core Engineer** | 1. [`architecture/overview.md`](./architecture/overview.md)<br>2. [`architecture/backend-architecture.md`](./architecture/backend-architecture.md)<br>3. [`architecture/database-design.md`](./architecture/database-design.md)<br>4. [`architecture/webrtc-architecture.md`](./architecture/webrtc-architecture.md) |
+| **Performance & SRE / Load Testing** | 1. [`performance/capacity-estimates.md`](./performance/capacity-estimates.md)<br>2. [`architecture/realtime-architecture.md`](./architecture/realtime-architecture.md)<br>3. [`operations/deployment-guide.md`](./operations/deployment-guide.md) |
 | **DevOps & Infrastructure** | 1. [`operations/deployment-guide.md`](./operations/deployment-guide.md)<br>2. [`operations/git-workflow.md`](./operations/git-workflow.md)<br>3. [`adr/`](./adr/) |
 | **Security & Compliance Auditor** | 1. [`security/authorization-matrix.md`](./security/authorization-matrix.md)<br>2. [`security/testing-checklist.md`](./security/testing-checklist.md)<br>3. [`api/authentication-flow.md`](./api/authentication-flow.md)<br>4. [`adr/ADR-004-jwt-token-rotation-and-csrf.md`](./adr/ADR-004-jwt-token-rotation-and-csrf.md) |
 | **Product Manager & Architect** | 1. [`architecture/domain-boundaries.md`](./architecture/domain-boundaries.md)<br>2. [`roadmap/competition-analysis.md`](./roadmap/competition-analysis.md)<br>3. [`roadmap/enterprise-roadmap.md`](./roadmap/enterprise-roadmap.md)<br>4. [`roadmap/migration-v1-to-v2.md`](./roadmap/migration-v1-to-v2.md) |
@@ -118,19 +122,22 @@ docs/
 * **[`authorization-matrix.md`](./security/authorization-matrix.md)** — Permission matrix across Owner, Admin, Moderator, Member, and Guest across all system resources.
 * **[`testing-checklist.md`](./security/testing-checklist.md)** — Comprehensive 73-point verification plan covering OWASP Top 10, multi-tenant isolation, SSRF, and cryptographic audits.
 
-### 4. Architecture Decision Records (`docs/adr/`)
+### 4. Performance & Scalability (`docs/performance/`)
+* **[`capacity-estimates.md`](./performance/capacity-estimates.md)** — 5-tier capacity validation framework (`[Implemented]`, `[Tested]`, `[Measured]`, `[Projected]`, `[Target]`), external factors affecting capacity, hardware limits, and benchmark reproducibility guide.
+
+### 5. Architecture Decision Records (`docs/adr/`)
 * Contains formal records for major system design decisions, including the SFU vs Mesh evaluation, Redis adapter selection, token security, and storage architecture.
 
-### 5. Operations & CI/CD (`docs/operations/`)
+### 6. Operations & CI/CD (`docs/operations/`)
 * **[`deployment-guide.md`](./operations/deployment-guide.md)** — Deployment guides for Render (backend + mediasoup native C++ compilation), Vercel (frontend SPA), and Docker Compose.
 * **[`git-workflow.md`](./operations/git-workflow.md)** — Branch naming taxonomy, commit guidelines, and automated GitHub Actions CI pipeline requirements.
 
-### 6. Developer Guides (`docs/guides/`)
+### 7. Developer Guides (`docs/guides/`)
 * **[`codebase-walkthrough.md`](./guides/codebase-walkthrough.md)** — Complete file-by-file walkthrough of frontend React pages/components and backend services.
 * **[`folder-structure.md`](./guides/folder-structure.md)** — Standardized file and directory organization structure.
 * **[`sfu-collaboration-blueprint.md`](./guides/sfu-collaboration-blueprint.md)** — Architectural design blueprint for real-time collaboration platforms.
 
-### 7. Roadmap & Product Evolution (`docs/roadmap/`)
+### 8. Roadmap & Product Evolution (`docs/roadmap/`)
 * **[`enterprise-roadmap.md`](./roadmap/enterprise-roadmap.md)** — Workspaces, enterprise audit logs, fine-grained notification rules, and custom integrations.
 * **[`migration-v1-to-v2.md`](./roadmap/migration-v1-to-v2.md)** — Scalability roadmap transitioning from monolith to distributed microservices.
 * **[`competition-analysis.md`](./roadmap/competition-analysis.md)** — Feature comparison against Slack, Discord, Microsoft Teams, and Zoom.
