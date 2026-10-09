@@ -1,6 +1,4 @@
-# ==============================================================================
 # PULSE PLATFORM - PRODUCTION MULTI-INSTANCE SCALED TOPOLOGY (10,000+ CCU)
-# ==============================================================================
 # This Docker Compose orchestrates the modular Pulse services isolated into:
 # 1. NGINX Reverse Proxy (Sticky Sessions for Sockets + Round Robin for REST)
 # 2. Pulse API Cluster (Stateless REST / Auth / CRUD)
@@ -8,14 +6,11 @@
 # 4. Pulse Worker Cluster (BullMQ background queues for AI, emails, webhooks)
 # 5. Redis Standalone / Cluster (Pub/Sub, Presence, Distributed Locks, Rate Limits)
 # 6. MongoDB Replica Set (Primary + Secondary read tier)
-# ==============================================================================
 
 version: '3.8'
 
 services:
-  # ----------------------------------------------------------------------------
   # 1. LOAD BALANCER & REVERSE PROXY (NGINX)
-  # ----------------------------------------------------------------------------
   load-balancer:
     image: nginx:alpine
     container_name: pulse-lb
@@ -34,9 +29,7 @@ services:
       - pulse-edge-net
       - pulse-internal-net
 
-  # ----------------------------------------------------------------------------
   # 2. STATELESS HTTP API INSTANCES (x2 -> Scale to x4-x8 for 10k CCU)
-  # ----------------------------------------------------------------------------
   api-node-1:
     build:
       context: ./server
@@ -83,9 +76,7 @@ services:
     networks:
       - pulse-internal-net
 
-  # ----------------------------------------------------------------------------
   # 3. REALTIME SOCKET.IO INSTANCES (x2 -> Scale to x6-x10 for 10k CCU)
-  # ----------------------------------------------------------------------------
   realtime-node-1:
     build:
       context: ./server
@@ -134,9 +125,7 @@ services:
     networks:
       - pulse-internal-net
 
-  # ----------------------------------------------------------------------------
   # 4. BACKGROUND QUEUE WORKERS (BullMQ for AI, Webhooks, Transcodes)
-  # ----------------------------------------------------------------------------
   worker-node-1:
     build:
       context: ./server
@@ -158,9 +147,7 @@ services:
     networks:
       - pulse-internal-net
 
-  # ----------------------------------------------------------------------------
   # 5. DATA TIER (Redis Cache/PubSub & MongoDB)
-  # ----------------------------------------------------------------------------
   redis-master:
     image: redis:7-alpine
     container_name: pulse-redis-master
