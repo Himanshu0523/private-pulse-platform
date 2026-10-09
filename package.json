@@ -13,6 +13,7 @@
     "test:server": "npm test --prefix server",
     "test:security": "npm test --prefix server -- tests/security/",
     "test:load": "node tests/load/benchmark-runner.js",
+    "test:perf": "node tests/performance/runner.js",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f",
